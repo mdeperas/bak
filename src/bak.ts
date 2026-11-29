@@ -8,7 +8,7 @@ export const PLAN = {
 } as const;
 
 export const MINUTA = 60_000;
-export const NAJKROTSZY_ODCINEK_MS = 1000;
+const NAJKROTSZY_ODCINEK_MS = 1000;
 
 export type Rodzaj = 'praca' | 'przerwa';
 
@@ -63,6 +63,7 @@ export interface WidokDnia {
 	planZostalo: number;
 	ponad: number;
 	dolewki: number;
+	rezerwa: number;
 	moznaCofnacDolewke: boolean;
 	bloki: Blok[];
 	etap?: WidokEtapu;
@@ -125,19 +126,17 @@ export function zatrzymaj(stan: Stan, teraz: number): Stan {
 	return zZamknietym(normalizuj(stan, teraz), teraz);
 }
 
-export function dolej(stan: Stan, teraz: number): Stan {
-	const s = normalizuj(stan, teraz);
+function zmienDolewki(s: Stan, teraz: number, o: number): Stan {
 	const klucz = kluczDnia(teraz);
 	const d = dzien(s, klucz);
-	return { ...s, dni: { ...s.dni, [klucz]: { ...d, dolewki: d.dolewki + 1 } } };
+	return { ...s, dni: { ...s.dni, [klucz]: { ...d, dolewki: d.dolewki + o } } };
 }
+
+export const dolej = (stan: Stan, teraz: number) => zmienDolewki(normalizuj(stan, teraz), teraz, 1);
 
 export function cofnijDolewke(stan: Stan, teraz: number): Stan {
 	const s = normalizuj(stan, teraz);
-	if (!widokDnia(s, teraz).moznaCofnacDolewke) return s;
-	const klucz = kluczDnia(teraz);
-	const d = dzien(s, klucz);
-	return { ...s, dni: { ...s.dni, [klucz]: { ...d, dolewki: d.dolewki - 1 } } };
+	return widokDnia(s, teraz).moznaCofnacDolewke ? zmienDolewki(s, teraz, -1) : s;
 }
 
 export function wyzeruj(stan: Stan, teraz: number): Stan {
@@ -213,11 +212,11 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 	const rezerwaZostalo = Math.min(rezerwa, zostalo);
 	const ponad = Math.max(0, zuzyte - pojemnosc);
 	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
-	const wToku: StanBloku = etap?.rodzaj === 'praca' ? 'trwa' : 'zaczety';
+	const stanNiepelnego: StanBloku = etap?.rodzaj === 'praca' ? 'trwa' : 'zaczety';
 	const liczbaBlokow = Math.max(PLAN.bloki + dolewki, Math.ceil(zuzyte / blokMs));
 	const bloki: Blok[] = Array.from({ length: liczbaBlokow }, (_, i) => {
 		const wypelnienie = Math.min(1, Math.max(0, (zuzyte - i * blokMs) / blokMs));
-		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? wToku : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
+		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? stanNiepelnego : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
 	});
 	const widokEtapu = etap && {
 		rodzaj: etap.rodzaj,
@@ -235,6 +234,7 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		planZostalo: zostalo - rezerwaZostalo,
 		ponad,
 		dolewki,
+		rezerwa,
 		moznaCofnacDolewke: dolewki > 0 && zuzyte <= pojemnosc - dolewkaMs,
 		bloki,
 		etap: widokEtapu,

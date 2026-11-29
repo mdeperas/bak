@@ -14,11 +14,13 @@ async function ramki(page: Page) {
 	});
 }
 
-for (const [rodzaj, kolor] of [
-	['Praca 25', /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/],
-	['Przerwa 10', /^rgb\(143, 191, 163\)$/]
+for (const [rodzaj, kolor, wysokosc] of [
+	['Praca 25', /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, undefined],
+	['Przerwa 10', /^rgb\(143, 191, 163\)$/, undefined],
+	['Praca 20', /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, 480]
 ] as const) {
-	test(`${rodzaj}: duży pierścień z dużymi cyframi w środku`, async ({ page }) => {
+	test(`${rodzaj}${wysokosc ? ` na niskim ekranie` : ''}: duży pierścień z dużymi cyframi w środku`, async ({ page }) => {
+		if (wysokosc) await page.setViewportSize({ width: 375, height: wysokosc });
 		await podrobGranice(page, '2026-11-30T08:00:00');
 		await page.goto('');
 		await przycisk(page, rodzaj).click();

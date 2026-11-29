@@ -517,3 +517,12 @@ body:has(.glowny:not([hidden])) {
 		transition: none;
 	}
 }
+
+@media (max-height: 640px) {
+	.glowny {
+		height: auto;
+	}
+	.etap {
+		flex: 0 0 11rem;
+	}
+}

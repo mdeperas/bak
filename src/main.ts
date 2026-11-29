@@ -105,7 +105,7 @@ function rysujGlowny(teraz: number) {
 	$<HTMLElement>(glowny, '.zostalo b').textContent = w.napisZostalo;
 	const zuzyte = $<HTMLElement>(glowny, '.zuzyte');
 	zuzyte.textContent = `zużyte ${czas(w.zuzyte)}`;
-	if (w.dolewki > 0) zuzyte.append(` · extra +${czas(w.dolewki * PLAN.dolewkaMin * MINUTA)}`);
+	if (w.rezerwa > 0) zuzyte.append(` · extra +${czas(w.rezerwa)}`);
 	if (w.ponad >= MINUTA) {
 		const ponad = document.createElement('span');
 		ponad.className = 'ponad';
