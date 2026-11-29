@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pl">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#000000" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="Bak" />
+		<title>Bak</title>
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/ikona-180.png" />
+		<link rel="stylesheet" href="/src/styl.css" />
+	</head>
+	<body>
+		<main id="glowny" class="ekran glowny" data-rodzaj="brak">
+			<header class="pasek">
+				<h1 class="logo">Bak</h1>
+				<p class="dzis"></p>
+				<button type="button" class="maly" data-akcja="tydzien">Tydzień</button>
+			</header>
+			<section class="bak" aria-labelledby="bak-zostalo">
+				<svg viewBox="0 0 240 172" aria-hidden="true">
+					<defs>
+						<linearGradient id="plan-kolor" x1="0" x2="1" y1="0" y2="0">
+							<stop offset="0" stop-color="hsl(190 80% 48%)" />
+							<stop offset="1" stop-color="hsl(190 90% 70%)" />
+						</linearGradient>
+					</defs>
+					<path class="luk tor" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" />
+					<path class="luk plan" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" stroke-dasharray="1 2" />
+					<path class="luk rezerwa" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" stroke-dasharray="0 2" visibility="hidden" />
+					<g class="podzialki"></g>
+					<text class="skala" x="30" y="170">E</text>
+					<text class="skala" x="210" y="170">F</text>
+					<g class="wskazowka">
+						<line x1="132" y1="110" x2="46" y2="110" />
+					</g>
+					<circle class="os" cx="120" cy="110" r="7" />
+				</svg>
+			</section>
+			<div class="bak-napisy">
+				<p class="zostalo" id="bak-zostalo">zostało <b></b></p>
+				<p class="zuzyte"></p>
+			</div>
+			<section class="etap" aria-label="Etap">
+				<div class="pierscien">
+					<svg viewBox="0 0 200 200" aria-hidden="true">
+						<circle class="tor-etapu" cx="100" cy="100" r="88"></circle>
+						<circle class="postep" cx="100" cy="100" r="88" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 100 100)"></circle>
+					</svg>
+					<div class="srodek">
+						<span class="cyfry" role="timer"></span>
+						<span class="nazwa"></span>
+					</div>
+				</div>
+			</section>
+			<ol class="bloki" aria-label="Bloki"></ol>
+			<p class="komunikat" role="status"></p>
+			<div class="sterowanie">
+				<div class="rzad" role="group" aria-label="Praca">
+					<button type="button" class="przycisk praca" data-praca="20">Praca 20</button>
+					<button type="button" class="przycisk praca" data-praca="25">Praca 25</button>
+					<button type="button" class="przycisk praca" data-praca="30">Praca 30</button>
+				</div>
+				<div class="rzad" role="group" aria-label="Przerwa">
+					<button type="button" class="przycisk przerwa" data-przerwa="5">Przerwa 5</button>
+					<button type="button" class="przycisk przerwa" data-przerwa="10">Przerwa 10</button>
+					<button type="button" class="przycisk stop" data-akcja="stop">Stop</button>
+				</div>
+				<button type="button" class="przycisk dolewka" data-akcja="dolej">+1,5 h</button>
+			</div>
+			<p class="instalacja" hidden>Instalacja: Udostępnij → Do ekranu początkowego</p>
+		</main>
+
+		<main id="tydzien" class="ekran tydzien" hidden aria-labelledby="tydzien-tytul">
+			<header class="pasek">
+				<button type="button" class="maly" data-akcja="wroc">Wróć</button>
+				<h1 class="tytul" id="tydzien-tytul">Tydzień</h1>
+				<span></span>
+			</header>
+			<nav class="nawigacja" aria-label="Tygodnie">
+				<button type="button" class="strzalka" data-akcja="poprzedni" aria-label="Poprzedni tydzień">‹</button>
+				<p class="zakres"></p>
+				<button type="button" class="strzalka" data-akcja="nastepny" aria-label="Następny tydzień">›</button>
+			</nav>
+			<div class="wykres">
+				<ol class="slupki" aria-label="Dni"></ol>
+			</div>
+			<p class="legenda"><span class="kropka plan"></span>praca <span class="kropka ponad"></span>ponad plan <span class="kreska"></span>plan 4,5 h</p>
+			<p class="suma"></p>
+			<button type="button" class="przycisk eksport" data-akcja="eksport">Eksport</button>
+			<footer class="stopka">
+				<p class="wersja"></p>
+				<button type="button" class="wyzeruj" data-akcja="wyzeruj">Wyzeruj dziś</button>
+			</footer>
+		</main>
+
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

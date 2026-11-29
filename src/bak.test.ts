@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import { czas, dekoduj, krotko, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
+
+const min = 60_000;
+const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
+
+function praca(stan: Stan, od: number, minuty: number, plan = 30): Stan {
+	return zatrzymaj(zacznij(stan, 'praca', plan, od), od + minuty * min);
+}
+
+describe('bak', () => {
+	it('plan to 3 bloki po 90 min, praca 20/25/30, przerwy 5/10', () => {
+		expect(PLAN).toMatchObject({ bloki: 3, blokMin: 90, duzaPrzerwaMin: 20, praca: [20, 25, 30], przerwy: [5, 10] });
+	});
+
+	it('pusty dzień ma pełny bak 4,5 h i trzy czekające bloki', () => {
+		const w = widokDnia(pustyStan(), o(8));
+		expect(w.zostalo).toBe(270 * min);
+		expect(w.zuzyte).toBe(0);
+		expect(w.bloki.map((b) => b.stan)).toEqual(['czeka', 'czeka', 'czeka']);
+		expect(w.etap).toBeUndefined();
+		expect(w.komunikat).toBeUndefined();
+	});
+
+	it('bak schodzi tylko w pracy, przerwa go nie zużywa', () => {
+		let s = zacznij(pustyStan(), 'praca', 25, o(8));
+		expect(widokDnia(s, o(8, 10)).zostalo).toBe(260 * min);
+		s = zacznij(s, 'przerwa', 5, o(8, 25));
+		expect(widokDnia(s, o(8, 30)).zuzyte).toBe(25 * min);
+		s = zatrzymaj(s, o(8, 30));
+		expect(widokDnia(s, o(12)).zostalo).toBe(245 * min);
+	});
+
+	it('etap liczy się od znacznika startu, nadwyżka po czasie też schodzi z baku', () => {
+		const s = zacznij(pustyStan(), 'praca', 20, o(8));
+		const w = widokDnia(s, o(8, 27));
+		expect(w.etap).toMatchObject({ rodzaj: 'praca', minuty: 20, zostalo: 0, nadwyzka: 7 * min });
+		expect(w.zuzyte).toBe(27 * min);
+	});
+
+	it('nowy etap zamyka poprzedni, stop zamyka bieżący', () => {
+		let s = zacznij(pustyStan(), 'praca', 30, o(8));
+		s = zacznij(s, 'praca', 20, o(8, 10));
+		s = zatrzymaj(s, o(8, 15));
+		expect(s.etap).toBeUndefined();
+		expect(s.dni[kluczDnia(o(8))].odcinki.map((x) => x.koniec - x.start)).toEqual([10 * min, 5 * min]);
+	});
+
+	it('sygnał raz, gdy minie czas etapu', () => {
+		let s = zacznij(pustyStan(), 'przerwa', 5, o(8));
+		expect(doSygnalu(s, o(8, 4))).toBe(false);
+		expect(doSygnalu(s, o(8, 5))).toBe(true);
+		s = zasygnalizowany(s);
+		expect(doSygnalu(s, o(8, 9))).toBe(false);
+		expect(doSygnalu(zatrzymaj(s, o(8, 9)), o(8, 9))).toBe(false);
+	});
+
+	it('blok to 90 min pracy: zrobiony, trwa, czeka', () => {
+		let s = praca(pustyStan(), o(8), 90);
+		s = praca(s, o(10), 30);
+		const w = widokDnia(s, o(11));
+		expect(w.bloki.map((b) => b.stan)).toEqual(['zrobiony', 'trwa', 'czeka']);
+		expect(w.bloki[1].wypelnienie).toBeCloseTo(1 / 3);
+	});
+
+	it('po bloku podpowiada dużą przerwę, a krótszą niż 20 min ostrzega, ale pozwala pracować', () => {
+		let s = praca(pustyStan(), o(8), 60);
+		s = praca(s, o(9), 30);
+		expect(widokDnia(s, o(9, 38)).komunikat).toBe('Duża przerwa: jeszcze 12 min');
+		s = zacznij(s, 'praca', 25, o(9, 40));
+		const w = widokDnia(s, o(9, 41));
+		expect(w.komunikat).toBe('Przerwa po bloku za krótka: 10 z 20 min');
+		expect(w.etap?.rodzaj).toBe('praca');
+	});
+
+	it('przerwa po bloku 20 min lub dłuższa nie ostrzega', () => {
+		let s = praca(pustyStan(), o(8), 90);
+		expect(widokDnia(s, o(9, 50)).komunikat).toBeUndefined();
+		s = zacznij(s, 'praca', 25, o(9, 50));
+		expect(widokDnia(s, o(9, 51)).komunikat).toBeUndefined();
+	});
+
+	it('w pracy, która przekracza granicę bloku, mówi o dużej przerwie', () => {
+		let s = praca(pustyStan(), o(8), 80);
+		s = zacznij(s, 'praca', 20, o(9, 30));
+		expect(widokDnia(s, o(9, 35)).komunikat).toBeUndefined();
+		expect(widokDnia(s, o(9, 41)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
+	});
+
+	it('dolewka +1,5 h dodaje 90 min rezerwy, wielokrotnie, i blok extra z tą samą zasadą przerwy', () => {
+		let s = dolej(dolej(pustyStan(), o(8)), o(8));
+		let w = widokDnia(s, o(8));
+		expect(w.pojemnosc).toBe(450 * min);
+		expect(w.rezerwaZostalo).toBe(180 * min);
+		expect(w.bloki.map((b) => b.extra)).toEqual([false, false, false, true, true]);
+		s = praca(s, o(8), 300, 30);
+		w = widokDnia(s, o(13, 5));
+		expect(w.planZostalo).toBe(0);
+		expect(w.rezerwaZostalo).toBe(150 * min);
+		expect(w.komunikat).toBe('Duża przerwa: jeszcze 15 min');
+	});
+
+	it('praca ponad bak: zostało 0, nadwyżka liczona, komunikat o pustym baku', () => {
+		const s = praca(pustyStan(), o(8), 280);
+		const w = widokDnia(s, o(23));
+		expect(w.zostalo).toBe(0);
+		expect(w.ponad).toBe(10 * min);
+		expect(w.bloki).toHaveLength(4);
+		expect(w.komunikat).toBe('Bak pusty');
+	});
+
+	it('o północy zaczyna się nowy dzień, etap z wczoraj kończy się o północy', () => {
+		let s = praca(pustyStan(), o(8), 60);
+		s = zacznij(s, 'praca', 30, o(23, 50));
+		const jutro = new Date(2026, 11, 1, 7).getTime();
+		const w = widokDnia(s, jutro);
+		expect(w.zuzyte).toBe(0);
+		expect(w.etap).toBeUndefined();
+		const wczoraj = tydzien(s, jutro, 0).find((d) => d.klucz === '2026-11-30')!;
+		expect(wczoraj.praca).toBe(70 * min);
+	});
+
+	it('wyzeruj czyści tylko dzisiaj, historia zostaje', () => {
+		let s = praca(pustyStan(), o(8, 0, 29), 60);
+		s = dolej(praca(s, o(8), 30), o(9));
+		s = zacznij(s, 'praca', 25, o(10));
+		s = wyzeruj(s, o(10, 5));
+		expect(widokDnia(s, o(10, 5))).toMatchObject({ zuzyte: 0, dolewki: 0, etap: undefined });
+		expect(s.dni['2026-11-29'].odcinki).toHaveLength(1);
+	});
+
+	it('tydzień od poniedziałku: praca na tle planu i nadwyżka ponad plan', () => {
+		let s = praca(pustyStan(), o(8, 0, 30), 300);
+		s = praca(s, o(8, 0, 29), 60);
+		const t = tydzien(s, o(9, 0, 30) + 300 * min, 0);
+		expect(t[0]).toMatchObject({ klucz: '2026-11-30', praca: 300 * min, plan: 270 * min, ponadPlan: 30 * min });
+		expect(t.map((d) => d.klucz)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+		const poprzedni = tydzien(s, o(9, 0, 30), -1);
+		expect(poprzedni[6]).toMatchObject({ klucz: '2026-11-29', praca: 60 * min, ponadPlan: 0 });
+	});
+
+	it('poniedziałek tygodnia dla niedzieli to sześć dni wcześniej', () => {
+		expect(kluczDnia(poniedzialek(o(12, 0, 29)))).toBe('2026-11-23');
+		expect(kluczDnia(poniedzialek(o(12, 0, 30)))).toBe('2026-11-30');
+	});
+
+	it('formaty czasu', () => {
+		expect(czas(270 * min)).toBe('4 h 30 min');
+		expect(czas(180 * min)).toBe('3 h');
+		expect(czas(45 * min + 59_000)).toBe('45 min');
+		expect(zegar(25 * min)).toBe('25:00');
+		expect(zegar(61_500)).toBe('1:02');
+		expect(nadwyzkaTekst(1000)).toBe('+1 min');
+		expect(nadwyzkaTekst(7 * min)).toBe('+7 min');
+		expect(krotko(225 * min + 59_000)).toBe('3:45');
+		expect(krotko(0)).toBe('0:00');
+	});
+
+	it('dekoduje zapis z etapem, odrzuca nieczytelny', () => {
+		const s = dolej(zacznij(praca(pustyStan(), o(8), 30), 'przerwa', 5, o(9)), o(9));
+		expect(dekoduj(JSON.stringify(s))).toEqual(s);
+		expect(dekoduj(null)).toEqual(pustyStan());
+		expect(dekoduj('{')).toBeUndefined();
+		expect(dekoduj('{"wersja":1,"dni":{"x":{"odcinki":[],"dolewki":0}}}')).toBeUndefined();
+		expect(dekoduj('{"wersja":1,"dni":{},"etap":{"rodzaj":"spanie","minuty":5,"start":1,"zasygnalizowany":false}}')).toBeUndefined();
+	});
+});

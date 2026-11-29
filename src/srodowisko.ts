@@ -1,0 +1,171 @@
+import type { Rodzaj } from './bak';
+
+export interface Dzwiek {
+	odblokuj(): void;
+	zagraj(koniec: Rodzaj): void;
+}
+
+export interface BlokadaEkranu {
+	trzymaj(): Promise<boolean>;
+	pusc(): void;
+}
+
+export interface Magazyn {
+	wczytaj(): string | null;
+	zapisz(tekst: string): void;
+	odloz(tekst: string): void;
+}
+
+export interface Srodowisko {
+	teraz(): number;
+	co(ms: number, akcja: () => void): void;
+	poZmianieWidocznosci(akcja: () => void): void;
+	widoczna(): boolean;
+	dzwiek: Dzwiek;
+	ekran: BlokadaEkranu;
+	magazyn: Magazyn;
+	potwierdz(pytanie: string): boolean;
+	udostepnij(plik: File): Promise<void>;
+	zainstalowana(): boolean;
+	poNowejWersji(akcja: () => void): void;
+}
+
+export interface Podrobki {
+	dzwiek?: Dzwiek;
+	ekran?: BlokadaEkranu;
+}
+
+declare global {
+	interface Window {
+		__bakPodrobki?: Podrobki;
+	}
+}
+
+type Ton = [hz: number, sekundy: number, opoznienie: number];
+
+const tony: Record<Rodzaj, Ton[]> = {
+	praca: [[784, 0.4, 0], [659, 0.4, 0.22], [523, 0.8, 0.44]],
+	przerwa: [[523, 0.35, 0], [659, 0.35, 0.2], [784, 0.7, 0.4]]
+};
+
+function webAudio(): Dzwiek {
+	let audio: AudioContext | undefined;
+	const wznow = () => {
+		if (audio && audio.state !== 'running') void audio.resume().catch(() => {});
+	};
+	return {
+		odblokuj() {
+			const Kontekst = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+			if (!Kontekst) return;
+			const sesjaAudio = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+			if (sesjaAudio) sesjaAudio.type = 'playback';
+			audio ??= new Kontekst();
+			wznow();
+		},
+		zagraj(koniec) {
+			if (!audio) return;
+			wznow();
+			for (const [hz, sekundy, opoznienie] of tony[koniec]) {
+				const t = audio.currentTime + opoznienie;
+				const oscylator = audio.createOscillator();
+				const glosnosc = audio.createGain();
+				oscylator.frequency.value = hz;
+				glosnosc.gain.setValueAtTime(0.0001, t);
+				glosnosc.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+				glosnosc.gain.exponentialRampToValueAtTime(0.0001, t + sekundy);
+				oscylator.connect(glosnosc).connect(audio.destination);
+				oscylator.start(t);
+				oscylator.stop(t + sekundy + 0.05);
+			}
+		}
+	};
+}
+
+function blokadaWakeLock(): BlokadaEkranu {
+	let blokada: WakeLockSentinel | undefined;
+	let potrzebna = false;
+	return {
+		async trzymaj() {
+			potrzebna = true;
+			if (!('wakeLock' in navigator)) return false;
+			if (blokada) return true;
+			try {
+				const nowa = await navigator.wakeLock.request('screen');
+				if (!potrzebna || blokada) {
+					void nowa.release().catch(() => {});
+					return true;
+				}
+				blokada = nowa;
+				nowa.addEventListener('release', () => {
+					if (blokada === nowa) blokada = undefined;
+				});
+				return true;
+			} catch {
+				return false;
+			}
+		},
+		pusc() {
+			potrzebna = false;
+			void blokada?.release().catch(() => {});
+			blokada = undefined;
+		}
+	};
+}
+
+const kluczStanu = 'bak.stan';
+
+const magazynLocalStorage: Magazyn = {
+	wczytaj: () => localStorage.getItem(kluczStanu),
+	zapisz: (tekst) => localStorage.setItem(kluczStanu, tekst),
+	odloz: (tekst) => localStorage.setItem(`${kluczStanu}.nieczytelny.${Date.now()}`, tekst)
+};
+
+async function udostepnijLubPobierz(plik: File): Promise<void> {
+	if (navigator.canShare?.({ files: [plik] })) {
+		await navigator.share({ files: [plik] }).catch(() => {});
+		return;
+	}
+	const adres = URL.createObjectURL(plik);
+	const link = document.createElement('a');
+	link.href = adres;
+	link.download = plik.name;
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(adres), 60_000);
+}
+
+function zainstalowana() {
+	return matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
+function obserwujNoweWersje(akcja: () => void) {
+	if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+	const sw = navigator.serviceWorker;
+	let pierwszaInstalacja = !sw.controller;
+	sw.addEventListener('controllerchange', () => {
+		if (pierwszaInstalacja) pierwszaInstalacja = false;
+		else akcja();
+	});
+	sw.register(`${import.meta.env.BASE_URL}sw.js`)
+		.then((rejestracja) => {
+			document.addEventListener('visibilitychange', () => {
+				if (document.visibilityState === 'visible') void rejestracja.update().catch(() => {});
+			});
+		})
+		.catch(() => {});
+}
+
+export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
+	return {
+		teraz: () => Date.now(),
+		co: (ms, akcja) => void setInterval(akcja, ms),
+		poZmianieWidocznosci: (akcja) => document.addEventListener('visibilitychange', akcja),
+		widoczna: () => document.visibilityState === 'visible',
+		dzwiek: podrobki.dzwiek ?? webAudio(),
+		ekran: podrobki.ekran ?? blokadaWakeLock(),
+		magazyn: magazynLocalStorage,
+		potwierdz: (pytanie) => confirm(pytanie),
+		udostepnij: udostepnijLubPobierz,
+		zainstalowana,
+		poNowejWersji: obserwujNoweWersje
+	};
+}
