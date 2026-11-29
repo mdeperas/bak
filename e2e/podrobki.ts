@@ -27,7 +27,7 @@ export async function podrobGranice(page: Page, czas: string) {
 
 export const nagranie = (page: Page) => page.evaluate(() => (window as unknown as { __nagranie: Nagranie }).__nagranie);
 
-export async function podrobUdostepnianie(page: Page, odmowa?: string) {
+export async function podrobUdostepnianie(page: Page, odmowa?: 'NotAllowedError' | 'AbortError') {
 	await page.addInitScript((odmowa) => {
 		const udostepnione: { nazwa: string; tekst: string }[] = [];
 		Object.assign(window, { __udostepnione: udostepnione, __odmowaUdostepniania: odmowa });
@@ -50,3 +50,5 @@ export async function minie(page: Page, minuty: number) {
 	await page.clock.fastForward(minuty * 60_000);
 	await page.clock.runFor(500);
 }
+
+export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });

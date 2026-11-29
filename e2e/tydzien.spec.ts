@@ -1,7 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { minie, podrobGranice, podrobUdostepnianie, udostepnione } from './podrobki';
+import { expect, test } from '@playwright/test';
+import { minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk } from './podrobki';
 
-const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
 
 test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JSON', async ({ page }) => {
 	await podrobGranice(page, '2026-11-29T08:00:00');

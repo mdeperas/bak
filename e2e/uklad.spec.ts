@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { minie, podrobGranice } from './podrobki';
+import { minie, podrobGranice, przycisk } from './podrobki';
 
-const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
 
 async function ramki(page: Page) {
 	return page.evaluate(() => {

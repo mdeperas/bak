@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { minie, nagranie, podrobGranice } from './podrobki';
+import { minie, nagranie, podrobGranice, przycisk } from './podrobki';
 
-const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
 const zostalo = (page: Page) => page.locator('.zostalo b');
 const katWskazowki = (page: Page) => page.locator('.wskazowka').evaluate((w) => Number(/rotate\(([-\d.]+)/.exec(w.getAttribute('transform')!)![1]));
 const blok = (page: Page, numer: number) => page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').nth(numer - 1);
