@@ -1,9 +1,8 @@
-import { czas, dekoduj, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Rodzaj, type Stan } from './bak';
+import { czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { srodowiskoPrzegladarki } from './srodowisko';
 import { ulamekPierscienia, wygladBaku } from './wskaznik';
 
-const MINUTA = 60_000;
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
 const glowny = document.querySelector<HTMLElement>('#glowny')!;
 const ekranTygodnia = document.querySelector<HTMLElement>('#tydzien')!;

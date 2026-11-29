@@ -7,7 +7,7 @@ export const PLAN = {
 	dolewkaMin: 90
 } as const;
 
-const MINUTA = 60_000;
+export const MINUTA = 60_000;
 
 export type Rodzaj = 'praca' | 'przerwa';
 
