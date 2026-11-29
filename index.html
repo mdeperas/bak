@@ -9,6 +9,7 @@
 		<meta name="apple-mobile-web-app-title" content="Bak" />
 		<title>Bak</title>
 		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" type="image/png" href="/ikona-192.png" />
 		<link rel="apple-touch-icon" href="/ikona-180.png" />
 		<link rel="stylesheet" href="/src/styl.css" />
 	</head>
@@ -20,7 +21,7 @@
 				<button type="button" class="maly" data-akcja="tydzien">Tydzień</button>
 			</header>
 			<section class="bak" aria-labelledby="bak-zostalo">
-				<svg viewBox="0 0 240 172" aria-hidden="true">
+				<svg viewBox="0 0 240 182" aria-hidden="true">
 					<defs>
 						<linearGradient id="plan-kolor" x1="0" x2="1" y1="0" y2="0">
 							<stop offset="0" stop-color="hsl(190 80% 48%)" />
@@ -31,9 +32,9 @@
 					<path class="luk plan" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" stroke-dasharray="1 2" />
 					<path class="luk rezerwa" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" stroke-dasharray="0 2" visibility="hidden" />
 					<g class="podzialki"></g>
-					<text class="skala" x="30" y="170">E</text>
-					<text class="skala" x="210" y="170">F</text>
-					<g class="wskazowka">
+					<text class="skala" x="30" y="180">0</text>
+					<text class="skala" x="210" y="180">pełny</text>
+					<g class="wskazowka" transform="rotate(210 120 110)">
 						<line x1="132" y1="110" x2="46" y2="110" />
 					</g>
 					<circle class="os" cx="120" cy="110" r="7" />
@@ -63,7 +64,10 @@
 				<div class="rzad" role="group" aria-label="Przerwa" data-rodzaj="przerwa">
 					<button type="button" class="przycisk stop" data-akcja="stop">Stop</button>
 				</div>
-				<button type="button" class="przycisk dolewka" data-akcja="dolej">+1,5 h</button>
+				<div class="dolewki">
+					<button type="button" class="przycisk dolewka" data-akcja="dolej">+1,5 h (extra blok)</button>
+					<button type="button" class="przycisk dolewka cofnij" data-akcja="cofnij" hidden>Cofnij extra blok</button>
+				</div>
 			</div>
 			<p class="instalacja" hidden>Instalacja: Udostępnij → Do ekranu początkowego</p>
 		</main>
@@ -85,6 +89,7 @@
 			<p class="legenda"><span class="kropka plan"></span>praca <span class="kropka ponad"></span>ponad plan <span class="kreska"></span>plan 4,5 h</p>
 			<p class="suma"></p>
 			<button type="button" class="przycisk eksport" data-akcja="eksport">Eksport</button>
+			<p class="wynik-eksportu" role="status"></p>
 			<footer class="stopka">
 				<p class="wersja"></p>
 				<button type="button" class="wyzeruj" data-akcja="wyzeruj">Wyzeruj dziś</button>

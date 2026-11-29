@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm test
-      - run: npx playwright install webkit
+      - run: npx playwright install webkit chromium
       - run: npm run e2e
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3

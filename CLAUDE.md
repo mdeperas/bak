@@ -1,15 +1,16 @@
 # Bak
 
 PWA na iPhone'a: dzienny „bak” 4,5 h czystej pracy (3 bloki × 90 min), ręczne etapy „Praca 20/25/30”, „Przerwa 5/10”, „Stop”,
-dolewka „+1,5 h” (rezerwa 90 min), ekran „Tydzień” z eksportem JSON. Wzór techniczny i wizualny: PWA minutnika
+„+1,5 h (extra blok)” (rezerwa 90 min, „Cofnij extra blok”, dopóki ostatni nie zaczął się zużywać), ekran „Tydzień” z eksportem JSON. Wzór techniczny i wizualny: PWA minutnika
 (`/Volumes/Main Drive Nowy/Repositories/minutnik/web`, tam nic nie zmieniamy).
 
 ## Środowisko
 
 - Vite + czysty TypeScript, bez frameworka i bez zależności w runtime; dev: `vite`, `typescript`, `vitest`, `@playwright/test`.
-  Raz po klonie: `npm ci && npx playwright install webkit`.
+  Raz po klonie: `npm ci && npx playwright install webkit chromium`.
 - Bramka commitu (Vitest, limit 30 s): `npm test`. Bramka merge'a, razem z commitu (Playwright, WebKit + profil iPhone 15,
   strefa `Europe/Warsaw`, limit 5 min, sam buduje i stawia `vite preview` na porcie 4173): `npm run e2e`.
+  `e2e/uklad.spec.ts` (rozmiar pierścienia i cyfr) idzie też w Chromium: tam `cqh` w kontenerze bez stałej wysokości dawał 0 px.
 - Build: `npm run build` → `dist/` (`base` `/bak/` pod Pages). Dev: `npm run dev`.
 - Publikacja: publiczne repo `mdeperas/bak`, strona `https://mdeperas.github.io/bak/`. Workflow `.github/workflows/pages.yml`
   (push na `master`): `npm ci` → `npm test` → `npm run e2e` → build → deploy Pages; czerwony test = brak deployu.
@@ -20,7 +21,8 @@ dolewka „+1,5 h” (rezerwa 90 min), ekran „Tydzień” z eksportem JSON. Wz
 
 - Plan (3 bloki, 90 min, duża przerwa 20, praca 20/25/30, przerwy 5/10, dolewka 90) to stała `PLAN` w `src/bak.ts`; ekranu ustawień nie ma.
 - `src/bak.ts`: czysta logika (stan, etapy, bak, bloki, komunikaty, tydzień, dekodowanie zapisu), czas w ms z zewnątrz. Test: `src/bak.test.ts`.
-  - Bak schodzi tylko w pracy (także w nadwyżce po czasie etapu). Blok = 90 min pracy łącznie.
+  - Bak schodzi tylko w pracy (także w nadwyżce po czasie etapu). Blok = 90 min pracy łącznie; „w toku” tylko w trakcie pracy,
+    po Stop i w przerwie niepełny blok jest „zaczęty”. Odcinki krótsze niż 1 s nie trafiają do historii.
   - Duża przerwa: po odcinku pracy, który przekroczył granicę bloku, przerwa < 20 min do następnej pracy daje ostrzeżenie, nie blokuje.
   - Dzień = lokalna data startu etapu; etap trwający o północy kończy się o północy. „Wyzeruj dziś” (na ekranie Tydzień, z potwierdzeniem) czyści tylko dzisiaj.
 - `src/wskaznik.ts`: geometria łuku baku i pierścienia (dasharray/dashoffset na `pathLength=1`, kąt wskazówki).

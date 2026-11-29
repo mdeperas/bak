@@ -16,6 +16,8 @@ export interface Magazyn {
 	odloz(tekst: string): void;
 }
 
+export type WynikEksportu = 'zapisano' | 'anulowano' | 'blad';
+
 export interface Srodowisko {
 	teraz(): number;
 	co(ms: number, akcja: () => void): void;
@@ -27,7 +29,7 @@ export interface Srodowisko {
 	ekran: BlokadaEkranu;
 	magazyn: Magazyn;
 	potwierdz(pytanie: string): boolean;
-	udostepnij(plik: File): Promise<void>;
+	udostepnij(plik: File): Promise<WynikEksportu>;
 	zainstalowana(): boolean;
 	poNowejWersji(akcja: () => void): void;
 }
@@ -119,17 +121,32 @@ const magazynLocalStorage: Magazyn = {
 	odloz: (tekst) => localStorage.setItem(`${kluczStanu}.nieczytelny.${Date.now()}`, tekst)
 };
 
-async function udostepnijLubPobierz(plik: File): Promise<void> {
-	if (navigator.canShare?.({ files: [plik] })) {
-		await navigator.share({ files: [plik] }).catch(() => {});
-		return;
-	}
+function pobierz(plik: File) {
 	const adres = URL.createObjectURL(plik);
 	const link = document.createElement('a');
 	link.href = adres;
 	link.download = plik.name;
+	document.body.append(link);
 	link.click();
+	link.remove();
 	setTimeout(() => URL.revokeObjectURL(adres), 60_000);
+}
+
+async function udostepnijLubPobierz(plik: File): Promise<WynikEksportu> {
+	try {
+		if (navigator.canShare?.({ files: [plik] })) {
+			await navigator.share({ files: [plik] });
+			return 'zapisano';
+		}
+	} catch (blad) {
+		if (blad instanceof DOMException && blad.name === 'AbortError') return 'anulowano';
+	}
+	try {
+		pobierz(plik);
+		return 'zapisano';
+	} catch {
+		return 'blad';
+	}
 }
 
 function zainstalowana() {

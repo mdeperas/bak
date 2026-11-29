@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -59,8 +59,39 @@ describe('bak', () => {
 		let s = praca(pustyStan(), o(8), 90);
 		s = praca(s, o(10), 30);
 		const w = widokDnia(s, o(11));
-		expect(w.bloki.map((b) => b.stan)).toEqual(['zrobiony', 'trwa', 'czeka']);
+		expect(w.bloki.map((b) => b.stan)).toEqual(['zrobiony', 'zaczety', 'czeka']);
 		expect(w.bloki[1].wypelnienie).toBeCloseTo(1 / 3);
+	});
+
+	it('blok jest „w toku” tylko w trakcie pracy, po Stop i w przerwie jest zaczęty', () => {
+		let s = zacznij(pustyStan(), 'praca', 30, o(8));
+		expect(widokDnia(s, o(8, 10)).bloki.map((b) => b.stan)).toEqual(['trwa', 'czeka', 'czeka']);
+		s = zacznij(s, 'przerwa', 5, o(8, 30));
+		expect(widokDnia(s, o(8, 32)).bloki[0].stan).toBe('zaczety');
+		s = zatrzymaj(s, o(8, 35));
+		expect(widokDnia(s, o(8, 40)).bloki[0].stan).toBe('zaczety');
+	});
+
+	it('odcinek krótszy niż sekunda nie trafia do historii', () => {
+		let s = zacznij(pustyStan(), 'praca', 20, o(8));
+		s = zacznij(s, 'przerwa', 5, o(8) + 8);
+		s = zacznij(s, 'praca', 25, o(8) + 999);
+		s = zatrzymaj(s, o(8) + 2000);
+		expect(s.dni[kluczDnia(o(8))].odcinki).toEqual([{ rodzaj: 'praca', minuty: 25, start: o(8) + 999, koniec: o(8) + 2000 }]);
+		expect(zatrzymaj(zacznij(pustyStan(), 'praca', 20, o(9)), o(9) + 500).dni).toEqual({});
+	});
+
+	it('ostatni extra blok można cofnąć, dopóki nie zaczął się zużywać', () => {
+		let s = dolej(dolej(pustyStan(), o(8)), o(8));
+		expect(widokDnia(s, o(8)).moznaCofnacDolewke).toBe(true);
+		s = cofnijDolewke(s, o(8));
+		expect(widokDnia(s, o(8)).dolewki).toBe(1);
+		s = praca(s, o(8), 270);
+		expect(widokDnia(s, o(13)).moznaCofnacDolewke).toBe(true);
+		s = praca(s, o(13), 1);
+		expect(widokDnia(s, o(13, 5)).moznaCofnacDolewke).toBe(false);
+		expect(cofnijDolewke(s, o(13, 5))).toEqual(s);
+		expect(widokDnia(pustyStan(), o(8)).moznaCofnacDolewke).toBe(false);
 	});
 
 	it('po bloku podpowiada dużą przerwę, a krótszą niż 20 min ostrzega, ale pozwala pracować', () => {
