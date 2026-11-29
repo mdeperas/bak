@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { czas, dekoduj, krotko, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
+import { czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -109,15 +109,27 @@ describe('bak', () => {
 		expect(w.komunikat).toBe('Bak pusty');
 	});
 
-	it('o północy zaczyna się nowy dzień, etap z wczoraj kończy się o północy', () => {
+	it('o północy zaczyna się nowy dzień, praca po północy liczy się już na nowy dzień', () => {
 		let s = praca(pustyStan(), o(8), 60);
 		s = zacznij(s, 'praca', 30, o(23, 50));
-		const jutro = new Date(2026, 11, 1, 7).getTime();
+		const jutro = new Date(2026, 11, 1, 0, 25).getTime();
 		const w = widokDnia(s, jutro);
-		expect(w.zuzyte).toBe(0);
-		expect(w.etap).toBeUndefined();
-		const wczoraj = tydzien(s, jutro, 0).find((d) => d.klucz === '2026-11-30')!;
-		expect(wczoraj.praca).toBe(70 * min);
+		expect(w.zuzyte).toBe(25 * min);
+		expect(w.etap).toMatchObject({ rodzaj: 'praca', minuty: 30, uplynelo: 35 * min, nadwyzka: 5 * min });
+		expect(doSygnalu(s, jutro)).toBe(true);
+		const t = tydzien(s, jutro, 0);
+		expect(t[0]).toMatchObject({ klucz: '2026-11-30', praca: 70 * min });
+		expect(t[1]).toMatchObject({ klucz: '2026-12-01', praca: 25 * min });
+		const po = zatrzymaj(s, jutro);
+		expect(po.dni['2026-12-01'].odcinki).toEqual([{ rodzaj: 'praca', minuty: 30, start: new Date(2026, 11, 1).getTime(), koniec: jutro }]);
+		expect(widokDnia(po, jutro).zuzyte).toBe(25 * min);
+		expect(dekoduj(JSON.stringify(normalizuj(s, jutro)))).toEqual(normalizuj(s, jutro));
+	});
+
+	it('nowy dzień ma pełny bak, zostało liczone w pełnych minutach pracy', () => {
+		const s = praca(pustyStan(), o(8), 200);
+		expect(widokDnia(s, new Date(2026, 11, 1, 7).getTime()).napisZostalo).toBe('4 h 30 min');
+		expect(widokDnia(s, o(23)).napisZostalo).toBe('1 h 10 min');
 	});
 
 	it('wyzeruj czyści tylko dzisiaj, historia zostaje', () => {

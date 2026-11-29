@@ -2,11 +2,11 @@ import type { Rodzaj } from './bak';
 
 export interface Dzwiek {
 	odblokuj(): void;
-	zagraj(koniec: Rodzaj): void;
+	zagraj(koniec: Rodzaj): boolean;
 }
 
 export interface BlokadaEkranu {
-	trzymaj(): Promise<boolean>;
+	trzymaj(): Promise<void>;
 	pusc(): void;
 }
 
@@ -20,6 +20,8 @@ export interface Srodowisko {
 	teraz(): number;
 	co(ms: number, akcja: () => void): void;
 	poZmianieWidocznosci(akcja: () => void): void;
+	poDotyku(akcja: () => void): void;
+	przeladuj(): void;
 	widoczna(): boolean;
 	dzwiek: Dzwiek;
 	ekran: BlokadaEkranu;
@@ -63,7 +65,7 @@ function webAudio(): Dzwiek {
 			wznow();
 		},
 		zagraj(koniec) {
-			if (!audio) return;
+			if (!audio) return false;
 			wznow();
 			for (const [hz, sekundy, opoznienie] of tony[koniec]) {
 				const t = audio.currentTime + opoznienie;
@@ -77,6 +79,7 @@ function webAudio(): Dzwiek {
 				oscylator.start(t);
 				oscylator.stop(t + sekundy + 0.05);
 			}
+			return true;
 		}
 	};
 }
@@ -87,22 +90,18 @@ function blokadaWakeLock(): BlokadaEkranu {
 	return {
 		async trzymaj() {
 			potrzebna = true;
-			if (!('wakeLock' in navigator)) return false;
-			if (blokada) return true;
+			if (!('wakeLock' in navigator) || blokada) return;
 			try {
 				const nowa = await navigator.wakeLock.request('screen');
 				if (!potrzebna || blokada) {
 					void nowa.release().catch(() => {});
-					return true;
+					return;
 				}
 				blokada = nowa;
 				nowa.addEventListener('release', () => {
 					if (blokada === nowa) blokada = undefined;
 				});
-				return true;
-			} catch {
-				return false;
-			}
+			} catch {}
 		},
 		pusc() {
 			potrzebna = false;
@@ -160,6 +159,8 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		co: (ms, akcja) => void setInterval(akcja, ms),
 		poZmianieWidocznosci: (akcja) => document.addEventListener('visibilitychange', akcja),
 		widoczna: () => document.visibilityState === 'visible',
+		poDotyku: (akcja) => document.addEventListener('pointerdown', akcja, { passive: true }),
+		przeladuj: () => location.reload(),
 		dzwiek: podrobki.dzwiek ?? webAudio(),
 		ekran: podrobki.ekran ?? blokadaWakeLock(),
 		magazyn: magazynLocalStorage,

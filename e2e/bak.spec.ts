@@ -88,15 +88,15 @@ test('+1,5 h dolewa rezerwę wielokrotnie, a wyzeruj czyści dzień po potwierdz
 	await expect(page.locator('.blok')).toHaveCount(3);
 });
 
-test('o północy bak sam wraca do pełna', async ({ page }) => {
+test('o północy bak sam wraca do pełna, praca po północy idzie na nowy dzień', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T23:00:00');
 	await page.goto('');
 	await przycisk(page, 'Praca 30').click();
 	await minie(page, 40);
 	await expect(zostalo(page)).toHaveText('3 h 50 min');
 	await minie(page, 25);
-	await expect(zostalo(page)).toHaveText('4 h 30 min');
-	await expect(page.getByRole('timer')).toHaveText('—');
+	await expect(zostalo(page)).toHaveText('4 h 25 min');
+	await expect(page.getByRole('timer')).toHaveText('+35 min');
 });
 
 test('ekran główny mieści się bez przewijania, przyciski mają co najmniej 44 pt', async ({ page }) => {

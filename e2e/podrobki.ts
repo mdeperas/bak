@@ -15,10 +15,10 @@ export async function podrobGranice(page: Page, czas: string) {
 		window.__bakPodrobki = {
 			dzwiek: {
 				odblokuj: () => void nagranie.odblokowania++,
-				zagraj: (koniec) => void nagranie.sygnaly.push(koniec)
+				zagraj: (koniec) => (nagranie.sygnaly.push(koniec), true)
 			},
 			ekran: {
-				trzymaj: async () => (nagranie.trzymania++, true),
+				trzymaj: async () => void nagranie.trzymania++,
 				pusc: () => void nagranie.puszczenia++
 			}
 		};

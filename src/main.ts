@@ -19,7 +19,7 @@ function wczytaj(): Stan {
 
 let stan = wczytaj();
 let przesuniecieTygodni = 0;
-const aktualizacja = new Aktualizacja(() => location.reload());
+const aktualizacja = new Aktualizacja(() => srodowisko.przeladuj());
 if (stan.etap) aktualizacja.poczatekSesji();
 srodowisko.poNowejWersji(() => aktualizacja.nowaWersja());
 
@@ -47,13 +47,30 @@ const cyfry = $<HTMLElement>(glowny, '.cyfry');
 const nazwa = $<HTMLElement>(glowny, '.nazwa');
 const listaBlokow = $<HTMLOListElement>(glowny, '.bloki');
 const komunikat = $<HTMLElement>(glowny, '.komunikat');
-const przyciskiEtapow = [...glowny.querySelectorAll<HTMLButtonElement>('[data-praca], [data-przerwa]')];
 const stop = $<HTMLButtonElement>(glowny, '[data-akcja="stop"]');
 const formatDnia = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
 const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa' };
+const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: PLAN.praca, przerwa: PLAN.przerwy };
+
+const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
+	const rzad = $<HTMLElement>(glowny, `.rzad[data-rodzaj="${rodzaj}"]`);
+	const przyciski = dlugosciEtapow[rodzaj].map((minuty) => {
+		const przycisk = document.createElement('button');
+		przycisk.type = 'button';
+		przycisk.className = `przycisk ${rodzaj}`;
+		przycisk.textContent = `${nazwaRodzaju[rodzaj]} ${minuty}`;
+		przycisk.addEventListener('click', () => {
+			srodowisko.dzwiek.odblokuj();
+			zmien(zacznij(stan, rodzaj, minuty, srodowisko.teraz()));
+		});
+		return { przycisk, rodzaj, minuty };
+	});
+	rzad.prepend(...przyciski.map((p) => p.przycisk));
+	return przyciski;
+});
 
 function rysujPodzialki(pojemnosc: number) {
 	const wyglad = wygladBaku(pojemnosc, 0, 0, PLAN.blokMin * MINUTA);
@@ -82,8 +99,7 @@ function rysujGlowny(teraz: number) {
 	}
 	wskazowka.style.transform = `rotate(${bak.kat}deg)`;
 	rysujPodzialki(w.pojemnosc);
-	const zostaloMin = Math.max(0, w.pojemnosc / MINUTA - Math.floor(w.zuzyte / MINUTA));
-	$<HTMLElement>(glowny, '.zostalo b').textContent = czas(zostaloMin * MINUTA);
+	$<HTMLElement>(glowny, '.zostalo b').textContent = w.napisZostalo;
 	const zuzyte = $<HTMLElement>(glowny, '.zuzyte');
 	zuzyte.textContent = `zużyte ${czas(w.zuzyte)}`;
 	if (w.dolewki > 0) zuzyte.append(` · rezerwa +${czas(w.dolewki * PLAN.dolewkaMin * MINUTA)}`);
@@ -107,11 +123,7 @@ function rysujGlowny(teraz: number) {
 		nazwa.textContent = `${nazwaRodzaju[etap.rodzaj]} ${etap.minuty}${poCzasie ? ' · po czasie' : ''}`;
 		postep.setAttribute('stroke-dashoffset', String(poCzasie ? 0 : 1 - ulamekPierscienia(etap.uplynelo, etap.minuty * MINUTA)));
 	}
-	for (const przycisk of przyciskiEtapow) {
-		const rodzaj: Rodzaj = przycisk.dataset.praca ? 'praca' : 'przerwa';
-		const minuty = Number(przycisk.dataset.praca ?? przycisk.dataset.przerwa);
-		przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
-	}
+	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
 	stop.disabled = !etap;
 
 	while (listaBlokow.childElementCount > w.bloki.length) listaBlokow.lastElementChild!.remove();
@@ -137,14 +149,12 @@ function rysujTydzien(teraz: number) {
 	const skala = Math.max(dni[0].plan + PLAN.blokMin * MINUTA, ...dni.map((d) => d.praca));
 	const slupki = $<HTMLOListElement>(ekranTygodnia, '.slupki');
 	slupki.style.setProperty('--plan', String(dni[0].plan / skala));
-	const dzisiaj = new Date(teraz).toDateString();
+	const dzisiaj = kluczDnia(teraz);
 	slupki.replaceChildren(
 		...dni.map((d, i) => {
 			const li = document.createElement('li');
 			li.className = 'dzien';
-			const data = new Date(start);
-			data.setDate(data.getDate() + i);
-			li.dataset.dzis = String(data.toDateString() === dzisiaj);
+			li.dataset.dzis = String(d.klucz === dzisiaj);
 			li.setAttribute('aria-label', `${nazwyDni[i]}: ${czas(d.praca)}${d.ponadPlan > 0 ? `, ponad plan ${czas(d.ponadPlan)}` : ''}`);
 			const os = document.createElement('div');
 			os.className = 'os-slupka';
@@ -180,26 +190,15 @@ function tik() {
 	const teraz = srodowisko.teraz();
 	const po = normalizuj(stan, teraz);
 	if (po !== stan) return zmien(po);
-	if (doSygnalu(stan, teraz)) {
-		srodowisko.dzwiek.zagraj(stan.etap!.rodzaj);
-		return zmien(zasygnalizowany(stan));
-	}
+	if (doSygnalu(stan, teraz) && srodowisko.dzwiek.zagraj(stan.etap!.rodzaj)) return zmien(zasygnalizowany(stan));
 	rysuj();
-}
-
-for (const przycisk of przyciskiEtapow) {
-	przycisk.addEventListener('click', () => {
-		srodowisko.dzwiek.odblokuj();
-		const rodzaj: Rodzaj = przycisk.dataset.praca ? 'praca' : 'przerwa';
-		zmien(zacznij(stan, rodzaj, Number(przycisk.dataset.praca ?? przycisk.dataset.przerwa), srodowisko.teraz()));
-	});
 }
 
 const akcje: Record<string, () => void> = {
 	stop: () => zmien(zatrzymaj(stan, srodowisko.teraz())),
 	dolej: () => zmien(dolej(stan, srodowisko.teraz())),
 	wyzeruj: () => {
-		if (srodowisko.potwierdz('Wyzerować dzisiejszy bak? Dzisiejsza praca zniknie.')) zmien(wyzeruj(stan, srodowisko.teraz()));
+		if (srodowisko.potwierdz('Wyzerować dziś? Dzisiejsza praca, dolewki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},
 	tydzien: () => {
 		przesuniecieTygodni = 0;
@@ -241,6 +240,7 @@ srodowisko.poZmianieWidocznosci(() => {
 	pilnujEkranu();
 	tik();
 });
+srodowisko.poDotyku(() => srodowisko.dzwiek.odblokuj());
 srodowisko.co(250, tik);
 pilnujEkranu();
 tik();

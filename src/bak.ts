@@ -22,6 +22,7 @@ export interface Etap {
 	rodzaj: Rodzaj;
 	minuty: number;
 	start: number;
+	liczonyOd?: number;
 	zasygnalizowany: boolean;
 }
 
@@ -53,6 +54,7 @@ export interface WidokEtapu {
 }
 
 export interface WidokDnia {
+	napisZostalo: string;
 	pojemnosc: number;
 	zuzyte: number;
 	zostalo: number;
@@ -90,9 +92,12 @@ function dzien(stan: Stan, klucz: string): Dzien {
 	return stan.dni[klucz] ?? pustyDzien();
 }
 
+const liczonyOd = (etap: Etap) => etap.liczonyOd ?? etap.start;
+
 function zZamknietym(stan: Stan, koniec: number): Stan {
 	if (!stan.etap) return stan;
-	const { rodzaj, minuty, start } = stan.etap;
+	const { rodzaj, minuty } = stan.etap;
+	const start = liczonyOd(stan.etap);
 	const klucz = kluczDnia(start);
 	const d = dzien(stan, klucz);
 	const odcinek: Odcinek = { rodzaj, minuty, start, koniec: Math.max(start, koniec) };
@@ -100,9 +105,12 @@ function zZamknietym(stan: Stan, koniec: number): Stan {
 }
 
 export function normalizuj(stan: Stan, teraz: number): Stan {
-	if (!stan.etap) return stan;
-	const polnoc = polnocPo(stan.etap.start);
-	return teraz >= polnoc ? zZamknietym(stan, polnoc) : stan;
+	let wynik = stan;
+	while (wynik.etap && teraz >= polnocPo(liczonyOd(wynik.etap))) {
+		const polnoc = polnocPo(liczonyOd(wynik.etap));
+		wynik = { ...zZamknietym(wynik, polnoc), etap: { ...wynik.etap, liczonyOd: polnoc } };
+	}
+	return wynik;
 }
 
 export function zacznij(stan: Stan, rodzaj: Rodzaj, minuty: number, teraz: number): Stan {
@@ -141,7 +149,7 @@ export function zasygnalizowany(stan: Stan): Stan {
 function odcinkiDnia(stan: Stan, klucz: string, teraz: number): Odcinek[] {
 	const odcinki = [...dzien(stan, klucz).odcinki];
 	const etap = stan.etap;
-	if (etap && kluczDnia(etap.start) === klucz) odcinki.push({ rodzaj: etap.rodzaj, minuty: etap.minuty, start: etap.start, koniec: Math.max(etap.start, teraz) });
+	if (etap && kluczDnia(liczonyOd(etap)) === klucz) odcinki.push({ rodzaj: etap.rodzaj, minuty: etap.minuty, start: liczonyOd(etap), koniec: Math.max(liczonyOd(etap), teraz) });
 	return odcinki;
 }
 
@@ -197,7 +205,7 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		const wypelnienie = Math.min(1, Math.max(0, (zuzyte - i * blokMs) / blokMs));
 		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? 'trwa' : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
 	});
-	const etap = stan.etap && kluczDnia(stan.etap.start) === klucz ? stan.etap : undefined;
+	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
 	const widokEtapu = etap && {
 		rodzaj: etap.rodzaj,
 		minuty: etap.minuty,
@@ -206,6 +214,7 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		nadwyzka: Math.max(0, teraz - etap.start - etap.minuty * MINUTA)
 	};
 	return {
+		napisZostalo: czas(Math.max(0, pojemnosc - Math.floor(zuzyte / MINUTA) * MINUTA)),
 		pojemnosc,
 		zuzyte,
 		zostalo,
@@ -267,7 +276,7 @@ export function dekoduj(tekst: string | null): Stan | undefined {
 			if (!/^\d{4}-\d\d-\d\d$/.test(klucz) || !Array.isArray(d?.odcinki) || !d.odcinki.every(odcinek) || !liczba(d.dolewki)) return undefined;
 		}
 		const e = w.etap;
-		if (e !== undefined && !(rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && typeof e.zasygnalizowany === 'boolean')) return undefined;
+		if (e !== undefined && !(rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && (e.liczonyOd === undefined || liczba(e.liczonyOd)) && typeof e.zasygnalizowany === 'boolean')) return undefined;
 		return { wersja: 1, dni: w.dni, ...(e ? { etap: e } : {}) };
 	} catch {
 		return undefined;
