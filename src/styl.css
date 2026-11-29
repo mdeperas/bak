@@ -43,6 +43,9 @@ button:focus-visible {
 	margin: 0 auto;
 	padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
+.glowny {
+	height: 100dvh;
+}
 body:has(.glowny:not([hidden])) {
 	background: radial-gradient(120% 50% at 0% 0%, hsl(190 70% 30% / 0.35), transparent 60%), radial-gradient(90% 40% at 100% 100%, hsl(146 30% 40% / 0.28), transparent 60%), #000;
 	background-attachment: fixed;
@@ -90,7 +93,7 @@ body:has(.glowny:not([hidden])) {
 .bak {
 	position: relative;
 	align-self: center;
-	width: min(100%, 20rem, 30dvh);
+	width: min(100%, 18rem, 26dvh);
 	flex-shrink: 0;
 }
 .bak svg {
@@ -108,11 +111,9 @@ body:has(.glowny:not([hidden])) {
 }
 .luk.plan {
 	stroke: url(#plan-kolor);
-	transition: stroke-dasharray 0.6s ease, stroke-dashoffset 0.6s ease;
 }
 .luk.rezerwa {
 	stroke: var(--rezerwa);
-	transition: stroke-dasharray 0.6s ease, stroke-dashoffset 0.6s ease;
 }
 .podzialki line {
 	stroke: #000;
@@ -123,11 +124,6 @@ body:has(.glowny:not([hidden])) {
 	font-size: 13px;
 	font-weight: 700;
 	text-anchor: middle;
-}
-.wskazowka {
-	transform-box: view-box;
-	transform-origin: 120px 110px;
-	transition: transform 0.6s ease;
 }
 .wskazowka line {
 	stroke: #fff;
@@ -173,8 +169,8 @@ body:has(.glowny:not([hidden])) {
 .etap {
 	--kolor: var(--akcent);
 	--kolor-napisu: var(--akcent-napis);
-	flex: 1 1 auto;
-	min-height: 7rem;
+	flex: 1 1 0;
+	min-height: 9rem;
 	container-type: size;
 	display: flex;
 	align-items: center;
@@ -190,8 +186,9 @@ body:has(.glowny:not([hidden])) {
 }
 .pierscien {
 	position: relative;
-	width: min(100cqw, 100cqh, 15rem);
+	width: min(100cqw, 100cqh, 17rem);
 	aspect-ratio: 1;
+	flex-shrink: 0;
 	container-type: inline-size;
 }
 .pierscien svg {
@@ -221,7 +218,7 @@ body:has(.glowny:not([hidden])) {
 	gap: 0.3rem;
 }
 .cyfry {
-	font-size: 25cqw;
+	font-size: 24cqw;
 	font-weight: 700;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -258,11 +255,19 @@ body:has(.glowny:not([hidden])) {
 .blok {
 	--k: var(--akcent);
 	position: relative;
-	width: 1.1rem;
-	height: 1.1rem;
+	display: grid;
+	place-items: center;
+	width: 1.6rem;
+	height: 1.6rem;
 	border-radius: 50%;
 	border: 2px solid color-mix(in srgb, var(--k) 55%, #000);
-	background: conic-gradient(var(--k) calc(var(--w, 0) * 360deg), transparent 0);
+	background: conic-gradient(color-mix(in srgb, var(--k) 70%, #000) calc(var(--w, 0) * 360deg), transparent 0);
+	color: #fff;
+	font-size: 0.8rem;
+	font-weight: 800;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	text-shadow: 0 0 3px #000;
 }
 .blok[data-extra='true'] {
 	--k: var(--rezerwa);
@@ -270,6 +275,8 @@ body:has(.glowny:not([hidden])) {
 .blok[data-stan='zrobiony'] {
 	border-color: var(--k);
 	background: var(--k);
+	color: #0b1a1e;
+	text-shadow: none;
 }
 .blok[data-stan='trwa'] {
 	border-color: var(--k);
@@ -321,9 +328,21 @@ body:has(.glowny:not([hidden])) {
 .przycisk.stop {
 	--k: #6b6e76;
 }
+.dolewki {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 0.5rem;
+}
 .przycisk.dolewka {
 	--k: var(--rezerwa);
 	min-height: 2.75rem;
+}
+.dolewki:has(.cofnij:not([hidden])) .przycisk {
+	font-size: clamp(0.8rem, 3.6vw, 1rem);
+}
+.przycisk.cofnij {
+	--k: #6b6e76;
 }
 .instalacja {
 	margin: 0;
@@ -345,11 +364,14 @@ body:has(.glowny:not([hidden])) {
 }
 .wyzeruj {
 	min-height: 2.75rem;
-	padding: 0 1rem;
-	border: 0;
-	background: none;
-	color: #6b6e76;
-	font-size: 0.85rem;
+	margin-top: 0.25rem;
+	padding: 0 1.25rem;
+	border: 1px solid var(--ramka);
+	border-radius: 999px;
+	background: var(--karta);
+	color: var(--tekst-drugi);
+	font-size: 0.95rem;
+	font-weight: 700;
 }
 .tydzien {
 	background: #000;
@@ -482,12 +504,25 @@ body:has(.glowny:not([hidden])) {
 .przycisk.eksport {
 	min-height: 3.25rem;
 }
+.wynik-eksportu {
+	margin: 0;
+	min-height: 1.35em;
+	text-align: center;
+	color: var(--akcent-napis);
+	font-weight: 700;
+}
 
 @media (prefers-reduced-motion: reduce) {
-	.luk.plan,
-	.luk.rezerwa,
-	.wskazowka,
 	.postep {
 		transition: none;
+	}
+}
+
+@media (max-height: 640px) {
+	.glowny {
+		height: auto;
+	}
+	.etap {
+		flex: 0 0 11rem;
 	}
 }

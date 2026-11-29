@@ -27,18 +27,20 @@ export async function podrobGranice(page: Page, czas: string) {
 
 export const nagranie = (page: Page) => page.evaluate(() => (window as unknown as { __nagranie: Nagranie }).__nagranie);
 
-export async function podrobUdostepnianie(page: Page) {
-	await page.addInitScript(() => {
+export async function podrobUdostepnianie(page: Page, odmowa?: 'NotAllowedError' | 'AbortError') {
+	await page.addInitScript((odmowa) => {
 		const udostepnione: { nazwa: string; tekst: string }[] = [];
-		Object.assign(window, { __udostepnione: udostepnione });
+		Object.assign(window, { __udostepnione: udostepnione, __odmowaUdostepniania: odmowa });
 		Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
 		Object.defineProperty(navigator, 'share', {
 			configurable: true,
 			value: async ({ files }: { files: File[] }) => {
+				const blad = (window as unknown as { __odmowaUdostepniania?: string }).__odmowaUdostepniania;
+				if (blad) throw new DOMException('odmowa', blad);
 				for (const plik of files) udostepnione.push({ nazwa: plik.name, tekst: await plik.text() });
 			}
 		});
-	});
+	}, odmowa);
 }
 
 export const udostepnione = (page: Page) =>
@@ -48,3 +50,5 @@ export async function minie(page: Page, minuty: number) {
 	await page.clock.fastForward(minuty * 60_000);
 	await page.clock.runFor(500);
 }
+
+export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });

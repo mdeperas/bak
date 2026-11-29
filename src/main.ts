@@ -1,6 +1,6 @@
-import { czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Rodzaj, type Stan, type StanBloku } from './bak';
 import { Aktualizacja } from './aktualizacja';
-import { srodowiskoPrzegladarki } from './srodowisko';
+import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { ulamekPierscienia, wygladBaku } from './wskaznik';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
@@ -47,11 +47,15 @@ const nazwa = $<HTMLElement>(glowny, '.nazwa');
 const listaBlokow = $<HTMLOListElement>(glowny, '.bloki');
 const komunikat = $<HTMLElement>(glowny, '.komunikat');
 const stop = $<HTMLButtonElement>(glowny, '[data-akcja="stop"]');
+const cofnij = $<HTMLButtonElement>(glowny, '[data-akcja="cofnij"]');
+const wynikEksportu = $<HTMLElement>(ekranTygodnia, '.wynik-eksportu');
 const formatDnia = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
 const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa' };
+const nazwaStanuBloku: Record<StanBloku, string> = { zrobiony: 'zrobiony', trwa: 'w toku', zaczety: 'zaczęty', czeka: 'czeka' };
+const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: PLAN.praca, przerwa: PLAN.przerwy };
 
 const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
@@ -96,12 +100,12 @@ function rysujGlowny(teraz: number) {
 		luk.setAttribute('stroke-dashoffset', String(odcinek.dashoffset));
 		luk.style.visibility = odcinek.widoczny ? 'visible' : 'hidden';
 	}
-	wskazowka.style.transform = `rotate(${bak.kat}deg)`;
+	wskazowka.setAttribute('transform', `rotate(${bak.kat} 120 110)`);
 	rysujPodzialki(w.pojemnosc);
 	$<HTMLElement>(glowny, '.zostalo b').textContent = w.napisZostalo;
 	const zuzyte = $<HTMLElement>(glowny, '.zuzyte');
 	zuzyte.textContent = `zużyte ${czas(w.zuzyte)}`;
-	if (w.dolewki > 0) zuzyte.append(` · rezerwa +${czas(w.dolewki * PLAN.dolewkaMin * MINUTA)}`);
+	if (w.rezerwa > 0) zuzyte.append(` · extra +${czas(w.rezerwa)}`);
 	if (w.ponad >= MINUTA) {
 		const ponad = document.createElement('span');
 		ponad.className = 'ponad';
@@ -124,6 +128,7 @@ function rysujGlowny(teraz: number) {
 	}
 	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
 	stop.disabled = !etap;
+	cofnij.hidden = !w.moznaCofnacDolewke;
 
 	while (listaBlokow.childElementCount > w.bloki.length) listaBlokow.lastElementChild!.remove();
 	while (listaBlokow.childElementCount < w.bloki.length) listaBlokow.append(document.createElement('li'));
@@ -133,7 +138,8 @@ function rysujGlowny(teraz: number) {
 		li.dataset.stan = blok.stan;
 		li.dataset.extra = String(blok.extra);
 		li.style.setProperty('--w', String(blok.wypelnienie));
-		li.setAttribute('aria-label', `${blok.extra ? 'Extra' : 'Blok'} ${i + 1}: ${blok.stan}`);
+		li.textContent = String(i + 1);
+		li.setAttribute('aria-label', `${blok.extra ? 'Extra blok' : 'Blok'} ${i + 1}: ${nazwaStanuBloku[blok.stan]}`);
 	});
 	komunikat.textContent = w.komunikat ?? '';
 }
@@ -196,11 +202,13 @@ function tik() {
 const akcje: Record<string, () => void> = {
 	stop: () => zmien(zatrzymaj(stan, srodowisko.teraz())),
 	dolej: () => zmien(dolej(stan, srodowisko.teraz())),
+	cofnij: () => zmien(cofnijDolewke(stan, srodowisko.teraz())),
 	wyzeruj: () => {
-		if (srodowisko.potwierdz('Wyzerować dziś? Dzisiejsza praca, dolewki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
+		if (srodowisko.potwierdz('Wyzerować dziś? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},
 	tydzien: () => {
 		przesuniecieTygodni = 0;
+		wynikEksportu.textContent = '';
 		glowny.hidden = true;
 		ekranTygodnia.hidden = false;
 		rysuj();
@@ -222,7 +230,10 @@ const akcje: Record<string, () => void> = {
 	},
 	eksport: () => {
 		const nazwaPliku = `bak-${kluczDnia(srodowisko.teraz())}.json`;
-		void srodowisko.udostepnij(new File([JSON.stringify(stan, null, 2)], nazwaPliku, { type: 'application/json' }));
+		wynikEksportu.textContent = '';
+		void srodowisko.udostepnij(new File([JSON.stringify(stan, null, 2)], nazwaPliku, { type: 'application/json' })).then((wynik) => {
+			wynikEksportu.textContent = tekstEksportu[wynik];
+		});
 	}
 };
 

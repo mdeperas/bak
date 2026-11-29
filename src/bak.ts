@@ -8,6 +8,7 @@ export const PLAN = {
 } as const;
 
 export const MINUTA = 60_000;
+const NAJKROTSZY_ODCINEK_MS = 1000;
 
 export type Rodzaj = 'praca' | 'przerwa';
 
@@ -37,7 +38,7 @@ export interface Stan {
 	etap?: Etap;
 }
 
-export type StanBloku = 'zrobiony' | 'trwa' | 'czeka';
+export type StanBloku = 'zrobiony' | 'trwa' | 'zaczety' | 'czeka';
 
 export interface Blok {
 	stan: StanBloku;
@@ -62,6 +63,8 @@ export interface WidokDnia {
 	planZostalo: number;
 	ponad: number;
 	dolewki: number;
+	rezerwa: number;
+	moznaCofnacDolewke: boolean;
 	bloki: Blok[];
 	etap?: WidokEtapu;
 	komunikat?: string;
@@ -100,7 +103,8 @@ function zZamknietym(stan: Stan, koniec: number): Stan {
 	const start = liczonyOd(stan.etap);
 	const klucz = kluczDnia(start);
 	const d = dzien(stan, klucz);
-	const odcinek: Odcinek = { rodzaj, minuty, start, koniec: Math.max(start, koniec) };
+	if (koniec - start < NAJKROTSZY_ODCINEK_MS) return { wersja: 1, dni: stan.dni };
+	const odcinek: Odcinek = { rodzaj, minuty, start, koniec };
 	return { wersja: 1, dni: { ...stan.dni, [klucz]: { ...d, odcinki: [...d.odcinki, odcinek] } } };
 }
 
@@ -122,11 +126,17 @@ export function zatrzymaj(stan: Stan, teraz: number): Stan {
 	return zZamknietym(normalizuj(stan, teraz), teraz);
 }
 
-export function dolej(stan: Stan, teraz: number): Stan {
-	const s = normalizuj(stan, teraz);
+function zmienDolewki(s: Stan, teraz: number, o: number): Stan {
 	const klucz = kluczDnia(teraz);
 	const d = dzien(s, klucz);
-	return { ...s, dni: { ...s.dni, [klucz]: { ...d, dolewki: d.dolewki + 1 } } };
+	return { ...s, dni: { ...s.dni, [klucz]: { ...d, dolewki: d.dolewki + o } } };
+}
+
+export const dolej = (stan: Stan, teraz: number) => zmienDolewki(normalizuj(stan, teraz), teraz, 1);
+
+export function cofnijDolewke(stan: Stan, teraz: number): Stan {
+	const s = normalizuj(stan, teraz);
+	return widokDnia(s, teraz).moznaCofnacDolewke ? zmienDolewki(s, teraz, -1) : s;
 }
 
 export function wyzeruj(stan: Stan, teraz: number): Stan {
@@ -156,6 +166,7 @@ function odcinkiDnia(stan: Stan, klucz: string, teraz: number): Odcinek[] {
 const pracaW = (odcinki: Odcinek[]) => odcinki.filter((o) => o.rodzaj === 'praca').reduce((suma, o) => suma + (o.koniec - o.start), 0);
 
 const blokMs = PLAN.blokMin * MINUTA;
+const dolewkaMs = PLAN.dolewkaMin * MINUTA;
 const planMs = PLAN.bloki * blokMs;
 const duzaPrzerwaMs = PLAN.duzaPrzerwaMin * MINUTA;
 
@@ -195,17 +206,18 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 	const odcinki = odcinkiDnia(stan, klucz, teraz);
 	const dolewki = dzien(stan, klucz).dolewki;
 	const zuzyte = pracaW(odcinki);
-	const rezerwa = dolewki * PLAN.dolewkaMin * MINUTA;
+	const rezerwa = dolewki * dolewkaMs;
 	const pojemnosc = planMs + rezerwa;
 	const zostalo = Math.max(0, pojemnosc - zuzyte);
 	const rezerwaZostalo = Math.min(rezerwa, zostalo);
 	const ponad = Math.max(0, zuzyte - pojemnosc);
+	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
+	const stanNiepelnego: StanBloku = etap?.rodzaj === 'praca' ? 'trwa' : 'zaczety';
 	const liczbaBlokow = Math.max(PLAN.bloki + dolewki, Math.ceil(zuzyte / blokMs));
 	const bloki: Blok[] = Array.from({ length: liczbaBlokow }, (_, i) => {
 		const wypelnienie = Math.min(1, Math.max(0, (zuzyte - i * blokMs) / blokMs));
-		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? 'trwa' : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
+		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? stanNiepelnego : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
 	});
-	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
 	const widokEtapu = etap && {
 		rodzaj: etap.rodzaj,
 		minuty: etap.minuty,
@@ -222,6 +234,8 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		planZostalo: zostalo - rezerwaZostalo,
 		ponad,
 		dolewki,
+		rezerwa,
+		moznaCofnacDolewke: dolewki > 0 && zuzyte <= pojemnosc - dolewkaMs,
 		bloki,
 		etap: widokEtapu,
 		komunikat: komunikat(etap, odcinki, teraz, zuzyte > 0 && zostalo === 0)

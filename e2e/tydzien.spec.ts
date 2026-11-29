@@ -1,7 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { minie, podrobGranice, podrobUdostepnianie, udostepnione } from './podrobki';
+import { expect, test } from '@playwright/test';
+import { minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk } from './podrobki';
 
-const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
 
 test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JSON', async ({ page }) => {
 	await podrobGranice(page, '2026-11-29T08:00:00');
@@ -11,7 +10,7 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await minie(page, 60);
 	await przycisk(page, 'Stop').click();
 	await minie(page, 1440);
-	await przycisk(page, '+1,5 h').click();
+	await przycisk(page, '+1,5 h (extra blok)').click();
 	await przycisk(page, 'Praca 30').click();
 	await minie(page, 300);
 	await przycisk(page, 'Stop').click();
@@ -31,6 +30,7 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await expect(page.getByText('Suma tygodnia: 1 h')).toBeVisible();
 
 	await przycisk(page, 'Eksport').click();
+	await expect(page.getByRole('status')).toHaveText('Zapisano plik');
 	await expect.poll(async () => (await udostepnione(page)).length).toBe(1);
 	const [plik] = await udostepnione(page);
 	expect(plik.nazwa).toBe('bak-2026-11-30.json');
@@ -40,4 +40,34 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 
 	await przycisk(page, 'Wróć').click();
 	await expect(page.locator('.zostalo b')).toHaveText('1 h');
+});
+
+test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await podrobUdostepnianie(page, 'NotAllowedError');
+	await page.goto('');
+	await przycisk(page, 'Tydzień').click();
+	const pobranie = page.waitForEvent('download');
+	await przycisk(page, 'Eksport').click();
+	expect((await pobranie).suggestedFilename()).toBe('bak-2026-11-30.json');
+	await expect(page.getByRole('status')).toHaveText('Zapisano plik');
+
+	await przycisk(page, 'Wróć').click();
+	await page.evaluate(() => Object.assign(window, { __odmowaUdostepniania: 'AbortError' }));
+	await przycisk(page, 'Tydzień').click();
+	await expect(page.getByRole('status')).toHaveText('');
+	await przycisk(page, 'Eksport').click();
+	await expect(page.getByRole('status')).toHaveText('Anulowano');
+});
+
+test('wyzeruj dziś jest czytelnym przyciskiem na kciuk', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await przycisk(page, 'Tydzień').click();
+	const wyzeruj = przycisk(page, 'Wyzeruj dziś');
+	const ramka = (await wyzeruj.boundingBox())!;
+	expect(ramka.height).toBeGreaterThanOrEqual(44);
+	expect(ramka.width).toBeGreaterThanOrEqual(120);
+	expect(parseFloat(await wyzeruj.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+	await expect(wyzeruj).toHaveCSS('color', 'rgb(193, 195, 200)');
 });
