@@ -1,0 +1,50 @@
+import type { Page } from '@playwright/test';
+
+export interface Nagranie {
+	sygnaly: string[];
+	odblokowania: number;
+	trzymania: number;
+	puszczenia: number;
+}
+
+export async function podrobGranice(page: Page, czas: string) {
+	await page.clock.install({ time: new Date(czas) });
+	await page.addInitScript(() => {
+		const nagranie = { sygnaly: [] as string[], odblokowania: 0, trzymania: 0, puszczenia: 0 };
+		Object.assign(window, { __nagranie: nagranie });
+		window.__bakPodrobki = {
+			dzwiek: {
+				odblokuj: () => void nagranie.odblokowania++,
+				zagraj: (koniec) => (nagranie.sygnaly.push(koniec), true)
+			},
+			ekran: {
+				trzymaj: async () => void nagranie.trzymania++,
+				pusc: () => void nagranie.puszczenia++
+			}
+		};
+	});
+}
+
+export const nagranie = (page: Page) => page.evaluate(() => (window as unknown as { __nagranie: Nagranie }).__nagranie);
+
+export async function podrobUdostepnianie(page: Page) {
+	await page.addInitScript(() => {
+		const udostepnione: { nazwa: string; tekst: string }[] = [];
+		Object.assign(window, { __udostepnione: udostepnione });
+		Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+		Object.defineProperty(navigator, 'share', {
+			configurable: true,
+			value: async ({ files }: { files: File[] }) => {
+				for (const plik of files) udostepnione.push({ nazwa: plik.name, tekst: await plik.text() });
+			}
+		});
+	});
+}
+
+export const udostepnione = (page: Page) =>
+	page.evaluate(() => (window as unknown as { __udostepnione: { nazwa: string; tekst: string }[] }).__udostepnione);
+
+export async function minie(page: Page, minuty: number) {
+	await page.clock.fastForward(minuty * 60_000);
+	await page.clock.runFor(500);
+}
