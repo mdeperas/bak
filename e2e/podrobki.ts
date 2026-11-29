@@ -8,7 +8,7 @@ export interface Nagranie {
 }
 
 export async function podrobGranice(page: Page, czas: string) {
-	await page.clock.install({ time: new Date(czas) });
+	await page.clock.install({ time: new Date(`${czas}+01:00`) });
 	await page.addInitScript(() => {
 		const nagranie = { sygnaly: [] as string[], odblokowania: 0, trzymania: 0, puszczenia: 0 };
 		Object.assign(window, { __nagranie: nagranie });
