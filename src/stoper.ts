@@ -44,4 +44,6 @@ export function stoper(ms: number): string {
 	return `${Math.floor(sekundy / 60)}:${String(sekundy % 60).padStart(2, '0')}`;
 }
 
+export const duchCyfr = (tekst: string) => tekst.replace(/\d/g, '8');
+
 export const dopisek = (ms: number) => `+${stoper(ms)}`;

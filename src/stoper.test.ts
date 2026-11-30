@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dopisek, odczyt, progMs, stoper } from './stoper';
+import { dopisek, duchCyfr, odczyt, progMs, stoper } from './stoper';
 
 const s = 1000;
 const min = 60 * s;
@@ -11,6 +11,7 @@ describe('stoper etapu', () => {
 		expect(stoper(0)).toBe('0:00');
 		expect(stoper(5 * min + 7 * s + 999)).toBe('5:07');
 		expect(stoper(75 * min)).toBe('75:00');
+		expect(duchCyfr('125:07')).toBe('888:88');
 	});
 
 	it('ostatnia minuta przed celem, ale nie w pauzie', () => {

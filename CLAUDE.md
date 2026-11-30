@@ -46,7 +46,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   - Freestyle w zapisie to `minuty: 0` (w `etap`, `ostatni` i odcinkach) — bez nowego pola, stara wersja apki czyta to jak etap 0 min.
   - Po celu licznik nie staje: pierścień pełny, cyfry, „+M:SS” i pierścień czerwone i migają (bez migania przy `prefers-reduced-motion`);
     praca dalej zużywa bak. Freestyle: pierścień zapełnia się względem 25/10 min, potem stoi pełny na bursztynowo, bez czerwieni i bez 3-2-1.
-- `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem bloku 90 min, tylko w pracy (raz na etap, flaga `ostrzezony`; spóźnione o > 2 s = bez dźwięku,
+- `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem bloku 90 min, tylko w pracy (raz na blok: flaga `ostrzezony` wraca na `false`, gdy do końca bloku znów jest > 5 min — `'uzbroj'`; spóźnione o > 2 s = bez dźwięku,
   sam komunikat „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 przed celem (między dwoma tikami, jak w minutniku), ostatnia minuta przed celem
   (bursztyn, puls), sygnał celu (`praca`/`przerwa`) albo jeden cichy ton `przypomnienie` w Freestyle (`sygnalKonca`).
 - `src/zdarzenia.ts`: zdarzenia do mikroanimacji z porównania dwóch kolejnych rysowań (start etapu, koniec etapu = wejście w „po czasie”,

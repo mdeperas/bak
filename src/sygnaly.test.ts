@@ -28,6 +28,16 @@ describe('sygnały etapu', () => {
 		expect(ostrzezenie(dalej, o(9, 25))).toBe('zagraj');
 	});
 
+	it('ostrzega przed końcem każdego bloku w jednym długim etapie, także po fladze ze starej wersji', () => {
+		let praca = ostrzezony(zacznij(pustyStan(), 'praca', 0, o(8)));
+		expect(ostrzezenie(praca, o(8, 10))).toBe('uzbroj');
+		praca = ostrzezony(praca, false);
+		expect(ostrzezenie(praca, o(8, 10))).toBeUndefined();
+		praca = ostrzezony(praca);
+		expect(ostrzezenie(praca, o(9, 31))).toBe('uzbroj');
+		expect(ostrzezenie(ostrzezony(praca, false), o(10, 55))).toBe('zagraj');
+	});
+
 	it('„Blok zrobiony” ma pierwszeństwo przed „Zostało 5 min”', () => {
 		let praca = zacznij(pustyStan(), 'praca', 30, o(8));
 		praca = zacznij(praca, 'praca', 30, o(8, 30));

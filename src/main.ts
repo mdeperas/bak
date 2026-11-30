@@ -6,7 +6,7 @@ import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type Licznik } from './paski';
 import { przelaczRodzaj, start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
-import { dopisek, FREESTYLE, stoper, type Faza } from './stoper';
+import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
@@ -44,7 +44,7 @@ function pilnujEkranu() {
 	else if (!stan.etap) srodowisko.ekran.pusc();
 }
 
-const postep = $<SVGCircleElement>(glowny, '.postep');
+const postep = $<SVGPathElement>(glowny, '.postep');
 const pierscien = $<HTMLElement>(glowny, '.pierscien');
 const cyfry = $<HTMLElement>(glowny, '.cyfry');
 const dopisekNadwyzki = $<HTMLElement>(glowny, '.dopisek');
@@ -74,7 +74,6 @@ const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: [...PLAN.praca, FREESTYLE], przerwa: [...PLAN.przerwy, FREESTYLE] };
 const opisFazy: Partial<Record<Faza, string>> = { przekroczony: ' · po czasie' };
-const duchCyfr = (tekst: string) => tekst.replace(/\d/g, '8');
 const nazwaDlugosci = (minuty: number) => (minuty === FREESTYLE ? 'Freestyle' : `${minuty} min`);
 
 type Rozwijane = Rodzaj | 'menu';
@@ -454,7 +453,7 @@ function tik() {
 	poprzedniaChwila = biezacaChwila;
 	const doOstrzezenia = ostrzezenie(stan, teraz);
 	if (doOstrzezenia === 'zagraj') srodowisko.dzwiek.zagraj('ostrzezenie');
-	if (doOstrzezenia) return zmien(ostrzezony(stan));
+	if (doOstrzezenia) return zmien(ostrzezony(stan, doOstrzezenia !== 'uzbroj'));
 	if (doSygnalu(stan, teraz) && srodowisko.dzwiek.zagraj(sygnalKonca(stan.etap!))) return zmien(zasygnalizowany(stan));
 	rysuj();
 }
