@@ -1,4 +1,4 @@
-import { blokMs, kluczDnia, normalizuj, odcinkiDnia, pauzyDnia, type Stan } from './bak';
+import { blokMs, czas, kluczDnia, MINUTA, normalizuj, odcinkiDnia, pauzyDnia, type Stan } from './bak';
 import type { Dziennik } from './dziennik';
 
 export type RodzajPozycji = 'praca' | 'przerwa' | 'pauza';
@@ -39,7 +39,7 @@ export function szczegolyBlokow(surowy: Stan, dziennik: Dziennik, teraz: number)
 			const numer = Math.floor(przed / blokMs);
 			const koniec = Math.min(o.koniec, od + (numer + 1) * blokMs - przed);
 			const pozycja: Pozycja = { rodzaj: 'praca', start: od, koniec, ...(korekta ? { korekta } : {}) };
-			poczatki[numer] ??= od;
+			poczatki[numer] ??= dopisana(pozycja) ? o.koniec : od;
 			const blok = (bloki[numer] ??= { praca: 0, przerwy: 0, pozycje: [] });
 			blok.pozycje.push(pozycja);
 			blok.praca += koniec - od;
@@ -54,7 +54,7 @@ export function szczegolyBlokow(surowy: Stan, dziennik: Dziennik, teraz: number)
 		...pauzyDnia(stan, klucz, teraz).map((p): Pozycja => ({ rodzaj: 'pauza', start: p.start, koniec: p.koniec }))
 	];
 	for (const p of reszta) {
-		const i = bloki.findIndex((b, i) => p.start >= poczatki[i] && p.start < (b.koniec ?? Infinity));
+		const i = bloki.findIndex((_, i) => p.start >= poczatki[i] && p.start < (poczatki[i + 1] ?? Infinity));
 		if (i < 0) continue;
 		bloki[i].pozycje.push(p);
 		bloki[i].przerwy += p.koniec - p.start;
@@ -71,3 +71,13 @@ export function godzina(ms: number): string {
 export const zakres = (od: number, koniec: number) => `${godzina(od)}–${godzina(koniec)}`;
 
 export const zakresBloku = (b: SzczegolyBloku | undefined) => (b?.start !== undefined && b.koniec !== undefined ? zakres(b.start, b.koniec) : undefined);
+
+const nazwaPozycji: Record<RodzajPozycji, string> = { praca: 'Praca', przerwa: 'Przerwa', pauza: '⏸ Pauza' };
+
+export function opisPozycji(p: Pozycja): { godziny: string; opis: string } {
+	const trwanie = czas(Math.round((p.koniec - p.start) / MINUTA) * MINUTA);
+	return {
+		godziny: p.korekta === 'dopisana' ? 'korekta' : zakres(p.start, p.koniec),
+		opis: `${nazwaPozycji[p.rodzaj]} ${trwanie}${p.korekta === 'skrocona' ? ' · skrócona korektą' : ''}`
+	};
+}

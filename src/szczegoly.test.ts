@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { poprawBlok, pustyStan, wstrzymaj, wznow, zacznij, zatrzymaj, type Stan } from './bak';
 import { dekodujDziennik, pustyDziennik, zKorekta } from './dziennik';
-import { szczegolyBlokow, zakres, zakresBloku } from './szczegoly';
+import { opisPozycji, szczegolyBlokow, zakres, zakresBloku } from './szczegoly';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0) => new Date(2026, 10, 30, godzina, minuta).getTime();
@@ -32,6 +32,23 @@ describe('szczegóły bloków', () => {
 		const [pierwszy, drugi] = opis(s);
 		expect(pierwszy).toEqual({ zakres: '8:00–9:40', praca: 90, przerwy: 10, pozycje: ['praca 8:00–9:00', 'przerwa 9:00–9:10', 'praca 9:10–9:40'] });
 		expect(drugi).toEqual({ zakres: undefined, praca: 20, przerwy: 5, pozycje: ['praca 9:40–10:00', 'przerwa 10:00–10:05'] });
+	});
+
+	it('przerwa między blokami należy do bloku, który się skończył, a nie znika', () => {
+		let s = praca(pustyStan(), o(8), 90);
+		s = zatrzymaj(zacznij(s, 'przerwa', 10, o(9, 30)), o(9, 50));
+		s = praca(s, o(9, 50), 10);
+		const [pierwszy, drugi] = opis(s);
+		expect(pierwszy).toMatchObject({ zakres: '8:00–9:30', przerwy: 20, pozycje: ['praca 8:00–9:30', 'przerwa 9:30–9:50'] });
+		expect(drugi).toMatchObject({ przerwy: 0, pozycje: ['praca 9:50–10:00'] });
+	});
+
+	it('wiersz szczegółów: godziny i czas w pełnych minutach, korekta bez godzin, skrócona z dopiskiem', () => {
+		const p = { start: o(9, 5), koniec: o(9, 30) - 400 };
+		expect(opisPozycji({ rodzaj: 'praca', ...p })).toEqual({ godziny: '9:05–9:29', opis: 'Praca 25 min' });
+		expect(opisPozycji({ rodzaj: 'pauza', ...p })).toEqual({ godziny: '9:05–9:29', opis: '⏸ Pauza 25 min' });
+		expect(opisPozycji({ rodzaj: 'praca', korekta: 'dopisana', ...p })).toEqual({ godziny: 'korekta', opis: 'Praca 25 min' });
+		expect(opisPozycji({ rodzaj: 'praca', korekta: 'skrocona', ...p }).opis).toBe('Praca 25 min · skrócona korektą');
 	});
 
 	it('pauza w środku pracy jest pozycją bloku i liczy się do przerw, nie do pracy', () => {

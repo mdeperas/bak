@@ -1,7 +1,7 @@
 import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
-import { godzina, szczegolyBlokow, zakres, zakresBloku, type Pozycja, type RodzajPozycji } from './szczegoly';
+import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type Licznik } from './paski';
 import { start, transport } from './sterowanie';
@@ -68,7 +68,6 @@ const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 
 const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa' };
-const nazwaPozycji: Record<RodzajPozycji, string> = { ...nazwaRodzaju, pauza: '⏸ Pauza' };
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: PLAN.praca, przerwa: PLAN.przerwy };
 
@@ -303,11 +302,11 @@ function pokazZostaloBloku() {
 	poleZostalo.value = String(zostaloMinut(blokiDoPoprawy[Number(wyborBloku.value)]));
 }
 
-let blokArkusza = 0;
+let wybranyBlok = 0;
 let powrotPoKorekcie: HTMLElement = przyciskMenu;
 
 function otworzArkusz(blok: number) {
-	blokArkusza = blok;
+	wybranyBlok = blok;
 	const teraz = srodowisko.teraz();
 	const bloki = widokDnia(stan, teraz).bloki;
 	$<HTMLElement>(arkusz, 'h2').textContent = paski(bloki)[blok].nazwa;
@@ -321,12 +320,12 @@ function otworzArkusz(blok: number) {
 }
 
 arkusz.addEventListener('close', () => {
-	const pasek = paskiDoArkusza()[blokArkusza];
+	const pasek = paskiDoArkusza()[wybranyBlok];
 	const wybor = arkusz.returnValue;
-	if (wybor === 'wykonany') popraw(blokArkusza, 0);
+	if (wybor === 'wykonany') popraw(wybranyBlok, 0);
 	if (wybor === 'licznik') przelaczLicznikPaskow();
-	if (wybor === 'popraw') return otworzKorekte(blokArkusza, pasek);
-	if (wybor === 'szczegoly') return otworzSzczegoly(blokArkusza);
+	if (wybor === 'popraw') return otworzKorekte(wybranyBlok, pasek);
+	if (wybor === 'szczegoly') return otworzSzczegoly(wybranyBlok);
 	pasek?.focus();
 });
 
@@ -344,17 +343,18 @@ const godzinaLubBrak = (ms?: number) => (ms === undefined ? '—' : godzina(ms))
 function pozycjaSzczegolow(p: Pozycja) {
 	const li = document.createElement('li');
 	li.dataset.rodzaj = p.rodzaj;
+	const tekst = opisPozycji(p);
 	const godziny = document.createElement('span');
 	godziny.className = 'godziny';
-	godziny.textContent = p.korekta === 'dopisana' ? 'korekta' : zakres(p.start, p.koniec);
+	godziny.textContent = tekst.godziny;
 	const opis = document.createElement('span');
-	opis.textContent = `${nazwaPozycji[p.rodzaj]} ${czas(Math.round((p.koniec - p.start) / MINUTA) * MINUTA)}${p.korekta === 'skrocona' ? ' · skrócona korektą' : ''}`;
+	opis.textContent = tekst.opis;
 	li.append(godziny, ' ', opis);
 	return li;
 }
 
 function otworzSzczegoly(blok: number) {
-	blokArkusza = blok;
+	wybranyBlok = blok;
 	const teraz = srodowisko.teraz();
 	const szczegoly = szczegolyBlokow(stan, dziennik, teraz)[blok];
 	const pole = (nazwa: string) => $<HTMLElement>(oknoSzczegolow, `[data-pole="${nazwa}"]`);
@@ -371,8 +371,8 @@ function otworzSzczegoly(blok: number) {
 }
 
 oknoSzczegolow.addEventListener('close', () => {
-	const pasek = paskiDoArkusza()[blokArkusza];
-	if (oknoSzczegolow.returnValue === 'popraw') return otworzKorekte(blokArkusza, pasek);
+	const pasek = paskiDoArkusza()[wybranyBlok];
+	if (oknoSzczegolow.returnValue === 'popraw') return otworzKorekte(wybranyBlok, pasek);
 	pasek?.focus();
 });
 

@@ -45,7 +45,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   (okno korekty z tym blokiem), „Pokaż zużyte”/„Pokaż zostało” (licznik wszystkich pasków, tylko w pamięci, nie w `bak.stan`), „Anuluj”;
   w trakcie etapu dwie pierwsze wyszarzone z podpowiedzią „Najpierw zatrzymaj etap ■”. Na niskim ekranie też czas ze słowem w pasku, podpis nad nim; `src/wskaznik.ts`: ułamek pierścienia.
 - `src/szczegoly.ts`: szczegóły bloków z samego `bak.stan` (odcinki i pauzy mają godziny): praca narasta w kolejności zapisu, odcinek na granicy
-  90 min dzieli się między bloki; przerwy i pauzy należą do bloku, w którego zakresie się zaczęły. Start = pierwsza praca nie z korekty, koniec = moment
+  90 min dzieli się między bloki; przerwa albo pauza należy do bloku od jego pierwszej pracy do pierwszej pracy następnego (duża przerwa — do bloku, który się skończył). Start = pierwsza praca nie z korekty, koniec = moment
   wypełnienia 90 min (dla pracy dopisanej korektą — chwila korekty). Test: `src/szczegoly.test.ts`.
 - `src/dziennik.ts`: `localStorage` `bak.dziennik` (`{ wersja: 1, dni: { [dzień]: { dopisane, skrocone } } }`, starty odcinków pracy zmienionych korektą),
   zapisywany tylko przy korekcie, osobno od `bak.stan`; brak albo uszkodzenie = szczegóły bez znaczków „korekta”. Korekty sprzed jego wdrożenia (30.11.2026) wyglądają jak zwykła praca.
