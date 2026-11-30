@@ -127,7 +127,10 @@ function zDopisanaPauza(stan: Stan, start: number, koniec: number): Stan {
 	return { ...stan, dni: { ...stan.dni, [klucz]: { ...d, pauzy: [...(d.pauzy ?? []), { start, koniec }] } } };
 }
 
-const bezEtapu = (stan: Stan, dni: Record<string, Dzien>): Stan => ({ wersja: 1, dni, ...(stan.ostatni ? { ostatni: stan.ostatni } : {}) });
+function bezEtapu(stan: Stan, dni: Record<string, Dzien>): Stan {
+	const { etap: _, ...reszta } = stan;
+	return { ...reszta, dni };
+}
 
 function zZamknietym(stan: Stan, koniec: number): Stan {
 	if (!stan.etap) return stan;
@@ -353,7 +356,7 @@ function odcinek(w: unknown): w is Odcinek {
 	return przedzial(w) && rodzaj(o.rodzaj) && liczba(o.minuty);
 }
 
-const wybor = (w: Wybor): boolean => rodzaj(w?.rodzaj) && liczba(w.minuty);
+const wybor = (w: unknown): w is Wybor => typeof w === 'object' && w !== null && rodzaj((w as Wybor).rodzaj) && liczba((w as Wybor).minuty);
 
 function etapZapisu(e: Etap): boolean {
 	return rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && logiczna(e.zasygnalizowany) && opcjonalna(e.liczonyOd, liczba) && opcjonalna(e.ostrzezony, logiczna) && opcjonalna(e.pauzaOd, liczba) && opcjonalna(e.wstrzymane, liczba);

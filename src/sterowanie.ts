@@ -1,4 +1,4 @@
-import { normalizuj, wPauzie, wznow, zacznij, type Stan, type Wybor } from './bak';
+import { normalizuj, wPauzie, wznow, zacznij, type Odcinek, type Stan, type Wybor } from './bak';
 
 export interface Transport {
 	start: boolean;
@@ -6,8 +6,13 @@ export interface Transport {
 	stop: boolean;
 }
 
-export function ostatniWybor(stan: Stan): Wybor | undefined {
-	return stan.etap ? { rodzaj: stan.etap.rodzaj, minuty: stan.etap.minuty } : stan.ostatni;
+function ostatniWybor(stan: Stan): Wybor | undefined {
+	if (stan.etap) return { rodzaj: stan.etap.rodzaj, minuty: stan.etap.minuty };
+	if (stan.ostatni) return stan.ostatni;
+	const ostatniOdcinek = Object.values(stan.dni)
+		.flatMap((d) => d.odcinki)
+		.reduce<Odcinek | undefined>((najpozniejszy, o) => (!najpozniejszy || o.start > najpozniejszy.start ? o : najpozniejszy), undefined);
+	return ostatniOdcinek && { rodzaj: ostatniOdcinek.rodzaj, minuty: ostatniOdcinek.minuty };
 }
 
 export function transport(stan: Stan, teraz: number): Transport {

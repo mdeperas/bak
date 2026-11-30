@@ -29,6 +29,12 @@ test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawis
 	await expect(menu).toBeFocused();
 
 	await menu.click();
+	await page.keyboard.press('End');
+	await page.keyboard.press('Alt+Tab');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+	await menu.click();
 	await page.locator('.pierscien').click();
 	await expect(page.getByRole('menu')).toBeHidden();
 	await menu.click();
@@ -42,6 +48,7 @@ test('menu: extra blok, cofnięcie tylko gdy się da, reset z potwierdzeniem, Ty
 	const zostalo = page.locator('.zostalo b');
 	await zMenu(page, '+1,5 h extra blok');
 	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(przycisk(page, 'Menu')).toBeFocused();
 	await expect(zostalo).toHaveText('6 h');
 	await przycisk(page, 'Menu').click();
 	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Cofnij extra blok', 'Resetuj dzień']);

@@ -43,6 +43,15 @@ describe('transport ▶ ⏸ ■', () => {
 		expect(start(s, o(8, 1)).etap).toMatchObject({ rodzaj: 'praca', minuty: 20 });
 	});
 
+	it('zapis sprzed zapamiętywania wyboru: ▶ bierze ostatni odcinek z historii', () => {
+		let s = zacznij(pustyStan(), 'praca', 25, o(8, 0, 29));
+		s = zacznij(s, 'przerwa', 5, o(8, 25, 29));
+		s = zatrzymaj(s, o(8, 30, 29));
+		const { ostatni: _, ...stary } = s;
+		expect(transport(stary, o(9)).start).toBe(true);
+		expect(start(stary, o(9)).etap).toMatchObject({ rodzaj: 'przerwa', minuty: 5, start: o(9) });
+	});
+
 	it('nieczytelny ostatni wybór odrzuca zapis', () => {
 		expect(dekoduj('{"wersja":1,"dni":{},"ostatni":{"rodzaj":"spanie","minuty":5}}')).toBeUndefined();
 		expect(dekoduj('{"wersja":1,"dni":{},"ostatni":null}')).toBeUndefined();

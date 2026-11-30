@@ -68,7 +68,17 @@ interface Rozwijany {
 	obszar: HTMLElement;
 }
 
-const rozwijane = { menu: { przycisk: przyciskMenu, panel: listaMenu, obszar: listaMenu.parentElement! } } as Record<Rozwijane, Rozwijany>;
+function rozwijany(selektor: string): Rozwijany {
+	const obszar = $<HTMLElement>(glowny, selektor);
+	const przycisk = $<HTMLButtonElement>(obszar, ':scope > button');
+	return { obszar, przycisk, panel: $<HTMLElement>(obszar, `#${przycisk.getAttribute('aria-controls')}`) };
+}
+
+const rozwijane: Record<Rozwijane, Rozwijany> = {
+	menu: rozwijany('.menu'),
+	praca: rozwijany('.wybor[data-rodzaj="praca"]'),
+	przerwa: rozwijany('.wybor[data-rodzaj="przerwa"]')
+};
 let rozwiniete: Rozwijane | undefined;
 
 const pozycjeMenu = () => [...listaMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([hidden])')];
@@ -89,14 +99,15 @@ function zwinIWrocDo() {
 	przycisk.focus();
 }
 
-przyciskMenu.addEventListener('click', () => rozwin(rozwiniete === 'menu' ? undefined : 'menu'));
+for (const [klucz, { przycisk, obszar }] of Object.entries(rozwijane) as [Rozwijane, Rozwijany][]) {
+	przycisk.addEventListener('click', () => rozwin(rozwiniete === klucz ? undefined : klucz));
+	obszar.addEventListener('focusout', (zdarzenie) => {
+		const dokad = zdarzenie.relatedTarget as Node | null;
+		if (rozwiniete === klucz && dokad && !obszar.contains(dokad)) rozwin();
+	});
+}
 
 const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
-	const obszar = $<HTMLElement>(glowny, `.wybor[data-rodzaj="${rodzaj}"]`);
-	const przycisk = $<HTMLButtonElement>(obszar, ':scope > .przycisk');
-	const panel = $<HTMLElement>(obszar, '.opcje');
-	rozwijane[rodzaj] = { przycisk, panel, obszar };
-	przycisk.addEventListener('click', () => rozwin(rozwiniete === rodzaj ? undefined : rodzaj));
 	const opcje = dlugosciEtapow[rodzaj].map((minuty) => {
 		const opcja = document.createElement('button');
 		opcja.type = 'button';
@@ -111,7 +122,7 @@ const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
 		});
 		return { przycisk: opcja, rodzaj, minuty };
 	});
-	panel.append(...opcje.map((o) => o.przycisk));
+	rozwijane[rodzaj].panel.append(...opcje.map((o) => o.przycisk));
 	return opcje;
 });
 
@@ -287,14 +298,26 @@ const akcje: Record<string, () => void> = {
 	}
 };
 
+function przeniesFokusZWylaczonego(przycisk: HTMLElement) {
+	if (przycisk instanceof HTMLButtonElement && przycisk.disabled) przycisk.parentElement?.querySelector<HTMLButtonElement>('button:enabled')?.focus();
+}
+
+document.addEventListener('pointerdown', (zdarzenie) => {
+	if (rozwiniete && !rozwijane[rozwiniete].obszar.contains(zdarzenie.target as Node)) rozwin();
+});
+
 document.addEventListener('click', (zdarzenie) => {
 	const trafiony = zdarzenie.target as Element;
-	if (rozwiniete && (listaMenu.contains(trafiony) || !rozwijane[rozwiniete].obszar.contains(trafiony))) rozwin();
+	if (rozwiniete && !rozwijane[rozwiniete].obszar.contains(trafiony)) rozwin();
 	const cel = trafiony.closest<HTMLElement>('[data-akcja]');
 	if (!cel) return;
+	if (listaMenu.contains(cel)) {
+		rozwin();
+		przyciskMenu.focus();
+	}
 	srodowisko.dzwiek.odblokuj();
 	akcje[cel.dataset.akcja!]?.();
-	if (cel instanceof HTMLButtonElement && cel.disabled) cel.parentElement?.querySelector<HTMLButtonElement>('button:enabled')?.focus();
+	przeniesFokusZWylaczonego(cel);
 });
 
 document.addEventListener('keydown', (zdarzenie) => {
@@ -302,6 +325,7 @@ document.addEventListener('keydown', (zdarzenie) => {
 	if (rozwiniete !== 'menu') return;
 	const pozycje = pozycjeMenu();
 	const obecna = pozycje.indexOf(document.activeElement as HTMLButtonElement);
+	if (obecna < 0) return;
 	const nastepna = { ArrowDown: obecna + 1, ArrowUp: obecna - 1, Home: 0, End: pozycje.length - 1 }[zdarzenie.key];
 	if (nastepna === undefined) return;
 	zdarzenie.preventDefault();
