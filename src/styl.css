@@ -768,3 +768,100 @@ body:has(.glowny:not([hidden])) {
 		min-height: 2.75rem;
 	}
 }
+.menu-lista [aria-disabled='true'] {
+	color: var(--przygaszony);
+}
+.podpowiedz-menu {
+	margin: 0 0.9rem 0.3rem;
+	color: var(--przygaszony);
+	font-size: 0.85rem;
+}
+.korekta {
+	width: min(22rem, calc(100vw - 2rem));
+	padding: 1.25rem;
+	border: 1px solid var(--ramka);
+	border-radius: 1.25rem;
+	background: var(--karta);
+	color: #fff;
+}
+.korekta::backdrop {
+	background: rgb(0 0 0 / 0.7);
+}
+.korekta form {
+	display: grid;
+	gap: 1rem;
+}
+.korekta h2 {
+	margin: 0;
+	font-size: 1.2rem;
+}
+.korekta label {
+	display: grid;
+	gap: 0.35rem;
+	color: var(--tekst-drugi);
+	font-weight: 700;
+}
+.korekta :is(select, input) {
+	min-height: 2.9rem;
+	padding: 0 0.8rem;
+	border: 1px solid var(--ramka);
+	border-radius: 0.7rem;
+	background: #000;
+	color: #fff;
+	font: inherit;
+	font-size: max(16px, 1rem);
+}
+.korekta-przyciski {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.6rem;
+}
+.korekta .zatwierdz {
+	background: var(--akcent);
+	color: #0b1a1e;
+}
+.arkusz {
+	width: min(24rem, calc(100vw - 1.5rem));
+	margin: auto auto max(0.75rem, var(--inset-dolu));
+	padding: 0.5rem;
+	border: 1px solid var(--ramka);
+	border-radius: 1.25rem;
+	background: var(--karta);
+	color: #fff;
+}
+.arkusz::backdrop {
+	background: rgb(0 0 0 / 0.7);
+}
+.arkusz form {
+	display: grid;
+	gap: 0.25rem;
+}
+.arkusz h2 {
+	margin: 0.4rem 0 0.3rem;
+	color: var(--tekst-drugi);
+	font-size: 0.95rem;
+	text-align: center;
+}
+.przycisk-arkusza {
+	min-height: 3rem;
+	border: 0;
+	border-radius: 0.8rem;
+	background: #1f2026;
+	color: var(--akcent-napis);
+	font-weight: 700;
+}
+.przycisk-arkusza:disabled {
+	color: var(--przygaszony);
+	opacity: 0.6;
+	cursor: default;
+}
+.przycisk-arkusza.anuluj {
+	margin-top: 0.35rem;
+	color: #fff;
+}
+.podpowiedz-arkusza {
+	margin: 0 0 0.2rem;
+	color: var(--przygaszony);
+	font-size: 0.85rem;
+	text-align: center;
+}

@@ -4,6 +4,11 @@ import { etap, minie, podrobGranice, udajPaskiTelefonu, zMenu } from './podrobki
 const paski = (page: Page) => page.getByRole('list', { name: 'Bloki' }).getByRole('button');
 const czasy = (page: Page) => page.locator('.czas-paska');
 
+async function zArkusza(page: Page, akcja: string) {
+	await page.getByRole('dialog').getByRole('button', { name: akcja, exact: true }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+}
+
 async function sprawdzCzasyIWysokosciPaskow(page: Page, liczba: number, aktywny: number) {
 	await page.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition && a.transitionProperty === 'height')));
 	const wysokosci: number[] = [];
@@ -29,7 +34,7 @@ async function sprawdzCzasyIWysokosciPaskow(page: Page, liczba: number, aktywny:
 	expect(Math.min(...nieaktywne)).toBeGreaterThanOrEqual(18);
 }
 
-test('każdy pasek pokazuje czas, który został, stuknięcie przełącza wszystkie na zużyte i z powrotem', async ({ page }) => {
+test('każdy pasek pokazuje czas, który został, arkusz paska przełącza wszystkie na zużyte i z powrotem', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(czasy(page)).toHaveText(['1:30 zostało', '1:30 zostało', '1:30 zostało']);
@@ -47,6 +52,15 @@ test('każdy pasek pokazuje czas, który został, stuknięcie przełącza wszyst
 	expect(tor.width).toBeGreaterThanOrEqual(200);
 
 	await paski(page).nth(2).click();
+	await expect(page.getByRole('dialog', { name: 'Blok 3' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Oznacz jako wykonany' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Popraw czas…' })).toBeDisabled();
+	await expect(page.locator('.podpowiedz-arkusza')).toHaveText('Najpierw zatrzymaj etap ■');
+	await zArkusza(page, 'Anuluj');
+	await expect(czasy(page).nth(1)).toHaveText('1:25 zostało');
+	await expect(paski(page).nth(2)).toBeFocused();
+	await paski(page).nth(2).click();
+	await zArkusza(page, 'Pokaż zużyte');
 	await expect(czasy(page)).toHaveText(['1:30 zużyte', '0:05 zużyte', '0:00 zużyte', '0:00 zużyte']);
 	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: w toku, 0:05 zużyte');
 	await minie(page, 10);
@@ -54,10 +68,13 @@ test('każdy pasek pokazuje czas, który został, stuknięcie przełącza wszyst
 	expect(await page.evaluate(() => localStorage.getItem('bak.stan'))).not.toContain('zuzyte');
 
 	await paski(page).nth(0).click();
+	await zArkusza(page, 'Pokaż zostało');
 	await expect(czasy(page)).toHaveText(['✓', '1:15 zostało', '1:30 zostało', '1:30 zostało']);
 
 	await paski(page).nth(3).focus();
 	await page.keyboard.press('Enter');
+	await expect(page.getByRole('dialog', { name: 'Extra blok 4' })).toBeVisible();
+	await zArkusza(page, 'Pokaż zużyte');
 	await expect(czasy(page).nth(3)).toHaveText('0:00 zużyte');
 
 	await page.reload();
@@ -92,6 +109,7 @@ test('niski ekran 480 px: czas ze słowem w każdym z 6 pasków, nic nie przyci�
 	await sprawdzCzasyIWysokosciPaskow(page, 6, 1);
 	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 	await paski(page).first().click();
+	await zArkusza(page, 'Pokaż zużyte');
 	await expect(czasy(page).nth(1)).toHaveText('0:05 zużyte', { useInnerText: true });
 	await sprawdzCzasyIWysokosciPaskow(page, 6, 1);
 	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: w toku, 0:05 zużyte');

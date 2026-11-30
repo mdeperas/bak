@@ -1,7 +1,7 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { paski, przelacz, type Licznik } from './paski';
+import { paski, zostaloMinut, przelacz, type Licznik } from './paski';
 import { start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
 import { ulamekPierscienia } from './wskaznik';
@@ -51,6 +51,13 @@ const cofnij = $<HTMLButtonElement>(glowny, '[data-akcja="cofnij"]');
 const pauza = $<HTMLButtonElement>(glowny, '[data-akcja="pauza"]');
 const przyciskMenu = $<HTMLButtonElement>(glowny, '#menu-przycisk');
 const listaMenu = $<HTMLElement>(glowny, '#menu-lista');
+const pozycjaPoprawy = $<HTMLButtonElement>(listaMenu, '[data-akcja="popraw"]');
+const podpowiedzPoprawy = $<HTMLElement>(listaMenu, '#popraw-podpowiedz');
+const korekta = $<HTMLDialogElement>(glowny, '#korekta');
+const arkusz = $<HTMLDialogElement>(glowny, '#arkusz-bloku');
+const przyciskArkusza = (wartosc: string) => $<HTMLButtonElement>(arkusz, `button[value="${wartosc}"]`);
+const wyborBloku = $<HTMLSelectElement>(korekta, 'select');
+const poleZostalo = $<HTMLInputElement>(korekta, 'input');
 const wynikEksportu = $<HTMLElement>(ekranTygodnia, '.wynik-eksportu');
 const formatDnia = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
 const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
@@ -160,11 +167,18 @@ function przelaczLicznikPaskow() {
 	rysuj();
 }
 
-listaPaskow.addEventListener('click', przelaczLicznikPaskow);
+const paskiDoArkusza = () => [...listaPaskow.querySelectorAll<HTMLElement>('.przycisk-paska')];
+
+function stuknietyPasek(cel: EventTarget | null) {
+	const pasek = (cel as Element | null)?.closest<HTMLElement>('.przycisk-paska');
+	if (pasek) otworzArkusz(paskiDoArkusza().indexOf(pasek));
+}
+
+listaPaskow.addEventListener('click', (e) => stuknietyPasek(e.target));
 listaPaskow.addEventListener('keydown', (e) => {
 	if (e.key !== 'Enter' && e.key !== ' ') return;
 	e.preventDefault();
-	przelaczLicznikPaskow();
+	stuknietyPasek(e.target);
 });
 
 function rysujPaski(bloki: Blok[]) {
@@ -221,6 +235,8 @@ function rysujGlowny(teraz: number) {
 	pauza.disabled = !dostepne.pauza;
 	stop.disabled = !dostepne.stop;
 	cofnij.hidden = !w.moznaCofnacDolewke;
+	pozycjaPoprawy.setAttribute('aria-disabled', String(!!stan.etap));
+	podpowiedzPoprawy.hidden = !stan.etap;
 
 	komunikat.textContent = w.komunikat ?? '';
 }
@@ -272,6 +288,56 @@ function rysuj() {
 	if (!ekranTygodnia.hidden) rysujTydzien(teraz);
 }
 
+let blokiDoPoprawy: Blok[] = [];
+
+function pokazZostaloBloku() {
+	poleZostalo.value = String(zostaloMinut(blokiDoPoprawy[Number(wyborBloku.value)]));
+}
+
+let blokArkusza = 0;
+let powrotPoKorekcie: HTMLElement = przyciskMenu;
+
+function otworzArkusz(blok: number) {
+	blokArkusza = blok;
+	const bloki = widokDnia(stan, srodowisko.teraz()).bloki;
+	$<HTMLElement>(arkusz, 'h2').textContent = paski(bloki)[blok].etykieta.split(':')[0];
+	for (const wartosc of ['wykonany', 'popraw']) przyciskArkusza(wartosc).disabled = !!stan.etap;
+	$<HTMLElement>(arkusz, '.podpowiedz-arkusza').hidden = !stan.etap;
+	przyciskArkusza('licznik').textContent = licznikPaskow === 'zostalo' ? 'Pokaż zużyte' : 'Pokaż zostało';
+	arkusz.returnValue = '';
+	arkusz.showModal();
+}
+
+arkusz.addEventListener('close', () => {
+	const pasek = paskiDoArkusza()[blokArkusza];
+	const wybor = arkusz.returnValue;
+	if (wybor === 'wykonany') zmien(poprawBlok(stan, blokArkusza, 0, srodowisko.teraz()));
+	if (wybor === 'licznik') przelaczLicznikPaskow();
+	if (wybor === 'popraw') return otworzKorekte(blokArkusza, pasek);
+	pasek?.focus();
+});
+
+function otworzKorekte(blok?: number, powrot: HTMLElement = przyciskMenu) {
+	if (stan.etap) return;
+	powrotPoKorekcie = powrot;
+	blokiDoPoprawy = widokDnia(stan, srodowisko.teraz()).bloki;
+	const extra = blokiDoPoprawy.filter((b) => b.extra).length;
+	wyborBloku.replaceChildren(
+		...blokiDoPoprawy.map((blok, i) => new Option(blok.extra ? `extra${extra > 1 ? ` ${i + 1 - PLAN.bloki}` : ''}` : String(i + 1), String(i)))
+	);
+	const aktywny = blokiDoPoprawy.findIndex((b) => b.stan !== 'zrobiony');
+	wyborBloku.value = String(blok ?? (aktywny < 0 ? blokiDoPoprawy.length - 1 : aktywny));
+	pokazZostaloBloku();
+	korekta.returnValue = '';
+	korekta.showModal();
+}
+
+wyborBloku.addEventListener('change', pokazZostaloBloku);
+korekta.addEventListener('close', () => {
+	if (korekta.returnValue === 'zapisz') zmien(poprawBlok(stan, Number(wyborBloku.value), poleZostalo.valueAsNumber, srodowisko.teraz()));
+	powrotPoKorekcie.focus();
+});
+
 let poprzedniaChwila: Chwila | undefined;
 
 function tik() {
@@ -297,6 +363,7 @@ const akcje: Record<string, () => void> = {
 	wyzeruj: () => {
 		if (srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},
+	popraw: () => otworzKorekte(),
 	tydzien: () => {
 		przesuniecieTygodni = 0;
 		wynikEksportu.textContent = '';

@@ -18,9 +18,11 @@ const slowoLicznika: Record<Licznik, string> = { zostalo: 'zostało', zuzyte: 'z
 
 export const przelacz = (licznik: Licznik): Licznik => (licznik === 'zostalo' ? 'zuzyte' : 'zostalo');
 
+const zuzyteMinuty = (blok: Blok) => Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
+export const zostaloMinut = (blok: Blok) => PLAN.blokMin - zuzyteMinuty(blok);
+
 export function czasBloku(blok: Blok, licznik: Licznik): string {
-	const zuzyteMinuty = Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
-	return krotko((licznik === 'zuzyte' ? zuzyteMinuty : PLAN.blokMin - zuzyteMinuty) * MINUTA);
+	return krotko((licznik === 'zuzyte' ? zuzyteMinuty(blok) : zostaloMinut(blok)) * MINUTA);
 }
 
 export function paski(bloki: Blok[], licznik: Licznik = 'zostalo'): Pasek[] {
