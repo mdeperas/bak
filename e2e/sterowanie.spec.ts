@@ -60,9 +60,13 @@ test('▶ ⏸ ■: ikony bez napisów, aktywne tylko gdy mają sens, ▶ wznawia
 		for (const [i, p] of [start, pauza, stop].entries()) {
 			if (oczekiwane[i]) await expect(p).toBeEnabled();
 			else await expect(p).toBeDisabled();
-			const przezroczystosc = parseFloat(await p.evaluate((e) => getComputedStyle(e).opacity));
-			if (oczekiwane[i]) expect(przezroczystosc).toBe(1);
-			else expect(przezroczystosc).toBeLessThanOrEqual(0.4);
+			const wyglad = await p.evaluate((e) => {
+				const s = getComputedStyle(e);
+				return { przezroczystosc: parseFloat(s.opacity), wypelnienie: s.backgroundImage, ramka: s.borderTopStyle };
+			});
+			expect(wyglad.przezroczystosc).toBe(1);
+			if (oczekiwane[i]) expect(wyglad).toMatchObject({ wypelnienie: expect.stringContaining('gradient'), ramka: 'solid' });
+			else expect(wyglad).toMatchObject({ wypelnienie: 'none', ramka: 'dashed' });
 		}
 	};
 	for (const p of [start, pauza, stop]) {

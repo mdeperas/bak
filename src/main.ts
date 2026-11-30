@@ -7,6 +7,7 @@ import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type L
 import { start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
 import { ulamekPierscienia } from './wskaznik';
+import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
 const glowny = document.querySelector<HTMLElement>('#glowny')!;
@@ -44,6 +45,7 @@ function pilnujEkranu() {
 }
 
 const postep = $<SVGCircleElement>(glowny, '.postep');
+const pierscien = $<HTMLElement>(glowny, '.pierscien');
 const cyfry = $<HTMLElement>(glowny, '.cyfry');
 const nazwa = $<HTMLElement>(glowny, '.nazwa');
 const listaPaskow = $<HTMLOListElement>(glowny, '.paski');
@@ -206,6 +208,34 @@ function rysujPaski(bloki: Blok[], teraz: number) {
 	});
 }
 
+const klasyZdarzen = ['zdarzenie-start', 'zdarzenie-koniec', 'zdarzenie-blok'];
+let poprzedniaMigawka: Migawka | undefined;
+
+function zagraj(element: Element | undefined, klasa: string) {
+	if (!element) return;
+	element.classList.remove(...klasyZdarzen);
+	void (element as HTMLElement).offsetWidth;
+	element.classList.add(klasa);
+}
+
+glowny.addEventListener('animationend', (zdarzenie) => (zdarzenie.target as Element).classList.remove(...klasyZdarzen));
+
+function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
+	const obecna = migawka(etap?.start, poCzasie, bloki.map((b) => b.stan));
+	const z = zdarzenia(poprzedniaMigawka, obecna);
+	poprzedniaMigawka = obecna;
+	if (z.start) zagraj(pierscien, 'zdarzenie-start');
+	if (z.koniec) zagraj(pierscien, 'zdarzenie-koniec');
+	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
+}
+
+function pokazNadwyzke(ms: number) {
+	const [liczba, jednostka] = nadwyzkaTekst(ms).split(' ');
+	const mala = document.createElement('small');
+	mala.textContent = jednostka;
+	cyfry.replaceChildren(`${liczba} `, mala);
+}
+
 function rysujGlowny(teraz: number) {
 	const w = widokDnia(stan, teraz);
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
@@ -232,7 +262,8 @@ function rysujGlowny(teraz: number) {
 		postep.setAttribute('stroke-dashoffset', '1');
 	} else {
 		const poCzasie = etap.nadwyzka > 0;
-		cyfry.textContent = poCzasie ? nadwyzkaTekst(etap.nadwyzka) : zegar(etap.zostalo);
+		if (poCzasie) pokazNadwyzke(etap.nadwyzka);
+		else cyfry.textContent = zegar(etap.zostalo);
 		nazwa.textContent = etap.pauza ? 'Pauza' : `${nazwaRodzaju[etap.rodzaj]} ${etap.minuty}${poCzasie ? ' · po czasie' : ''}`;
 		postep.setAttribute('stroke-dashoffset', String(poCzasie ? 0 : 1 - ulamekPierscienia(etap.uplynelo, etap.minuty * MINUTA)));
 	}
@@ -247,6 +278,7 @@ function rysujGlowny(teraz: number) {
 	podpowiedzPoprawy.hidden = !stan.etap;
 
 	komunikat.textContent = w.komunikat ?? '';
+	animujZdarzenia(stan.etap, !!etap && etap.nadwyzka > 0, w.bloki);
 }
 
 function rysujTydzien(teraz: number) {
