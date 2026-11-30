@@ -21,7 +21,7 @@ export const BLEDY = {
 	zaDlugi: 'Za długi tekst. To nie są dane Rytmu pracy.',
 	prefiks: 'To nie są dane Rytmu pracy (brak „RYTM1:” na początku).',
 	uszkodzony: 'Tekst jest uszkodzony. Skopiuj dane jeszcze raz.',
-	ksztalt: 'Nieznany format danych. Zaktualizuj apkę na obu urządzeniach.'
+	ksztalt: 'Nieznany format danych. Skopiuj dane jeszcze raz albo zaktualizuj apkę.'
 } as const;
 
 const PORCJA = 0x8000;

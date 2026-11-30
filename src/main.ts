@@ -31,7 +31,7 @@ const aktualizacja = new Aktualizacja(() => srodowisko.przeladuj());
 if (stan.etap) aktualizacja.poczatekSesji();
 srodowisko.poNowejWersji(() => aktualizacja.nowaWersja());
 
-function ustaw(nowy: Stan) {
+function pokazStan(nowy: Stan) {
 	const wczesniejEtap = !!stan.etap;
 	stan = nowy;
 	pilnujEkranu();
@@ -42,7 +42,7 @@ function ustaw(nowy: Stan) {
 
 function zmien(nowy: Stan) {
 	srodowisko.magazyn.zapisz(JSON.stringify(nowy));
-	ustaw(nowy);
+	pokazStan(nowy);
 }
 
 function pilnujEkranu() {
@@ -508,7 +508,8 @@ korekta.addEventListener('close', () => {
 });
 
 const oknoPrzenoszenia = $<HTMLDialogElement>(glowny, '#przenies');
-const polePrzenoszenia = (nazwa: string) => $<HTMLElement>(oknoPrzenoszenia, `[data-pole="${nazwa}"]`);
+type PolePrzenoszenia = 'tutaj' | 'wynik-kopii' | 'podglad';
+const polePrzenoszenia = (nazwa: PolePrzenoszenia) => $<HTMLElement>(oknoPrzenoszenia, `[data-pole="${nazwa}"]`);
 const przyciskPrzenoszenia = (nazwa: string) => $<HTMLButtonElement>(oknoPrzenoszenia, `[data-przenies="${nazwa}"]`);
 const tekstKopii = $<HTMLTextAreaElement>(oknoPrzenoszenia, '.tekst-kopii');
 const wklejone = $<HTMLTextAreaElement>(oknoPrzenoszenia, '.wklejone');
@@ -519,7 +520,7 @@ function obecnaPaczka(): Paczka {
 	return { stan: JSON.stringify(stan), ...(zDziennikiem ? { dziennik: JSON.stringify(dziennik) } : {}) };
 }
 
-function pokazWynik(pole: string, tekst: string, rodzaj: 'ok' | 'blad' | '' = '') {
+function pokazWynik(pole: Exclude<PolePrzenoszenia, 'tutaj'>, tekst: string, rodzaj: 'ok' | 'blad' | '' = '') {
 	const e = polePrzenoszenia(pole);
 	e.textContent = tekst;
 	e.dataset.rodzaj = rodzaj;
@@ -557,17 +558,28 @@ function sprawdzWklejone() {
 	pokazWynik('podglad', `Po wklejeniu: ${opisDanych(wynik.stan, srodowisko.teraz())}`, 'ok');
 }
 
+function zapiszDziennikSprawdzony(tekst: string | null) {
+	if (tekst === null) srodowisko.dziennik.usun();
+	else srodowisko.dziennik.zapisz(tekst);
+	if (srodowisko.dziennik.wczytaj() !== tekst) throw new Error('dziennik niezapisany');
+}
+
 function przyjmij({ paczka, stan: nowy }: Wczytane) {
+	const dziennikPrzed = srodowisko.dziennik.wczytaj();
 	try {
 		srodowisko.zapas.zapisz(zakoduj(obecnaPaczka()));
+		zapiszDziennikSprawdzony(paczka.dziennik ?? null);
 		srodowisko.magazyn.zapisz(paczka.stan);
-		if (paczka.dziennik === undefined) srodowisko.dziennik.usun();
-		else srodowisko.dziennik.zapisz(paczka.dziennik);
 	} catch {
+		try {
+			zapiszDziennikSprawdzony(dziennikPrzed);
+		} catch {}
 		return false;
 	}
 	dziennik = dekodujDziennik(paczka.dziennik ?? null);
-	ustaw(nowy);
+	poprzedniaChwila = undefined;
+	poprzedniaMigawka = undefined;
+	pokazStan(nowy);
 	return true;
 }
 

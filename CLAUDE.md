@@ -77,7 +77,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - `src/dziennik.ts`: `localStorage` `bak.dziennik` (`{ wersja: 1, dni: { [dzień]: { dopisane, skrocone } } }`, starty odcinków pracy zmienionych korektą),
   zapisywany tylko przy korekcie, osobno od `bak.stan`; brak albo uszkodzenie = szczegóły bez znaczków „korekta”. Korekty sprzed jego wdrożenia (30.11.2026) wyglądają jak zwykła praca.
 - `src/przenoszenie.ts`: „Przenieś dane” (menu ☰) między skrótem PWA, Safari i `bak-ios`, które mają osobne `localStorage`. Tekst `RYTM1:` + base64(UTF-8 JSON
-  `{ stan, dziennik? }`), gdzie `stan`/`dziennik` to surowe teksty `bak.stan`/`bak.dziennik` — wklejenie zapisuje je bajt w bajt. `odczytaj` (limit 3 mln znaków,
+  `{ stan, dziennik? }`), gdzie `stan`/`dziennik` to stan i dziennik apki w formacie `bak.stan`/`bak.dziennik` (`JSON.stringify` tego, co apka wczytała) — wklejenie zapisuje je bajt w bajt. `odczytaj` (limit 3 mln znaków,
   znosi białe znaki, prefiks, base64, UTF-8, JSON, `stan` przez `dekoduj`, dziennik z `wersja: 1`) i `opisDanych` (podgląd „dzień 30.11, praca 3:10, N dni historii”). Test: `src/przenoszenie.test.ts`.
   Przed zastąpieniem obecne dane idą do `bak.stan.zapas` (też tekst `RYTM1:`); „Przywróć poprzednie” zamienia je miejscami. Schowek przez `Srodowisko.schowek`
   (podróbka `podrobSchowek`), bez schowka tekst do ręcznego zaznaczenia. E2E: `e2e/przenoszenie.spec.ts` (kontekst A → czysty B).

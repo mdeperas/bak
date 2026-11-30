@@ -11,11 +11,11 @@ export interface Magazyn {
 	odloz(tekst: string): void;
 }
 
-export interface MagazynDziennika extends Pick<Magazyn, 'wczytaj' | 'zapisz'> {
+export type MagazynZapasu = Pick<Magazyn, 'wczytaj' | 'zapisz'>;
+
+export interface MagazynDziennika extends MagazynZapasu {
 	usun(): void;
 }
-
-export type MagazynZapasu = Pick<Magazyn, 'wczytaj' | 'zapisz'>;
 
 export interface Schowek {
 	kopiuj(tekst: string): Promise<boolean>;

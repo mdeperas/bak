@@ -109,7 +109,7 @@ test('zły tekst w polu daje błąd i niczego nie rusza; „Przywróć poprzedni
 	await expect(okno(page).locator('img')).toHaveCount(0);
 	await expect(zastap(page)).toBeDisabled();
 	await pole(page).fill(`RYTM1:${Buffer.from(JSON.stringify({ stan: '{"wersja":1,"dni":{"wczoraj":{}}}' })).toString('base64')}`);
-	await expect(okno(page)).toContainText('Nieznany format danych. Zaktualizuj apkę na obu urządzeniach.');
+	await expect(okno(page)).toContainText('Nieznany format danych. Skopiuj dane jeszcze raz albo zaktualizuj apkę.');
 	await zastap(page).click({ force: true });
 	expect(await magazyn(page)).toEqual(przed);
 
