@@ -17,7 +17,7 @@ describe('sygnały etapu', () => {
 		expect(ostrzezenie(ostrzezony(praca), o(8, 20))).toBeUndefined();
 		expect(widokDnia(praca, o(8, 21)).komunikat).toBe('Zostało 5 min');
 		expect(widokDnia(praca, o(8, 19)).komunikat).toBeUndefined();
-		expect(widokDnia(praca, o(8, 26)).komunikat).toBeUndefined();
+		expect(widokDnia(praca, o(8, 25)).komunikat).toBeUndefined();
 	});
 
 	it('przerwa nie ostrzega 5 min przed końcem', () => {
@@ -39,7 +39,7 @@ describe('sygnały etapu', () => {
 		expect(tykniecie(t(2950), t(2700))).toBe(false);
 		expect(tykniecie(t(2100), t(1900))).toBe(true);
 		expect(tykniecie(t(1100), t(900))).toBe(true);
-		expect(tykniecie(t(300), t(0))).toBe(false);
+		expect(tykniecie(t(1100), t(0))).toBe(false);
 		expect(tykniecie(t(3200, 1), t(2950, 2))).toBe(false);
 		expect(tykniecie(t(60_000), t(500))).toBe(false);
 		expect(tykniecie(undefined, t(2950))).toBe(false);

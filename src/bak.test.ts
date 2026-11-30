@@ -271,6 +271,8 @@ describe('bak', () => {
 			expect(widokDnia(n, jutro).zuzyte).toBe(0);
 			expect(dekoduj(JSON.stringify(n))).toEqual(n);
 			const poWznowieniu = wznow(n, jutro);
+			expect(poWznowieniu.dni['2026-11-30'].pauzy).toEqual([{ start: o(23, 55), koniec: new Date(2026, 11, 1).getTime() }]);
+			expect(poWznowieniu.dni['2026-12-01'].pauzy).toEqual([{ start: new Date(2026, 11, 1).getTime(), koniec: jutro }]);
 			expect(widokDnia(poWznowieniu, jutro + 10 * min).etap).toMatchObject({ uplynelo: 15 * min });
 			expect(widokDnia(poWznowieniu, jutro + 10 * min).zuzyte).toBe(10 * min);
 		});
