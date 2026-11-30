@@ -40,3 +40,21 @@ test('każdy pasek pokazuje czas, który został, stuknięcie przełącza wszyst
 	await page.reload();
 	await expect(czasy(page).nth(1)).toHaveText('1:15 zostało');
 });
+
+test('niski ekran 480 px: sam czas nad każdym z 6 pasków, nic nie przycięte, bez przewijania', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 480 });
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	for (let i = 0; i < 3; i++) await zMenu(page, '+1,5 h extra blok');
+	await etap(page, 'Praca', 25);
+	await minie(page, 95);
+	await expect(czasy(page)).toHaveText(['✓', '1:25', '1:30', '1:30', '1:30', '1:30'], { useInnerText: true });
+	for (let i = 0; i < 6; i++) {
+		await expect(czasy(page).nth(i)).toBeInViewport({ ratio: 1 });
+		expect(await czasy(page).nth(i).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+	}
+	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+	await paski(page).first().click();
+	await expect(czasy(page).nth(1)).toHaveText('0:05', { useInnerText: true });
+	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: w toku, 0:05 zużyte');
+});

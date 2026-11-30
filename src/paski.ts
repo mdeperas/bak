@@ -1,4 +1,4 @@
-import { MINUTA, PLAN, krotko, type Blok, type StanBloku } from './bak';
+import { blokMs, MINUTA, PLAN, krotko, type Blok, type StanBloku } from './bak';
 
 export type Licznik = 'zostalo' | 'zuzyte';
 
@@ -14,7 +14,6 @@ export interface Pasek {
 
 const nazwaStanu: Record<StanBloku, string> = { zrobiony: 'zrobiony', trwa: 'w toku', zaczety: 'zaczęty', czeka: 'czeka' };
 const slowoLicznika: Record<Licznik, string> = { zostalo: 'zostało', zuzyte: 'zużyte' };
-const blokMs = PLAN.blokMin * MINUTA;
 
 export const przelacz = (licznik: Licznik): Licznik => (licznik === 'zostalo' ? 'zuzyte' : 'zostalo');
 
