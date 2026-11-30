@@ -1,4 +1,4 @@
-import { MINUTA, normalizuj, PLAN, uplynelo, type Rodzaj, type Stan, type WidokEtapu } from './bak';
+import { MINUTA, normalizuj, PLAN, przedKoncemPracy, zostaloEtapu, type Rodzaj, type Stan, type WidokEtapu } from './bak';
 
 export type Sygnal = Rodzaj | 'ostrzezenie' | 'odliczanie';
 
@@ -13,14 +13,13 @@ const PROGI_ODLICZANIA = [3000, 2000, 1000];
 
 export function chwila(stan: Stan, teraz: number): Chwila | undefined {
 	const etap = normalizuj(stan, teraz).etap;
-	return etap && { start: etap.start, zostalo: etap.minuty * MINUTA - uplynelo(etap, teraz) };
+	return etap && { start: etap.start, zostalo: zostaloEtapu(etap, teraz) };
 }
 
 export function ostrzezenie(stan: Stan, teraz: number): 'zagraj' | 'cicho' | undefined {
 	const etap = normalizuj(stan, teraz).etap;
-	if (!etap || etap.rodzaj !== 'praca' || etap.ostrzezony || etap.minuty * MINUTA <= OSTRZEZENIE_MS) return undefined;
-	const zostalo = etap.minuty * MINUTA - uplynelo(etap, teraz);
-	if (zostalo > OSTRZEZENIE_MS) return undefined;
+	if (!etap || etap.ostrzezony || !przedKoncemPracy(etap, teraz)) return undefined;
+	const zostalo = zostaloEtapu(etap, teraz);
 	return zostalo > 0 && OSTRZEZENIE_MS - zostalo <= SPOZNIENIE_DZWIEKU_MS ? 'zagraj' : 'cicho';
 }
 

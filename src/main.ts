@@ -1,4 +1,4 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, przelaczPauze, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { paski } from './paski';
@@ -208,7 +208,7 @@ const akcje: Record<string, () => void> = {
 	stop: () => zmien(zatrzymaj(stan, srodowisko.teraz())),
 	dolej: () => zmien(dolej(stan, srodowisko.teraz())),
 	cofnij: () => zmien(cofnijDolewke(stan, srodowisko.teraz())),
-	pauza: () => zmien((stan.etap?.pauzaOd === undefined ? wstrzymaj : wznow)(stan, srodowisko.teraz())),
+	pauza: () => zmien(przelaczPauze(stan, srodowisko.teraz())),
 	wyzeruj: () => {
 		if (srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},

@@ -122,12 +122,11 @@ describe('bak', () => {
 		let s = dolej(dolej(pustyStan(), o(8)), o(8));
 		let w = widokDnia(s, o(8));
 		expect(w.pojemnosc).toBe(450 * min);
-		expect(w.rezerwaZostalo).toBe(180 * min);
+		expect(w.zostalo).toBe(450 * min);
 		expect(w.bloki.map((b) => b.extra)).toEqual([false, false, false, true, true]);
 		s = praca(s, o(8), 300, 30);
 		w = widokDnia(s, o(13, 5));
-		expect(w.planZostalo).toBe(0);
-		expect(w.rezerwaZostalo).toBe(150 * min);
+		expect(w.zostalo).toBe(150 * min);
 		expect(w.komunikat).toBe('Duża przerwa: jeszcze 15 min');
 	});
 
@@ -275,6 +274,14 @@ describe('bak', () => {
 			expect(poWznowieniu.dni['2026-12-01'].pauzy).toEqual([{ start: new Date(2026, 11, 1).getTime(), koniec: jutro }]);
 			expect(widokDnia(poWznowieniu, jutro + 10 * min).etap).toMatchObject({ uplynelo: 15 * min });
 			expect(widokDnia(poWznowieniu, jutro + 10 * min).zuzyte).toBe(10 * min);
+		});
+
+		it('pauza krótsza niż sekunda nie rozcina pracy przed dużą przerwą', () => {
+			let s = zacznij(pustyStan(), 'praca', 30, o(8));
+			s = wznow(wstrzymaj(s, o(9, 31)), o(9, 31) + 400);
+			s = zatrzymaj(s, o(9, 35));
+			expect(s.dni[kluczDnia(o(8))].pauzy).toBeUndefined();
+			expect(widokDnia(s, o(9, 40)).komunikat).toBe('Duża przerwa: jeszcze 15 min');
 		});
 
 		it('pauza bez etapu i drugie wstrzymanie nic nie zmienia', () => {

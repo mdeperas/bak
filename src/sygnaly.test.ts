@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pustyStan, widokDnia, wstrzymaj, wznow, zacznij } from './bak';
+import { pustyStan, widokDnia, wstrzymaj, wznow, zacznij, zatrzymaj } from './bak';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie } from './sygnaly';
 
 const s = 1000;
@@ -18,6 +18,17 @@ describe('sygnały etapu', () => {
 		expect(widokDnia(praca, o(8, 21)).komunikat).toBe('Zostało 5 min');
 		expect(widokDnia(praca, o(8, 19)).komunikat).toBeUndefined();
 		expect(widokDnia(praca, o(8, 25)).komunikat).toBeUndefined();
+	});
+
+	it('„Blok zrobiony” ma pierwszeństwo przed „Zostało 5 min”', () => {
+		let praca = zacznij(pustyStan(), 'praca', 30, o(8));
+		praca = zacznij(praca, 'praca', 30, o(8, 30));
+		praca = zacznij(praca, 'praca', 30, o(9));
+		expect(widokDnia(praca, o(9, 26)).komunikat).toBe('Zostało 5 min');
+		praca = zacznij(pustyStan(), 'praca', 30, o(7, 2));
+		praca = zatrzymaj(praca, o(8, 30));
+		praca = zacznij(praca, 'praca', 30, o(9));
+		expect(widokDnia(praca, o(9, 26)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
 	});
 
 	it('przerwa nie ostrzega 5 min przed końcem', () => {
