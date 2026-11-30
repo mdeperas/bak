@@ -4,6 +4,7 @@ import { webkit } from '@playwright/test';
 
 const svg = await readFile('ikona.svg', 'utf8');
 const zMarginesem = svg.replace('<g id="znak">', '<g id="znak" transform="translate(256 256) scale(0.8) translate(-256 -256)">');
+if (zMarginesem === svg) throw new Error('ikona.svg bez <g id="znak">: ikona maskable nie dostałaby marginesu');
 const [, , ikonaIos] = process.argv;
 
 const przegladarka = await webkit.launch();

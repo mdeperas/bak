@@ -23,7 +23,7 @@ test('manifest nosi nową nazwę i wskazuje ikony, które istnieją w podanych r
 	expect(manifest.icons.map((i: { purpose?: string }) => i.purpose ?? 'any')).toEqual(['any', 'any', 'maskable']);
 
 	const ikonyStrony = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((linki) =>
-		linki.map((l) => ({ src: l.getAttribute('href')!, sizes: l.getAttribute('rel') === 'apple-touch-icon' ? '180x180' : l.getAttribute('sizes')! }))
+		linki.map((l) => ({ src: l.getAttribute('href')!, sizes: l.getAttribute('sizes')! }))
 	);
 	for (const { src, sizes } of [...manifest.icons, ...ikonyStrony]) {
 		const odpowiedz = await page.request.get(new URL(src, adresManifestu).href);
