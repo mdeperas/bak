@@ -3,14 +3,14 @@ import { dzwiekWspolgrajacy, type Kontekst, type SesjaAudio } from './dzwiek';
 
 function wezel() {
 	const param = { value: 0, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
-	const n = {
+	const atrapa = {
 		frequency: param,
 		gain: param,
-		connect: () => n,
+		connect: () => atrapa,
 		start: () => {},
 		stop: () => {}
 	};
-	return n;
+	return atrapa;
 }
 
 function uklad({ zSesja = true, zKontekstem = true } = {}) {
@@ -30,8 +30,9 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 			zdarzenia.push(`resume:${sesja.type}`);
 		},
 		suspend: async () => {
-			stan = 'suspended';
 			zdarzenia.push('suspend');
+			await Promise.resolve();
+			stan = 'suspended';
 		},
 		createOscillator: () => {
 			zdarzenia.push(`ton:${sesja.type}`);
@@ -56,8 +57,10 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 	const uplyw = async () => {
 		for (const wpis of zaplanowane.splice(0)) if (!wpis.anulowane) wpis.akcja();
 		await Promise.resolve();
+		await Promise.resolve();
 	};
-	return { dzwiek, sesja, typyPrzyUtworzeniu, zdarzenia, zaplanowane, uplyw };
+	const przerwij = () => void (stan = 'interrupted');
+	return { dzwiek, sesja, typyPrzyUtworzeniu, zdarzenia, zaplanowane, uplyw, przerwij };
 }
 
 describe('dźwięk współgrający z innymi apkami', () => {
@@ -70,10 +73,21 @@ describe('dźwięk współgrający z innymi apkami', () => {
 	it('dotknięcie tworzy kontekst dopiero w trybie ambient i potem go usypia', async () => {
 		const { dzwiek, typyPrzyUtworzeniu, zdarzenia, uplyw } = uklad();
 		dzwiek.odblokuj();
-		dzwiek.odblokuj();
 		expect(typyPrzyUtworzeniu).toEqual(['ambient']);
 		await uplyw();
-		expect(zdarzenia.at(-1)).toBe('suspend');
+		expect(zdarzenia).toEqual(['resume:ambient', 'suspend']);
+	});
+
+	it('kolejne dotknięcia nie budzą kontekstu, chyba że iOS go przerwał', async () => {
+		const { dzwiek, zdarzenia, uplyw, przerwij } = uklad();
+		dzwiek.odblokuj();
+		await uplyw();
+		dzwiek.odblokuj();
+		dzwiek.odblokuj();
+		expect(zdarzenia).toEqual(['resume:ambient', 'suspend']);
+		przerwij();
+		dzwiek.odblokuj();
+		expect(zdarzenia.at(-1)).toBe('resume:ambient');
 	});
 
 	it('cudza zmiana trybu nie przetrwa sygnału: gra w ambient', () => {
@@ -84,15 +98,24 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(zdarzenia.filter((z) => z.startsWith('ton:'))).toEqual(['ton:ambient', 'ton:ambient', 'ton:ambient']);
 	});
 
-	it('sygnał budzi uśpiony kontekst i usypia go po ostatnim tonie', async () => {
+	it('sygnał budzi kontekst i usypia go dopiero po ciszy za ostatnim tonem', async () => {
 		const { dzwiek, zdarzenia, zaplanowane, uplyw } = uklad();
 		dzwiek.odblokuj();
 		await uplyw();
+		zdarzenia.length = 0;
 		dzwiek.zagraj('praca');
-		expect(zdarzenia).toContain('resume:ambient');
-		expect(zaplanowane.at(-1)!.ms).toBeGreaterThanOrEqual(1240);
+		expect(zdarzenia[0]).toBe('resume:ambient');
+		expect(zaplanowane.at(-1)!.ms).toBeGreaterThanOrEqual(1240 + 1000);
 		await uplyw();
 		expect(zdarzenia.at(-1)).toBe('suspend');
+	});
+
+	it('sygnał w trakcie usypiania i tak budzi kontekst', () => {
+		const { dzwiek, zdarzenia, zaplanowane } = uklad();
+		dzwiek.odblokuj();
+		zaplanowane.splice(0)[0]!.akcja();
+		dzwiek.zagraj('praca');
+		expect(zdarzenia.slice(1, 3)).toEqual(['suspend', 'resume:ambient']);
 	});
 
 	it('kolejny sygnał odwołuje wcześniejsze uśpienie', () => {
@@ -103,13 +126,19 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(zaplanowane.filter((z) => !z.anulowane)).toHaveLength(1);
 	});
 
-	it('bez dotknięcia sygnał nie gra, a przeglądarka bez Audio Session API dalej działa', () => {
+	it('bez dotknięcia sygnał nie gra', () => {
 		expect(uklad().dzwiek.zagraj('praca')).toBe(false);
-		const bezSesji = uklad({ zSesja: false });
-		bezSesji.dzwiek.odblokuj();
-		expect(bezSesji.dzwiek.zagraj('przerwa')).toBe(true);
-		const bezKontekstu = uklad({ zKontekstem: false });
-		bezKontekstu.dzwiek.odblokuj();
-		expect(bezKontekstu.dzwiek.zagraj('przerwa')).toBe(false);
+	});
+
+	it('przeglądarka bez Audio Session API dalej gra', () => {
+		const { dzwiek } = uklad({ zSesja: false });
+		dzwiek.odblokuj();
+		expect(dzwiek.zagraj('przerwa')).toBe(true);
+	});
+
+	it('przeglądarka bez Web Audio nie gra i nie wybucha', () => {
+		const { dzwiek } = uklad({ zKontekstem: false });
+		dzwiek.odblokuj();
+		expect(dzwiek.zagraj('przerwa')).toBe(false);
 	});
 });

@@ -41,10 +41,10 @@ declare global {
 }
 
 function webAudio(): Dzwiek {
-	const Kontekst = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+	const KonstruktorAudio = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 	return dzwiekWspolgrajacy({
 		sesja: (navigator as unknown as { audioSession?: SesjaAudio }).audioSession,
-		utworzKontekst: Kontekst && (() => new Kontekst()),
+		utworzKontekst: KonstruktorAudio && (() => new KonstruktorAudio()),
 		poCzasie: (ms, akcja) => {
 			const id = setTimeout(akcja, ms);
 			return () => clearTimeout(id);

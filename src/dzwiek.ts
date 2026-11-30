@@ -19,7 +19,7 @@ export interface Kontekst {
 	createGain(): GainNode;
 }
 
-export interface Zaleznosci {
+export interface GraniceDzwieku {
 	sesja: SesjaAudio | undefined;
 	utworzKontekst: (() => Kontekst) | undefined;
 	poCzasie(ms: number, akcja: () => void): () => void;
@@ -34,33 +34,34 @@ const tony: Record<Sygnal, Ton[]> = {
 	odliczanie: [[990, 0.12, 0]]
 };
 
-const zapasPrzedUspieniemMs = 500;
+const ciszaPrzedUspieniemMs = 2000;
 
 const dlugoscMs = (sygnal: Sygnal) => Math.max(...tony[sygnal].map(([, sekundy, opoznienie]) => (sekundy + opoznienie) * 1000));
 
-export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie }: Zaleznosci): Dzwiek {
+export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie }: GraniceDzwieku): Dzwiek {
 	let audio: Kontekst | undefined;
 	let anulujUspienie = () => {};
 	const mieszajZInnymi = () => {
 		if (sesja) sesja.type = 'ambient';
 	};
-	const obudzNa = (ms: number) => {
+	const obudz = (kontekst: Kontekst, naMs: number) => {
 		anulujUspienie();
-		if (audio!.state !== 'running') void audio!.resume().catch(() => {});
-		anulujUspienie = poCzasie(ms + zapasPrzedUspieniemMs, () => void audio?.suspend().catch(() => {}));
+		void kontekst.resume().catch(() => {});
+		anulujUspienie = poCzasie(naMs + ciszaPrzedUspieniemMs, () => void kontekst.suspend().catch(() => {}));
 	};
 	mieszajZInnymi();
 	return {
 		odblokuj() {
 			if (!utworzKontekst) return;
+			if (audio && audio.state !== 'interrupted') return;
 			mieszajZInnymi();
 			audio ??= utworzKontekst();
-			if (audio.state !== 'running') obudzNa(0);
+			obudz(audio, 0);
 		},
 		zagraj(sygnal) {
 			if (!audio) return false;
 			mieszajZInnymi();
-			obudzNa(dlugoscMs(sygnal));
+			obudz(audio, dlugoscMs(sygnal));
 			for (const [hz, sekundy, opoznienie] of tony[sygnal]) {
 				const t = audio.currentTime + opoznienie;
 				const oscylator = audio.createOscillator();

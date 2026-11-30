@@ -43,7 +43,8 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   Podpowiedź instalacji tylko w Safari: chowa ją `zainstalowana()` i `@media (display-mode: standalone)`.
   `e2e/zapis.spec.ts` wczytuje stan zapisany przez `236d253` — format `bak.stan` ma przechodzić aktualizacje bez zmian.
 - `src/dzwiek.ts`: sygnały Web Audio współgrające z innymi apkami — `navigator.audioSession.type = 'ambient'` od startu i przed każdym dźwiękiem
-  (`playback` przerywał YouTube w tle), `AudioContext` dopiero przy dotknięciu (iOS wymaga gestu), uśpiony po sygnale. Test: `src/dzwiek.test.ts`.
+  (`playback` przerywał YouTube w tle), `AudioContext` dopiero przy dotknięciu (iOS wymaga gestu), usypiany 2 s po sygnale. Cena `ambient`:
+  przełącznik wyciszenia iPhone'a wycisza też sygnały. Test: `src/dzwiek.test.ts`.
 - Granice: `src/srodowisko.ts` (zegar, interwał, widoczność, Web Audio, Wake Lock, `localStorage`, `confirm`, udostępnianie pliku, rejestracja SW).
   Podróbki e2e: `window.__bakPodrobki` tylko przez `page.addInitScript` (`e2e/podrobki.ts`: dźwięk i Wake Lock nagrywane, `podrobUdostepnianie`);
   czas przez `page.clock` Playwrighta. W widoku bez `if e2e`.
@@ -70,4 +71,5 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
 - W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: przygaszone, gdy nie działają;
   po ■ ▶ zaczyna ten sam etap od nowa.
-- W11 YouTube gra w tle → wejście do Bak i start etapu → YouTube gra dalej; sygnał apki (np. „Praca” → 20, tyknięcia i koniec) słychać razem z YouTube.
+- W11 YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej. „Praca” → 20 bez dotykania telefonu: ostrzeżenie 5 min,
+  tyknięcia 3-2-1 i koniec słychać razem z YouTube (wyciszenie przełącznikiem je wycisza — tak ma być).
