@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PASKI_IPHONE_15, podrobGranice, udajPaskiTelefonu } from './podrobki';
 
-const ODSTEP_POD_PASKIEM = 40;
+const ODSTEP_POD_PASKIEM = { od: 24, do: 32 };
 
 const gornaKrawedz = (page: Page, selektor: string) => page.locator(selektor).evaluate((e) => e.getBoundingClientRect().top);
 
@@ -10,8 +10,9 @@ test('z ekranu początkowego nagłówek zaczyna się wyraźnie pod paskiem stanu
 	await page.goto('');
 	await udajPaskiTelefonu(page);
 	for (const selektor of ['#glowny > .pasek', '.logo', '.dzis', '#menu-przycisk']) {
-		expect(await gornaKrawedz(page, selektor)).toBeGreaterThanOrEqual(PASKI_IPHONE_15.gora + ODSTEP_POD_PASKIEM);
+		expect(await gornaKrawedz(page, selektor)).toBeGreaterThanOrEqual(PASKI_IPHONE_15.gora + ODSTEP_POD_PASKIEM.od);
 	}
+	expect(await gornaKrawedz(page, '#glowny > .pasek')).toBeLessThanOrEqual(PASKI_IPHONE_15.gora + ODSTEP_POD_PASKIEM.do);
 });
 
 test('w przeglądarce bez paska stanu nagłówek zostaje przy górze', async ({ page }) => {
