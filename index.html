@@ -16,30 +16,14 @@
 	<body>
 		<main id="glowny" class="ekran glowny" data-rodzaj="brak">
 			<header class="pasek">
-				<h1 class="logo">Bak</h1>
-				<p class="dzis"></p>
+				<div class="tozsamosc">
+					<h1 class="logo">Bak</h1>
+					<p class="dzis"></p>
+				</div>
+				<button type="button" class="maly reset" data-akcja="wyzeruj">Resetuj dzień</button>
 				<button type="button" class="maly" data-akcja="tydzien">Tydzień</button>
 			</header>
-			<section class="bak" aria-labelledby="bak-zostalo">
-				<svg viewBox="0 0 240 182" aria-hidden="true">
-					<defs>
-						<linearGradient id="plan-kolor" x1="0" x2="1" y1="0" y2="0">
-							<stop offset="0" stop-color="hsl(190 80% 48%)" />
-							<stop offset="1" stop-color="hsl(190 90% 70%)" />
-						</linearGradient>
-					</defs>
-					<path class="luk tor" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" />
-					<path class="luk plan" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" stroke-dasharray="1 2" />
-					<path class="luk rezerwa" d="M 40.33 156 A 92 92 0 1 1 199.67 156" pathLength="1" stroke-dasharray="0 2" visibility="hidden" />
-					<g class="podzialki"></g>
-					<text class="skala" x="30" y="180">0</text>
-					<text class="skala" x="210" y="180">pełny</text>
-					<g class="wskazowka" transform="rotate(210 120 110)">
-						<line x1="132" y1="110" x2="46" y2="110" />
-					</g>
-					<circle class="os" cx="120" cy="110" r="7" />
-				</svg>
-			</section>
+			<ol class="paski" aria-label="Bloki"></ol>
 			<div class="bak-napisy">
 				<p class="zostalo" id="bak-zostalo">zostało <b></b></p>
 				<p class="zuzyte"></p>
@@ -56,7 +40,6 @@
 					</div>
 				</div>
 			</section>
-			<ol class="bloki" aria-label="Bloki"></ol>
 			<p class="komunikat" role="status"></p>
 			<div class="sterowanie">
 				<div class="rzad" role="group" aria-label="Praca" data-rodzaj="praca">
@@ -65,6 +48,7 @@
 					<button type="button" class="przycisk stop" data-akcja="stop">Stop</button>
 				</div>
 				<div class="dolewki">
+					<button type="button" class="przycisk pauza" data-akcja="pauza" disabled>Pauza</button>
 					<button type="button" class="przycisk dolewka" data-akcja="dolej">+1,5 h (extra blok)</button>
 					<button type="button" class="przycisk dolewka cofnij" data-akcja="cofnij" hidden>Cofnij extra blok</button>
 				</div>
@@ -92,7 +76,6 @@
 			<p class="wynik-eksportu" role="status"></p>
 			<footer class="stopka">
 				<p class="wersja"></p>
-				<button type="button" class="wyzeruj" data-akcja="wyzeruj">Wyzeruj dziś</button>
 			</footer>
 		</main>
 

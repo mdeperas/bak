@@ -4,7 +4,8 @@ export const PLAN = {
 	duzaPrzerwaMin: 20,
 	praca: [20, 25, 30],
 	przerwy: [5, 10],
-	dolewkaMin: 90
+	dolewkaMin: 90,
+	ostrzezenieMin: 5
 } as const;
 
 export const MINUTA = 60_000;
@@ -25,11 +26,20 @@ export interface Etap {
 	start: number;
 	liczonyOd?: number;
 	zasygnalizowany: boolean;
+	ostrzezony?: boolean;
+	pauzaOd?: number;
+	wstrzymane?: number;
+}
+
+export interface Przedzial {
+	start: number;
+	koniec: number;
 }
 
 export interface Dzien {
 	odcinki: Odcinek[];
 	dolewki: number;
+	pauzy?: Przedzial[];
 }
 
 export interface Stan {
@@ -52,6 +62,7 @@ export interface WidokEtapu {
 	uplynelo: number;
 	zostalo: number;
 	nadwyzka: number;
+	pauza: boolean;
 }
 
 export interface WidokDnia {
@@ -97,8 +108,18 @@ function dzien(stan: Stan, klucz: string): Dzien {
 
 const liczonyOd = (etap: Etap) => etap.liczonyOd ?? etap.start;
 
+export const uplynelo = (etap: Etap, teraz: number) => (etap.pauzaOd ?? teraz) - etap.start - (etap.wstrzymane ?? 0);
+
+function zZapisanaPauza(stan: Stan, start: number, koniec: number): Stan {
+	if (koniec - start < NAJKROTSZY_ODCINEK_MS) return stan;
+	const klucz = kluczDnia(start);
+	const d = dzien(stan, klucz);
+	return { ...stan, dni: { ...stan.dni, [klucz]: { ...d, pauzy: [...(d.pauzy ?? []), { start, koniec }] } } };
+}
+
 function zZamknietym(stan: Stan, koniec: number): Stan {
 	if (!stan.etap) return stan;
+	if (stan.etap.pauzaOd !== undefined) return { wersja: 1, dni: zZapisanaPauza(stan, stan.etap.pauzaOd, koniec).dni };
 	const { rodzaj, minuty } = stan.etap;
 	const start = liczonyOd(stan.etap);
 	const klucz = kluczDnia(start);
@@ -111,10 +132,25 @@ function zZamknietym(stan: Stan, koniec: number): Stan {
 export function normalizuj(stan: Stan, teraz: number): Stan {
 	let wynik = stan;
 	while (wynik.etap && teraz >= polnocPo(liczonyOd(wynik.etap))) {
-		const polnoc = polnocPo(liczonyOd(wynik.etap));
-		wynik = { ...zZamknietym(wynik, polnoc), etap: { ...wynik.etap, liczonyOd: polnoc } };
+		const etap = wynik.etap;
+		const polnoc = polnocPo(liczonyOd(etap));
+		const przesunietaPauza = etap.pauzaOd === undefined ? {} : { pauzaOd: polnoc, wstrzymane: (etap.wstrzymane ?? 0) + polnoc - etap.pauzaOd };
+		wynik = { ...zZamknietym(wynik, polnoc), etap: { ...etap, liczonyOd: polnoc, ...przesunietaPauza } };
 	}
 	return wynik;
+}
+
+export function wstrzymaj(stan: Stan, teraz: number): Stan {
+	const s = normalizuj(stan, teraz);
+	if (!s.etap || s.etap.pauzaOd !== undefined) return s;
+	return { ...zZamknietym(s, teraz), etap: { ...s.etap, liczonyOd: teraz, pauzaOd: teraz } };
+}
+
+export function wznow(stan: Stan, teraz: number): Stan {
+	const s = normalizuj(stan, teraz);
+	if (!s.etap || s.etap.pauzaOd === undefined) return s;
+	const { pauzaOd, ...etap } = s.etap;
+	return { ...zZapisanaPauza(s, pauzaOd, teraz), etap: { ...etap, liczonyOd: teraz, wstrzymane: (etap.wstrzymane ?? 0) + teraz - pauzaOd } };
 }
 
 export function zacznij(stan: Stan, rodzaj: Rodzaj, minuty: number, teraz: number): Stan {
@@ -149,7 +185,7 @@ export function wyzeruj(stan: Stan, teraz: number): Stan {
 
 export function doSygnalu(stan: Stan, teraz: number): boolean {
 	const etap = normalizuj(stan, teraz).etap;
-	return !!etap && !etap.zasygnalizowany && teraz - etap.start >= etap.minuty * MINUTA;
+	return !!etap && !etap.zasygnalizowany && uplynelo(etap, teraz) >= etap.minuty * MINUTA;
 }
 
 export function zasygnalizowany(stan: Stan): Stan {
@@ -159,7 +195,7 @@ export function zasygnalizowany(stan: Stan): Stan {
 function odcinkiDnia(stan: Stan, klucz: string, teraz: number): Odcinek[] {
 	const odcinki = [...dzien(stan, klucz).odcinki];
 	const etap = stan.etap;
-	if (etap && kluczDnia(liczonyOd(etap)) === klucz) odcinki.push({ rodzaj: etap.rodzaj, minuty: etap.minuty, start: liczonyOd(etap), koniec: Math.max(liczonyOd(etap), teraz) });
+	if (etap && etap.pauzaOd === undefined && kluczDnia(liczonyOd(etap)) === klucz) odcinki.push({ rodzaj: etap.rodzaj, minuty: etap.minuty, start: liczonyOd(etap), koniec: Math.max(liczonyOd(etap), teraz) });
 	return odcinki;
 }
 
@@ -170,31 +206,55 @@ const dolewkaMs = PLAN.dolewkaMin * MINUTA;
 const planMs = PLAN.bloki * blokMs;
 const duzaPrzerwaMs = PLAN.duzaPrzerwaMin * MINUTA;
 
-function ostatniaPracaZBlokiem(odcinki: Odcinek[]): Odcinek | undefined {
-	let przed = 0;
-	let ostatnia: Odcinek | undefined;
-	let zBlokiem = false;
+interface Praca {
+	start: number;
+	koniec: number;
+	ms: number;
+}
+
+function pracePoPauzach(odcinki: Odcinek[], pauzy: Przedzial[]): Praca[] {
+	const prace: Praca[] = [];
 	for (const o of odcinki) {
 		if (o.rodzaj !== 'praca') continue;
-		const po = przed + (o.koniec - o.start);
-		ostatnia = o;
+		const poprzednia = prace.at(-1);
+		const zPauza = poprzednia && pauzy.some((p) => p.start === poprzednia.koniec && p.koniec === o.start);
+		if (zPauza) prace[prace.length - 1] = { start: poprzednia.start, koniec: o.koniec, ms: poprzednia.ms + o.koniec - o.start };
+		else prace.push({ start: o.start, koniec: o.koniec, ms: o.koniec - o.start });
+	}
+	return prace;
+}
+
+function ostatniaPracaZBlokiem(prace: Praca[]): Praca | undefined {
+	let przed = 0;
+	let zBlokiem = false;
+	for (const p of prace) {
+		const po = przed + p.ms;
 		zBlokiem = Math.floor(po / blokMs) > Math.floor(przed / blokMs);
 		przed = po;
 	}
-	return zBlokiem ? ostatnia : undefined;
+	return zBlokiem ? prace.at(-1) : undefined;
+}
+
+function bezPauz(od: number, koniec: number, pauzy: Przedzial[]): number {
+	const wstrzymane = pauzy.reduce((suma, p) => suma + Math.max(0, Math.min(koniec, p.koniec) - Math.max(od, p.start)), 0);
+	return koniec - od - wstrzymane;
 }
 
 const minuty = (ms: number) => Math.ceil(ms / MINUTA);
 
-function komunikat(etap: Etap | undefined, odcinki: Odcinek[], teraz: number, pusty: boolean): string | undefined {
-	const zamkniete = etap ? odcinki.slice(0, -1) : odcinki;
-	const blok = ostatniaPracaZBlokiem(zamkniete);
+function komunikat(etap: Etap | undefined, odcinki: Odcinek[], pauzy: Przedzial[], teraz: number, pusty: boolean): string | undefined {
 	if (etap?.rodzaj === 'praca') {
-		if (ostatniaPracaZBlokiem(odcinki) === odcinki.at(-1)) return 'Blok zrobiony. Czas na dużą przerwę';
-		const przerwa = blok ? etap.start - blok.koniec : Infinity;
+		const zostalo = etap.minuty * MINUTA - uplynelo(etap, teraz);
+		if (zostalo > 0 && zostalo <= PLAN.ostrzezenieMin * MINUTA) return `Zostało ${PLAN.ostrzezenieMin} min`;
+	}
+	const blok = ostatniaPracaZBlokiem(pracePoPauzach(etap ? odcinki.filter((o) => o.start < etap.start) : odcinki, pauzy));
+	if (etap?.rodzaj === 'praca') {
+		const biezaca = ostatniaPracaZBlokiem(pracePoPauzach(odcinki, pauzy));
+		if (biezaca && biezaca.koniec > etap.start) return 'Blok zrobiony. Czas na dużą przerwę';
+		const przerwa = blok ? bezPauz(blok.koniec, etap.start, pauzy) : Infinity;
 		if (przerwa < duzaPrzerwaMs) return `Przerwa po bloku za krótka: ${Math.floor(przerwa / MINUTA)} z ${PLAN.duzaPrzerwaMin} min`;
 	} else if (blok) {
-		const zostalo = duzaPrzerwaMs - (teraz - blok.koniec);
+		const zostalo = duzaPrzerwaMs - bezPauz(blok.koniec, teraz, pauzy);
 		if (zostalo > 0) return `Duża przerwa: jeszcze ${minuty(zostalo)} min`;
 	}
 	return pusty ? 'Bak pusty' : undefined;
@@ -212,18 +272,21 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 	const rezerwaZostalo = Math.min(rezerwa, zostalo);
 	const ponad = Math.max(0, zuzyte - pojemnosc);
 	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
-	const stanNiepelnego: StanBloku = etap?.rodzaj === 'praca' ? 'trwa' : 'zaczety';
+	const pauzy = [...(dzien(stan, klucz).pauzy ?? []), ...(etap?.pauzaOd !== undefined ? [{ start: etap.pauzaOd, koniec: teraz }] : [])];
+	const stanNiepelnego: StanBloku = etap?.rodzaj === 'praca' && etap.pauzaOd === undefined ? 'trwa' : 'zaczety';
 	const liczbaBlokow = Math.max(PLAN.bloki + dolewki, Math.ceil(zuzyte / blokMs));
 	const bloki: Blok[] = Array.from({ length: liczbaBlokow }, (_, i) => {
 		const wypelnienie = Math.min(1, Math.max(0, (zuzyte - i * blokMs) / blokMs));
 		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? stanNiepelnego : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
 	});
+	const minelo = etap && uplynelo(etap, teraz);
 	const widokEtapu = etap && {
 		rodzaj: etap.rodzaj,
 		minuty: etap.minuty,
-		uplynelo: teraz - etap.start,
-		zostalo: Math.max(0, etap.minuty * MINUTA - (teraz - etap.start)),
-		nadwyzka: Math.max(0, teraz - etap.start - etap.minuty * MINUTA)
+		uplynelo: minelo!,
+		zostalo: Math.max(0, etap.minuty * MINUTA - minelo!),
+		nadwyzka: Math.max(0, minelo! - etap.minuty * MINUTA),
+		pauza: etap.pauzaOd !== undefined
 	};
 	return {
 		napisZostalo: czas(Math.max(0, pojemnosc - Math.floor(zuzyte / MINUTA) * MINUTA)),
@@ -238,7 +301,7 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		moznaCofnacDolewke: dolewki > 0 && zuzyte <= pojemnosc - dolewkaMs,
 		bloki,
 		etap: widokEtapu,
-		komunikat: komunikat(etap, odcinki, teraz, zuzyte > 0 && zostalo === 0)
+		komunikat: komunikat(etap, odcinki, pauzy, teraz, zuzyte > 0 && zostalo === 0)
 	};
 }
 
@@ -276,9 +339,17 @@ export const nadwyzkaTekst = (ms: number) => `+${Math.max(1, Math.floor(ms / MIN
 const liczba = (w: unknown): w is number => typeof w === 'number' && Number.isFinite(w);
 const rodzaj = (w: unknown): w is Rodzaj => w === 'praca' || w === 'przerwa';
 
+const opcjonalna = <T>(w: unknown, czy: (w: unknown) => w is T) => w === undefined || czy(w);
+const przedzial = (w: unknown): w is Przedzial => typeof w === 'object' && w !== null && liczba((w as Przedzial).start) && liczba((w as Przedzial).koniec);
+const tak = (w: unknown): w is boolean => typeof w === 'boolean';
+
 function odcinek(w: unknown): w is Odcinek {
 	const o = w as Odcinek;
-	return typeof w === 'object' && w !== null && rodzaj(o.rodzaj) && liczba(o.minuty) && liczba(o.start) && liczba(o.koniec);
+	return przedzial(w) && rodzaj(o.rodzaj) && liczba(o.minuty);
+}
+
+function etapZapisu(e: Etap): boolean {
+	return rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && tak(e.zasygnalizowany) && opcjonalna(e.liczonyOd, liczba) && opcjonalna(e.ostrzezony, tak) && opcjonalna(e.pauzaOd, liczba) && opcjonalna(e.wstrzymane, liczba);
 }
 
 export function dekoduj(tekst: string | null): Stan | undefined {
@@ -288,9 +359,10 @@ export function dekoduj(tekst: string | null): Stan | undefined {
 		if (w?.wersja !== 1 || typeof w.dni !== 'object' || w.dni === null) return undefined;
 		for (const [klucz, d] of Object.entries(w.dni)) {
 			if (!/^\d{4}-\d\d-\d\d$/.test(klucz) || !Array.isArray(d?.odcinki) || !d.odcinki.every(odcinek) || !liczba(d.dolewki)) return undefined;
+			if (d.pauzy !== undefined && !(Array.isArray(d.pauzy) && d.pauzy.every(przedzial))) return undefined;
 		}
 		const e = w.etap;
-		if (e !== undefined && !(rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && (e.liczonyOd === undefined || liczba(e.liczonyOd)) && typeof e.zasygnalizowany === 'boolean')) return undefined;
+		if (e !== undefined && !etapZapisu(e)) return undefined;
 		return { wersja: 1, dni: w.dni, ...(e ? { etap: e } : {}) };
 	} catch {
 		return undefined;

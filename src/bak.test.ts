@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -206,5 +206,87 @@ describe('bak', () => {
 		expect(dekoduj('{')).toBeUndefined();
 		expect(dekoduj('{"wersja":1,"dni":{"x":{"odcinki":[],"dolewki":0}}}')).toBeUndefined();
 		expect(dekoduj('{"wersja":1,"dni":{},"etap":{"rodzaj":"spanie","minuty":5,"start":1,"zasygnalizowany":false}}')).toBeUndefined();
+	});
+
+	describe('pauza', () => {
+		it('zamraża odliczanie i bak, wznowienie liczy dalej', () => {
+			let s = zacznij(pustyStan(), 'praca', 25, o(8));
+			s = wstrzymaj(s, o(8, 10));
+			const wPauzie = widokDnia(s, o(8, 40));
+			expect(wPauzie.etap).toMatchObject({ pauza: true, uplynelo: 10 * min, zostalo: 15 * min, nadwyzka: 0 });
+			expect(wPauzie.zuzyte).toBe(10 * min);
+			expect(wPauzie.bloki[0].stan).toBe('zaczety');
+			expect(doSygnalu(s, o(9))).toBe(false);
+			s = wznow(s, o(8, 40));
+			const poWznowieniu = widokDnia(s, o(8, 50));
+			expect(poWznowieniu.etap).toMatchObject({ pauza: false, zostalo: 5 * min });
+			expect(poWznowieniu.zuzyte).toBe(20 * min);
+			expect(poWznowieniu.bloki[0].stan).toBe('trwa');
+			expect(doSygnalu(s, o(8, 55))).toBe(true);
+		});
+
+		it('odcinki w historii nie obejmują pauzy, stop w pauzie kończy etap', () => {
+			let s = zacznij(pustyStan(), 'praca', 30, o(8));
+			s = wznow(wstrzymaj(s, o(8, 10)), o(8, 30));
+			s = zatrzymaj(wstrzymaj(s, o(8, 35)), o(9));
+			expect(s.etap).toBeUndefined();
+			const d = s.dni[kluczDnia(o(8))];
+			expect(d.odcinki.map((x) => [x.start, x.koniec])).toEqual([[o(8), o(8, 10)], [o(8, 30), o(8, 35)]]);
+			expect(d.pauzy).toEqual([{ start: o(8, 10), koniec: o(8, 30) }, { start: o(8, 35), koniec: o(9) }]);
+			expect(widokDnia(s, o(10)).zuzyte).toBe(15 * min);
+		});
+
+		it('nowy etap w pauzie kończy pauzowany, pauza nie jest przerwą', () => {
+			let s = zacznij(pustyStan(), 'praca', 30, o(8));
+			s = zacznij(wstrzymaj(s, o(8, 10)), 'przerwa', 5, o(8, 20));
+			expect(s.etap).toMatchObject({ rodzaj: 'przerwa', start: o(8, 20) });
+			expect(s.dni[kluczDnia(o(8))].odcinki.map((x) => x.rodzaj)).toEqual(['praca']);
+			expect(widokDnia(s, o(8, 22)).zuzyte).toBe(10 * min);
+		});
+
+		it('pauza po bloku nie liczy się do dużej przerwy', () => {
+			let s = zacznij(pustyStan(), 'praca', 30, o(8));
+			s = wstrzymaj(s, o(9, 30));
+			expect(widokDnia(s, o(9, 45)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
+			s = zacznij(s, 'przerwa', 10, o(9, 45));
+			expect(widokDnia(s, o(9, 50)).komunikat).toBe('Duża przerwa: jeszcze 15 min');
+			s = zacznij(s, 'praca', 25, o(9, 55));
+			expect(widokDnia(s, o(9, 56)).komunikat).toBe('Przerwa po bloku za krótka: 10 z 20 min');
+		});
+
+		it('blok przekroczony przed pauzą w tej samej pracy wciąż mówi o dużej przerwie', () => {
+			let s = zacznij(pustyStan(), 'praca', 30, o(8));
+			s = wznow(wstrzymaj(s, o(9, 31)), o(9, 40));
+			expect(widokDnia(s, o(9, 42)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
+			s = zatrzymaj(s, o(9, 45));
+			expect(widokDnia(s, o(9, 50)).komunikat).toBe('Duża przerwa: jeszcze 15 min');
+		});
+
+		it('pauza przez północ: nowy dzień, etap zamrożony, zapis czytelny', () => {
+			let s = zacznij(pustyStan(), 'praca', 30, o(23, 50));
+			s = wstrzymaj(s, o(23, 55));
+			const jutro = new Date(2026, 11, 1, 0, 30).getTime();
+			const n = normalizuj(s, jutro);
+			expect(widokDnia(n, jutro).etap).toMatchObject({ pauza: true, uplynelo: 5 * min });
+			expect(widokDnia(n, jutro).zuzyte).toBe(0);
+			expect(dekoduj(JSON.stringify(n))).toEqual(n);
+			const poWznowieniu = wznow(n, jutro);
+			expect(widokDnia(poWznowieniu, jutro + 10 * min).etap).toMatchObject({ uplynelo: 15 * min });
+			expect(widokDnia(poWznowieniu, jutro + 10 * min).zuzyte).toBe(10 * min);
+		});
+
+		it('pauza bez etapu i drugie wstrzymanie nic nie zmienia', () => {
+			expect(wstrzymaj(pustyStan(), o(8))).toEqual(pustyStan());
+			const s = wstrzymaj(zacznij(pustyStan(), 'praca', 20, o(8)), o(8, 5));
+			expect(wstrzymaj(s, o(8, 9))).toEqual(s);
+			expect(wznow(pustyStan(), o(8))).toEqual(pustyStan());
+		});
+
+		it('dekoduje zapis z pauzą, odrzuca zepsute pola pauzy', () => {
+			const s = wstrzymaj(wznow(wstrzymaj(zacznij(pustyStan(), 'praca', 20, o(8)), o(8, 5)), o(8, 9)), o(8, 12));
+			expect(dekoduj(JSON.stringify(s))).toEqual(s);
+			expect(dekoduj('{"wersja":1,"dni":{},"etap":{"rodzaj":"praca","minuty":5,"start":1,"zasygnalizowany":false,"pauzaOd":"x"}}')).toBeUndefined();
+			expect(dekoduj('{"wersja":1,"dni":{"2026-11-30":{"odcinki":[],"dolewki":0,"pauzy":[{"start":1}]}}}')).toBeUndefined();
+		});
 	});
 });

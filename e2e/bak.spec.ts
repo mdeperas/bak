@@ -2,39 +2,42 @@ import { expect, test, type Page } from '@playwright/test';
 import { minie, nagranie, podrobGranice, przycisk } from './podrobki';
 
 const zostalo = (page: Page) => page.locator('.zostalo b');
-const katWskazowki = (page: Page) => page.locator('.wskazowka').evaluate((w) => Number(/rotate\(([-\d.]+)/.exec(w.getAttribute('transform')!)![1]));
 const blok = (page: Page, numer: number) => page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').nth(numer - 1);
+const paliwo = (page: Page, numer: number) =>
+	blok(page, numer).evaluate((li) => li.querySelector('.paliwo')!.getBoundingClientRect().width / li.querySelector('.tor')!.getBoundingClientRect().width);
 
 test('praca odlicza, pika raz na koniec, liczy nadwyżkę na czerwono i zjada bak', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(zostalo(page)).toHaveText('4 h 30 min');
 	await expect(page.getByText('zużyte 0 min')).toBeVisible();
-	await expect(page.locator('.blok')).toHaveCount(3);
+	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem')).toHaveCount(3);
 
 	await przycisk(page, 'Praca 25').click();
 	await expect(przycisk(page, 'Praca 25')).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('timer')).toHaveText('25:00');
 	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: w toku');
 	await expect(blok(page, 1)).toHaveText('1');
-	const katNaStarcie = await katWskazowki(page);
 	await minie(page, 10);
 	await expect(page.getByRole('timer')).toHaveText('15:00');
-	expect(await katWskazowki(page)).toBeLessThan(katNaStarcie - 7);
+	expect(await paliwo(page, 1)).toBeCloseTo(80 / 90, 2);
 	await expect(zostalo(page)).toHaveText('4 h 20 min');
 	expect((await nagranie(page)).sygnaly).toEqual([]);
 
-	await minie(page, 22);
+	await minie(page, 10);
+	await expect(page.getByRole('status')).toHaveText('Zostało 5 min');
+	expect((await nagranie(page)).sygnaly).toEqual(['ostrzezenie']);
+	await minie(page, 12);
 	await expect(page.getByRole('timer')).toHaveText('+7 min');
 	await expect(page.getByRole('timer')).toHaveCSS('color', /rgb\(2\d\d, \d+, \d+\)/);
 	await expect(page.getByText('zużyte 32 min')).toBeVisible();
-	expect((await nagranie(page)).sygnaly).toEqual(['praca']);
+	expect((await nagranie(page)).sygnaly).toEqual(['ostrzezenie', 'praca']);
 	expect((await nagranie(page)).trzymania).toBeGreaterThan(0);
 
 	await przycisk(page, 'Przerwa 5').click();
 	await minie(page, 6);
 	await expect(page.getByText('zużyte 32 min')).toBeVisible();
-	expect((await nagranie(page)).sygnaly).toEqual(['praca', 'przerwa']);
+	expect((await nagranie(page)).sygnaly).toEqual(['ostrzezenie', 'praca', 'przerwa']);
 
 	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: zaczęty');
 	await przycisk(page, 'Stop').click();
@@ -50,6 +53,7 @@ test('etap przeżywa zamknięcie apki i liczy od startu, bez drugiego sygnału',
 	await przycisk(page, 'Praca 20').click();
 	await minie(page, 21);
 	expect((await nagranie(page)).sygnaly).toEqual(['praca']);
+	await expect(page.getByRole('status')).toHaveText('');
 	await page.reload();
 	await minie(page, 1);
 	await expect(page.getByRole('timer')).toHaveText('+2 min');
@@ -65,33 +69,55 @@ test('po bloku 90 min podpowiada dużą przerwę i ostrzega przy krótszej, ale 
 	await expect(page.getByRole('status')).toHaveText('Blok zrobiony. Czas na dużą przerwę');
 	await przycisk(page, 'Przerwa 10').click();
 	await expect(page.getByRole('status')).toHaveText('Duża przerwa: jeszcze 20 min');
-	await expect(page.locator('.blok').first()).toHaveAttribute('data-stan', 'zrobiony');
+	await expect(blok(page, 1)).toHaveAttribute('data-stan', 'zrobiony');
 	await minie(page, 10);
 	await przycisk(page, 'Praca 25').click();
 	await expect(page.getByRole('status')).toHaveText('Przerwa po bloku za krótka: 10 z 20 min');
 	await expect(page.getByRole('timer')).toHaveText('25:00');
-	await expect(page.locator('.blok').nth(1)).toHaveAttribute('data-stan', 'trwa');
+	await expect(blok(page, 2)).toHaveAttribute('data-stan', 'trwa');
 });
 
-test('wskazówka baku pokazuje ułamek paliwa z extra blokami i płynnie schodzi w pracy', async ({ page }) => {
+test('paski: jeden na blok w swoim kolorze, schodzą płynnie w pracy, extra dochodzi na pomarańczowo', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	const pelny = await katWskazowki(page);
+	const lista = page.getByRole('list', { name: 'Bloki' }).getByRole('listitem');
+	await expect(lista).toHaveText(['1', '2', '3']);
+	const kolory = await lista.evaluateAll((li) => li.map((e) => getComputedStyle(e.querySelector('.paliwo')!).backgroundImage));
+	expect(new Set(kolory).size).toBe(3);
+	for (let i = 1; i <= 3; i++) {
+		await expect(blok(page, i)).toBeInViewport();
+		expect(await paliwo(page, i)).toBe(1);
+		const ramka = (await blok(page, i).locator('.tor').boundingBox())!;
+		expect(ramka.width).toBeGreaterThanOrEqual(200);
+		expect(ramka.height).toBeGreaterThanOrEqual(8);
+	}
+
 	await przycisk(page, 'Praca 30').click();
 	await page.clock.runFor(30_000);
-	const poPolMinucie = await katWskazowki(page);
-	expect(poPolMinucie).toBeLessThan(pelny);
+	const poPolMinucie = await paliwo(page, 1);
+	expect(poPolMinucie).toBeLessThan(1);
+	expect(poPolMinucie).toBeGreaterThan(0.99);
+	await expect(blok(page, 1)).toHaveAttribute('data-stan', 'trwa');
+	await expect(blok(page, 1).locator('.tor')).not.toHaveCSS('box-shadow', 'none');
+	await expect(blok(page, 2).locator('.tor')).toHaveCSS('box-shadow', 'none');
+
 	await przycisk(page, '+1,5 h (extra blok)').click();
-	expect(await katWskazowki(page)).toBeGreaterThan(poPolMinucie);
+	await expect(blok(page, 4)).toHaveText('extra');
+	await expect(blok(page, 4)).toHaveAccessibleName('Extra blok 4: czeka');
+	await expect(blok(page, 4)).toBeInViewport();
+	await expect(blok(page, 4).locator('.paliwo')).toHaveCSS('background-image', /rgb\(2[45]\d, 1[3-6]\d, \d{2}\)/);
 	await minie(page, 90);
-	const poBloku = await katWskazowki(page);
-	expect(poBloku).toBeCloseTo(pelny - 240 * (91 / 360), 0);
+	expect(await paliwo(page, 1)).toBe(0);
+	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: zrobiony');
+	expect(await paliwo(page, 2)).toBeCloseTo(89.5 / 90, 2);
 	await przycisk(page, 'Przerwa 10').click();
+	const wPrzerwie = await paliwo(page, 2);
 	await minie(page, 5);
-	expect(await katWskazowki(page)).toBeCloseTo(poBloku, 1);
+	expect(await paliwo(page, 2)).toBeCloseTo(wPrzerwie, 3);
+	await expect(blok(page, 2)).toHaveAccessibleName('Blok 2: zaczęty');
 });
 
-test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, wyzeruj czyści dzień po potwierdzeniu', async ({ page }) => {
+test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, reset czyści dzień po potwierdzeniu', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(przycisk(page, 'Cofnij extra blok')).toBeHidden();
@@ -101,8 +127,8 @@ test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, wyzeruj cz
 	await expect(zostalo(page)).toHaveText('9 h');
 	await przycisk(page, 'Cofnij extra blok').click();
 	await expect(zostalo(page)).toHaveText('7 h 30 min');
-	await expect(page.locator('.blok[data-extra="true"]')).toHaveCount(2);
-	await expect(page.locator('.luk.rezerwa')).toBeVisible();
+	await expect(page.locator('.pasek-bloku[data-extra="true"]')).toHaveCount(2);
+	await expect(blok(page, 5)).toBeVisible();
 	await przycisk(page, 'Praca 30').click();
 	await minie(page, 359);
 	await expect(przycisk(page, 'Cofnij extra blok')).toBeVisible();
@@ -110,25 +136,24 @@ test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, wyzeruj cz
 	await expect(przycisk(page, 'Cofnij extra blok')).toBeHidden();
 	await przycisk(page, 'Stop').click();
 
-	await przycisk(page, 'Tydzień').click();
-	page.once('dialog', (d) => void d.dismiss());
-	await przycisk(page, 'Wyzeruj dziś').click();
-	await przycisk(page, 'Wróć').click();
+	let pytanie = '';
+	page.once('dialog', (d) => {
+		pytanie = d.message();
+		void d.dismiss();
+	});
+	await przycisk(page, 'Resetuj dzień').click();
+	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.');
 	await expect(zostalo(page)).toHaveText('1 h 29 min');
-	await przycisk(page, 'Tydzień').click();
 	page.once('dialog', (d) => void d.accept());
-	await przycisk(page, 'Wyzeruj dziś').click();
-	await przycisk(page, 'Wróć').click();
+	await przycisk(page, 'Resetuj dzień').click();
 	await expect(zostalo(page)).toHaveText('4 h 30 min');
-	await expect(page.locator('.blok')).toHaveCount(3);
+	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem')).toHaveCount(3);
 
 	await przycisk(page, 'Praca 20').click();
 	await minie(page, 1);
 	await expect(page.getByText('zużyte 1 min')).toBeVisible();
-	await przycisk(page, 'Tydzień').click();
 	page.once('dialog', (d) => void d.accept());
-	await przycisk(page, 'Wyzeruj dziś').click();
-	await przycisk(page, 'Wróć').click();
+	await przycisk(page, 'Resetuj dzień').click();
 	await expect(page.getByText('zużyte 0 min', { exact: true })).toBeVisible();
 	await expect(page.getByRole('timer')).toHaveText('—');
 	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: czeka');
@@ -145,14 +170,28 @@ test('o północy bak sam wraca do pełna, praca po północy idzie na nowy dzie
 	await expect(page.getByRole('timer')).toHaveText('+35 min');
 });
 
-test('ekran główny mieści się bez przewijania, przyciski mają co najmniej 44 pt', async ({ page }) => {
-	await podrobGranice(page, '2026-11-30T08:00:00');
-	await page.goto('');
-	await expect(zostalo(page)).toHaveText('4 h 30 min');
-	const { przewijanie } = await page.evaluate(() => ({ przewijanie: document.documentElement.scrollHeight - innerHeight }));
-	expect(przewijanie).toBeLessThanOrEqual(0);
-	for (const p of await page.locator('#glowny button:visible').all()) {
-		const ramka = (await p.boundingBox())!;
-		expect(ramka.height).toBeGreaterThanOrEqual(44);
-	}
-});
+for (const [opis, rozmiar] of [['iPhone 15', undefined], ['niski ekran 480 px', { width: 375, height: 480 }]] as const) {
+	test(`${opis}: ekran główny z 6 paskami i cofnięciem mieści się bez przewijania, przyciski mają co najmniej 44 pt`, async ({ page }) => {
+		if (rozmiar) await page.setViewportSize(rozmiar);
+		await podrobGranice(page, '2026-11-30T08:00:00');
+		await page.goto('');
+		await expect(zostalo(page)).toHaveText('4 h 30 min');
+		for (let i = 0; i < 3; i++) await przycisk(page, '+1,5 h (extra blok)').click();
+		await przycisk(page, 'Praca 25').click();
+		await minie(page, 1);
+		await expect(przycisk(page, 'Cofnij extra blok')).toBeVisible();
+		const { przewijanie } = await page.evaluate(() => ({ przewijanie: document.documentElement.scrollHeight - innerHeight }));
+		expect(przewijanie).toBeLessThanOrEqual(0);
+		for (let i = 1; i <= 6; i++) {
+			await expect(blok(page, i)).toBeInViewport();
+			const tor = (await blok(page, i).locator('.tor').boundingBox())!;
+			expect(tor.width).toBeGreaterThanOrEqual(rozmiar ? 50 : 200);
+			expect(tor.height).toBeGreaterThanOrEqual(8);
+		}
+		for (const p of await page.locator('#glowny button:visible').all()) {
+			await expect(p).toBeInViewport();
+			const ramka = (await p.boundingBox())!;
+			expect(ramka.height).toBeGreaterThanOrEqual(44);
+		}
+	});
+}

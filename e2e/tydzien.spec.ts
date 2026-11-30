@@ -60,14 +60,16 @@ test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym'
 	await expect(page.getByRole('status')).toHaveText('Anulowano');
 });
 
-test('wyzeruj dziś jest czytelnym przyciskiem na kciuk', async ({ page }) => {
+test('resetuj dzień jest dyskretnym, czytelnym przyciskiem na kciuk w nagłówku ekranu głównego', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	await przycisk(page, 'Tydzień').click();
-	const wyzeruj = przycisk(page, 'Wyzeruj dziś');
-	const ramka = (await wyzeruj.boundingBox())!;
+	const reset = przycisk(page, 'Resetuj dzień');
+	await expect(reset).toBeInViewport();
+	const ramka = (await reset.boundingBox())!;
 	expect(ramka.height).toBeGreaterThanOrEqual(44);
 	expect(ramka.width).toBeGreaterThanOrEqual(120);
-	expect(parseFloat(await wyzeruj.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
-	await expect(wyzeruj).toHaveCSS('color', 'rgb(193, 195, 200)');
+	expect(parseFloat(await reset.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+	await expect(reset).toHaveCSS('color', 'rgb(193, 195, 200)');
+	await przycisk(page, 'Tydzień').click();
+	await expect(page.getByRole('button', { name: /Wyzeruj|Resetuj/ })).toHaveCount(0);
 });

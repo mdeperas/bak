@@ -1,7 +1,9 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Rodzaj, type Stan, type StanBloku } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { ulamekPierscienia, wygladBaku } from './wskaznik';
+import { paski } from './paski';
+import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
+import { ulamekPierscienia } from './wskaznik';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
 const glowny = document.querySelector<HTMLElement>('#glowny')!;
@@ -37,24 +39,20 @@ function pilnujEkranu() {
 	else if (!stan.etap) srodowisko.ekran.pusc();
 }
 
-const svgNs = 'http://www.w3.org/2000/svg';
-const podzialki = $<SVGGElement>(glowny, '.podzialki');
-const luki = { plan: $<SVGPathElement>(glowny, '.luk.plan'), rezerwa: $<SVGPathElement>(glowny, '.luk.rezerwa') };
-const wskazowka = $<SVGGElement>(glowny, '.wskazowka');
 const postep = $<SVGCircleElement>(glowny, '.postep');
 const cyfry = $<HTMLElement>(glowny, '.cyfry');
 const nazwa = $<HTMLElement>(glowny, '.nazwa');
-const listaBlokow = $<HTMLOListElement>(glowny, '.bloki');
+const listaPaskow = $<HTMLOListElement>(glowny, '.paski');
 const komunikat = $<HTMLElement>(glowny, '.komunikat');
 const stop = $<HTMLButtonElement>(glowny, '[data-akcja="stop"]');
 const cofnij = $<HTMLButtonElement>(glowny, '[data-akcja="cofnij"]');
+const pauza = $<HTMLButtonElement>(glowny, '[data-akcja="pauza"]');
 const wynikEksportu = $<HTMLElement>(ekranTygodnia, '.wynik-eksportu');
 const formatDnia = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
 const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa' };
-const nazwaStanuBloku: Record<StanBloku, string> = { zrobiony: 'zrobiony', trwa: 'w toku', zaczety: 'zaczęty', czeka: 'czeka' };
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: PLAN.praca, przerwa: PLAN.przerwy };
 
@@ -75,33 +73,38 @@ const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
 	return przyciski;
 });
 
-function rysujPodzialki(pojemnosc: number) {
-	const wyglad = wygladBaku(pojemnosc, 0, 0, PLAN.blokMin * MINUTA);
-	if (podzialki.childElementCount === wyglad.podzialki.length) return;
-	podzialki.replaceChildren(
-		...wyglad.podzialki.map((kat) => {
-			const linia = document.createElementNS(svgNs, 'line');
-			linia.setAttribute('x1', '20');
-			linia.setAttribute('x2', '36');
-			linia.setAttribute('y1', '110');
-			linia.setAttribute('y2', '110');
-			linia.setAttribute('transform', `rotate(${kat} 120 110)`);
-			return linia;
-		})
-	);
+function nowyPasek() {
+	const li = document.createElement('li');
+	li.className = 'pasek-bloku';
+	const podpis = document.createElement('span');
+	podpis.className = 'podpis';
+	const tor = document.createElement('span');
+	tor.className = 'tor';
+	const paliwo = document.createElement('span');
+	paliwo.className = 'paliwo';
+	tor.append(paliwo);
+	li.append(podpis, tor);
+	return li;
+}
+
+function rysujPaski(bloki: Blok[]) {
+	const lista = paski(bloki);
+	while (listaPaskow.childElementCount > lista.length) listaPaskow.lastElementChild!.remove();
+	while (listaPaskow.childElementCount < lista.length) listaPaskow.append(nowyPasek());
+	lista.forEach((pasek, i) => {
+		const li = listaPaskow.children[i] as HTMLLIElement;
+		li.dataset.stan = pasek.stan;
+		li.dataset.extra = String(pasek.extra);
+		li.style.setProperty('--zostalo', String(pasek.zostalo));
+		li.setAttribute('aria-label', pasek.etykieta);
+		li.querySelector('.podpis')!.textContent = pasek.podpis;
+	});
 }
 
 function rysujGlowny(teraz: number) {
 	const w = widokDnia(stan, teraz);
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
-	const bak = wygladBaku(w.pojemnosc, w.rezerwaZostalo, w.planZostalo, PLAN.blokMin * MINUTA);
-	for (const [luk, odcinek] of [[luki.plan, bak.plan], [luki.rezerwa, bak.rezerwa]] as const) {
-		luk.setAttribute('stroke-dasharray', odcinek.dasharray);
-		luk.setAttribute('stroke-dashoffset', String(odcinek.dashoffset));
-		luk.style.visibility = odcinek.widoczny ? 'visible' : 'hidden';
-	}
-	wskazowka.setAttribute('transform', `rotate(${bak.kat} 120 110)`);
-	rysujPodzialki(w.pojemnosc);
+	rysujPaski(w.bloki);
 	$<HTMLElement>(glowny, '.zostalo b').textContent = w.napisZostalo;
 	const zuzyte = $<HTMLElement>(glowny, '.zuzyte');
 	zuzyte.textContent = `zużyte ${czas(w.zuzyte)}`;
@@ -116,6 +119,8 @@ function rysujGlowny(teraz: number) {
 	const etap = w.etap;
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
 	glowny.dataset.poCzasie = String(!!etap && etap.nadwyzka > 0);
+	glowny.dataset.pauza = String(!!etap?.pauza);
+	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
 	if (!etap) {
 		cyfry.textContent = '—';
 		nazwa.textContent = 'Wybierz etap';
@@ -123,24 +128,16 @@ function rysujGlowny(teraz: number) {
 	} else {
 		const poCzasie = etap.nadwyzka > 0;
 		cyfry.textContent = poCzasie ? nadwyzkaTekst(etap.nadwyzka) : zegar(etap.zostalo);
-		nazwa.textContent = `${nazwaRodzaju[etap.rodzaj]} ${etap.minuty}${poCzasie ? ' · po czasie' : ''}`;
+		nazwa.textContent = etap.pauza ? 'Pauza' : `${nazwaRodzaju[etap.rodzaj]} ${etap.minuty}${poCzasie ? ' · po czasie' : ''}`;
 		postep.setAttribute('stroke-dashoffset', String(poCzasie ? 0 : 1 - ulamekPierscienia(etap.uplynelo, etap.minuty * MINUTA)));
 	}
 	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
 	stop.disabled = !etap;
+	pauza.disabled = !etap;
+	pauza.textContent = etap?.pauza ? 'Wznów' : 'Pauza';
+	pauza.setAttribute('aria-pressed', String(!!etap?.pauza));
 	cofnij.hidden = !w.moznaCofnacDolewke;
 
-	while (listaBlokow.childElementCount > w.bloki.length) listaBlokow.lastElementChild!.remove();
-	while (listaBlokow.childElementCount < w.bloki.length) listaBlokow.append(document.createElement('li'));
-	w.bloki.forEach((blok, i) => {
-		const li = listaBlokow.children[i] as HTMLLIElement;
-		li.className = 'blok';
-		li.dataset.stan = blok.stan;
-		li.dataset.extra = String(blok.extra);
-		li.style.setProperty('--w', String(blok.wypelnienie));
-		li.textContent = String(i + 1);
-		li.setAttribute('aria-label', `${blok.extra ? 'Extra blok' : 'Blok'} ${i + 1}: ${nazwaStanuBloku[blok.stan]}`);
-	});
 	komunikat.textContent = w.komunikat ?? '';
 }
 
@@ -191,10 +188,18 @@ function rysuj() {
 	if (!ekranTygodnia.hidden) rysujTydzien(teraz);
 }
 
+let poprzedniaChwila: Chwila | undefined;
+
 function tik() {
 	const teraz = srodowisko.teraz();
 	const po = normalizuj(stan, teraz);
 	if (po !== stan) return zmien(po);
+	const biezacaChwila = chwila(stan, teraz);
+	if (tykniecie(poprzedniaChwila, biezacaChwila)) srodowisko.dzwiek.zagraj('odliczanie');
+	poprzedniaChwila = biezacaChwila;
+	const doOstrzezenia = ostrzezenie(stan, teraz);
+	if (doOstrzezenia === 'zagraj') srodowisko.dzwiek.zagraj('ostrzezenie');
+	if (doOstrzezenia) return zmien(ostrzezony(stan));
 	if (doSygnalu(stan, teraz) && srodowisko.dzwiek.zagraj(stan.etap!.rodzaj)) return zmien(zasygnalizowany(stan));
 	rysuj();
 }
@@ -203,8 +208,9 @@ const akcje: Record<string, () => void> = {
 	stop: () => zmien(zatrzymaj(stan, srodowisko.teraz())),
 	dolej: () => zmien(dolej(stan, srodowisko.teraz())),
 	cofnij: () => zmien(cofnijDolewke(stan, srodowisko.teraz())),
+	pauza: () => zmien((stan.etap?.pauzaOd === undefined ? wstrzymaj : wznow)(stan, srodowisko.teraz())),
 	wyzeruj: () => {
-		if (srodowisko.potwierdz('Wyzerować dziś? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
+		if (srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},
 	tydzien: () => {
 		przesuniecieTygodni = 0;
