@@ -79,11 +79,27 @@
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">
 				<form method="dialog">
 					<h2 id="arkusz-tytul"></h2>
+					<button type="submit" class="przycisk-arkusza" value="szczegoly">Szczegóły</button>
 					<button type="submit" class="przycisk-arkusza" value="wykonany">Oznacz jako wykonany</button>
 					<button type="submit" class="przycisk-arkusza" value="popraw">Popraw czas…</button>
 					<p class="podpowiedz-arkusza" hidden>Najpierw zatrzymaj etap ■</p>
 					<button type="submit" class="przycisk-arkusza" value="licznik"></button>
 					<button type="submit" class="przycisk-arkusza anuluj" value="anuluj">Anuluj</button>
+				</form>
+			</dialog>
+			<dialog class="arkusz szczegoly" id="szczegoly-bloku" aria-labelledby="szczegoly-tytul">
+				<form method="dialog">
+					<h2 id="szczegoly-tytul"></h2>
+					<dl class="podsumowanie-bloku">
+						<div><dt>Start</dt><dd data-pole="start"></dd></div>
+						<div><dt>Koniec</dt><dd data-pole="koniec"></dd></div>
+						<div><dt>Praca</dt><dd data-pole="praca"></dd></div>
+						<div><dt>Przerwy i pauzy</dt><dd data-pole="przerwy"></dd></div>
+					</dl>
+					<ol class="etapy-bloku" aria-label="Etapy i pauzy"></ol>
+					<button type="submit" class="przycisk-arkusza" value="popraw">Popraw czas…</button>
+					<p class="podpowiedz-arkusza" hidden>Najpierw zatrzymaj etap ■</p>
+					<button type="submit" class="przycisk-arkusza anuluj" value="zamknij">Zamknij</button>
 				</form>
 			</dialog>
 			<dialog class="korekta" id="korekta" aria-labelledby="korekta-tytul">

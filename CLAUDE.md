@@ -39,10 +39,16 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 (między dwoma tikami, jak w minutniku), ostatnia minuta (bursztyn, puls).
 - `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`). Test: `src/sterowanie.test.ts`.
 - `src/paski.ts`: paski bloków (podpis „1”/„2”/„3”/„extra”, ile zostało, stan, etykieta dostępności, czas bloku „1:05 zostało” / „0:25 zużyte”,
-  zostało w górę do minuty, zużyte w dół; zużyty blok w „zostało” to „✓”; `aktywny` = pierwszy niezużyty blok, jego pasek jest wyższy).
-  Czas leży wewnątrz paska (biały, z ciemną obwódką `text-shadow`, czytelny na wypełnieniu i na pustym torze); zmiana wysokości łagodna, bez animacji przy `prefers-reduced-motion`. Stuknięcie paska otwiera arkusz bloku: „Oznacz jako wykonany” (korekta do 0 min), „Popraw czas…”
+  zostało w górę do minuty, zużyte w dół; zakończony blok jest zielony (`--zakonczony`) i w obu licznikach pokazuje godziny „9:05–10:50”, „✓” tylko gdy start znany wyłącznie z korekty; `aktywny` = pierwszy niezużyty blok, jego pasek jest wyższy).
+  Czas leży wewnątrz paska (biały, z ciemną obwódką `text-shadow`, czytelny na wypełnieniu i na pustym torze); zmiana wysokości łagodna, bez animacji przy `prefers-reduced-motion`. Stuknięcie zakończonego paska otwiera „Blok N” ze szczegółami (start, koniec, praca, przerwy i pauzy, lista etapów i pauz z godzinami, „Popraw czas…”, „Zamknij”);
+  niezakończonego — arkusz bloku (z „Szczegóły”, gdy blok ma już pracę): „Oznacz jako wykonany” (korekta do 0 min), „Popraw czas…”
   (okno korekty z tym blokiem), „Pokaż zużyte”/„Pokaż zostało” (licznik wszystkich pasków, tylko w pamięci, nie w `bak.stan`), „Anuluj”;
   w trakcie etapu dwie pierwsze wyszarzone z podpowiedzią „Najpierw zatrzymaj etap ■”. Na niskim ekranie też czas ze słowem w pasku, podpis nad nim; `src/wskaznik.ts`: ułamek pierścienia.
+- `src/szczegoly.ts`: szczegóły bloków z samego `bak.stan` (odcinki i pauzy mają godziny): praca narasta w kolejności zapisu, odcinek na granicy
+  90 min dzieli się między bloki; przerwy i pauzy należą do bloku, w którego zakresie się zaczęły. Start = pierwsza praca nie z korekty, koniec = moment
+  wypełnienia 90 min (dla pracy dopisanej korektą — chwila korekty). Test: `src/szczegoly.test.ts`.
+- `src/dziennik.ts`: `localStorage` `bak.dziennik` (`{ wersja: 1, dni: { [dzień]: { dopisane, skrocone } } }`, starty odcinków pracy zmienionych korektą),
+  zapisywany tylko przy korekcie, osobno od `bak.stan`; brak albo uszkodzenie = szczegóły bez znaczków „korekta”. Korekty sprzed jego wdrożenia (30.11.2026) wyglądają jak zwykła praca.
 - Stan: `localStorage` `bak.stan` (`{ wersja: 1, dni, etap?, ostatni? }`, etap jako znacznik startu, opcjonalnie `pauzaOd`, `wstrzymane`, `ostrzezony`). Nieczytelny zapis jest odkładany pod
   `bak.stan.nieczytelny.<ms>`, nie kasowany. Klucz i ścieżka `/bak/` bez zmian, bo inaczej iPhone zgubi historię.
 - Widok (`src/main.ts`) cienki: tik co 250 ms i przy powrocie do apki; sygnał raz na koniec etapu (flaga `zasygnalizowany` w stanie).
@@ -90,3 +96,6 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W13 Korekta: po pracy ■, ☰ → „Popraw czas bloku” → blok 1, zostało 10 → „Zapisz” → pasek 1 „0:10 zostało”, Tydzień liczy to samo; „Anuluj”
   nic nie zmienia. Stuknięcie paska → „Oznacz jako wykonany” → „✓”; po zamknięciu i starcie z ikony stan zostaje. W trakcie etapu pozycja
   w menu i dwa pierwsze przyciski arkusza szare z „Najpierw zatrzymaj etap ■”. Klawiatura numeryczna przy polu minut, arkusz nad paskiem home.
+- W14 Godziny bloków: praca → ⏸ → ▶ → przerwa → praca, aż blok się zapełni → pasek zielony z „HH:MM–HH:MM”, biały napis czytelny, zieleń inna niż szałwiowa
+  „Przerwa”. Stuknięcie → „Blok 1”: start, koniec, praca 1 h 30 min, przerwy i pauzy, lista etapów z godzinami i „⏸ Pauza”; „Zamknij” wraca do paska.
+  Pasek w toku → arkusz z „Szczegóły”. Po „Oznacz jako wykonany” dopisana praca w szczegółach jako „korekta” bez godzin. Po zamknięciu i starcie z ikony to samo.

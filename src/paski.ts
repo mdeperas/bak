@@ -28,17 +28,18 @@ export function czasBloku(blok: Blok, licznik: Licznik): string {
 	return krotko((licznik === 'zuzyte' ? zuzyteMinuty(blok) : zostaloMinut(blok)) * MINUTA);
 }
 
-export function paski(bloki: Blok[], licznik: Licznik = 'zostalo'): Pasek[] {
+export function paski(bloki: Blok[], licznik: Licznik = 'zostalo', godziny: (string | undefined)[] = []): Pasek[] {
 	const aktywny = aktywnyBlok(bloki);
 	return bloki.map((blok, i) => {
-		const czas = czasBloku(blok, licznik);
-		const slowo = slowoLicznika[licznik];
-		const odhaczony = licznik === 'zostalo' && blok.stan === 'zrobiony';
+		const zakres = blok.stan === 'zrobiony' ? godziny[i] : undefined;
+		const czas = zakres ?? czasBloku(blok, licznik);
+		const slowo = zakres ? '' : slowoLicznika[licznik];
+		const odhaczony = !zakres && licznik === 'zostalo' && blok.stan === 'zrobiony';
 		const nazwa = `${blok.extra ? 'Extra blok' : 'Blok'} ${i + 1}`;
 		return {
 			podpis: blok.extra ? 'extra' : String(i + 1),
 			nazwa,
-			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${czas} ${slowo}`,
+			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${`${czas} ${slowo}`.trim()}`,
 			zostalo: 1 - blok.wypelnienie,
 			stan: blok.stan,
 			extra: blok.extra,

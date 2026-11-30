@@ -14,6 +14,7 @@
 	--blok-2: hsl(262 85% 76%);
 	--blok-3: hsl(332 82% 70%);
 	--czerwien: hsl(2 85% 66%);
+	--zakonczony: hsl(145 63% 28%);
 	--inset-gory: env(safe-area-inset-top, 0px);
 	--inset-dolu: env(safe-area-inset-bottom, 0px);
 	--odstep-pod-paskiem-stanu: min(calc(var(--inset-gory) / 2), 1.5rem);
@@ -251,8 +252,8 @@ body:has(.glowny:not([hidden])) {
 .czas-paska .liczba {
 	font-weight: 800;
 }
-.pasek-bloku[data-stan='zrobiony'] .czas-paska {
-	color: var(--tekst-drugi);
+.pasek-bloku[data-stan='zrobiony'] .tor {
+	background: var(--zakonczony);
 }
 .pasek-bloku[data-aktywny='true'] .czas-paska {
 	font-size: 1rem;
@@ -859,4 +860,48 @@ body:has(.glowny:not([hidden])) {
 	color: var(--przygaszony);
 	font-size: 0.85rem;
 	text-align: center;
+}
+.szczegoly form {
+	padding: 0 0.4rem;
+}
+.podsumowanie-bloku {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.5rem 1rem;
+	margin: 0 0 0.6rem;
+}
+.podsumowanie-bloku dt {
+	color: var(--tekst-drugi);
+	font-size: 0.8rem;
+}
+.podsumowanie-bloku dd {
+	margin: 0;
+	font-size: 1.1rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.etapy-bloku {
+	display: grid;
+	gap: 0.3rem;
+	max-height: 40dvh;
+	margin: 0 0 0.5rem;
+	padding: 0.5rem 0 0;
+	border-top: 1px solid var(--ramka);
+	overflow-y: auto;
+	list-style: none;
+}
+.etapy-bloku li {
+	display: grid;
+	grid-template-columns: 6.5rem 1fr;
+	gap: 0.5rem;
+	font-variant-numeric: tabular-nums;
+}
+.etapy-bloku .godziny {
+	color: var(--tekst-drugi);
+}
+.etapy-bloku li[data-rodzaj='przerwa'] {
+	color: var(--szalwia);
+}
+.etapy-bloku li[data-rodzaj='pauza'] {
+	color: var(--przygaszony);
 }

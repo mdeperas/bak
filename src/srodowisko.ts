@@ -11,6 +11,11 @@ export interface Magazyn {
 	odloz(tekst: string): void;
 }
 
+export interface MagazynDziennika {
+	wczytaj(): string | null;
+	zapisz(tekst: string): void;
+}
+
 export type WynikEksportu = 'zapisano' | 'anulowano' | 'blad';
 
 export interface Srodowisko {
@@ -23,6 +28,7 @@ export interface Srodowisko {
 	dzwiek: Dzwiek;
 	ekran: BlokadaEkranu;
 	magazyn: Magazyn;
+	dziennik: MagazynDziennika;
 	potwierdz(pytanie: string): boolean;
 	udostepnij(plik: File): Promise<WynikEksportu>;
 	zainstalowana(): boolean;
@@ -87,6 +93,23 @@ const magazynLocalStorage: Magazyn = {
 	odloz: (tekst) => localStorage.setItem(`${kluczStanu}.nieczytelny.${Date.now()}`, tekst)
 };
 
+const kluczDziennika = 'bak.dziennik';
+
+const dziennikLocalStorage: MagazynDziennika = {
+	wczytaj: () => {
+		try {
+			return localStorage.getItem(kluczDziennika);
+		} catch {
+			return null;
+		}
+	},
+	zapisz: (tekst) => {
+		try {
+			localStorage.setItem(kluczDziennika, tekst);
+		} catch {}
+	}
+};
+
 function pobierz(plik: File) {
 	const adres = URL.createObjectURL(plik);
 	const link = document.createElement('a');
@@ -147,6 +170,7 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		dzwiek: podrobki.dzwiek ?? webAudio(),
 		ekran: podrobki.ekran ?? blokadaWakeLock(),
 		magazyn: magazynLocalStorage,
+		dziennik: dziennikLocalStorage,
 		potwierdz: (pytanie) => confirm(pytanie),
 		udostepnij: udostepnijLubPobierz,
 		zainstalowana,

@@ -109,7 +109,7 @@ test('paski: jeden na blok w swoim kolorze, schodzą płynnie w pracy, extra doc
 	await expect(blok(page, 4).locator('.paliwo')).toHaveCSS('background-image', /rgb\(2[45]\d, 1[3-6]\d, \d{2}\)/);
 	await minie(page, 90);
 	expect(await paliwo(page, 1)).toBe(0);
-	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zrobiony, 0:00 zostało');
+	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zrobiony, 8:00–9:30');
 	expect(await paliwo(page, 2)).toBeCloseTo(89.5 / 90, 2);
 	await etap(page, 'Przerwa', 10);
 	const wPrzerwie = await paliwo(page, 2);

@@ -250,11 +250,17 @@ export function zasygnalizowany(stan: Stan): Stan {
 	return stan.etap ? { ...stan, etap: { ...stan.etap, zasygnalizowany: true } } : stan;
 }
 
-function odcinkiDnia(stan: Stan, klucz: string, teraz: number): Odcinek[] {
+export function odcinkiDnia(stan: Stan, klucz: string, teraz: number): Odcinek[] {
 	const odcinki = [...dzien(stan, klucz).odcinki];
 	const etap = stan.etap;
 	if (etap && etap.pauzaOd === undefined && kluczDnia(liczonyOd(etap)) === klucz) odcinki.push({ rodzaj: etap.rodzaj, minuty: etap.minuty, start: liczonyOd(etap), koniec: Math.max(liczonyOd(etap), teraz) });
 	return odcinki;
+}
+
+export function pauzyDnia(stan: Stan, klucz: string, teraz: number): Przedzial[] {
+	const etap = stan.etap;
+	const trwajaca = etap?.pauzaOd !== undefined && kluczDnia(liczonyOd(etap)) === klucz ? [{ start: etap.pauzaOd, koniec: teraz }] : [];
+	return [...(dzien(stan, klucz).pauzy ?? []), ...trwajaca];
 }
 
 const pracaW = (odcinki: Odcinek[]) => odcinki.filter((o) => o.rodzaj === 'praca').reduce((suma, o) => suma + (o.koniec - o.start), 0);
@@ -326,7 +332,7 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 	const zostalo = Math.max(0, pojemnosc - zuzyte);
 	const ponad = Math.max(0, zuzyte - pojemnosc);
 	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
-	const pauzy = [...(dzien(stan, klucz).pauzy ?? []), ...(etap?.pauzaOd !== undefined ? [{ start: etap.pauzaOd, koniec: teraz }] : [])];
+	const pauzy = pauzyDnia(stan, klucz, teraz);
 	const stanNiepelnego: StanBloku = etap?.rodzaj === 'praca' && !wPauzie(etap) ? 'trwa' : 'zaczety';
 	const liczbaBlokow = Math.max(PLAN.bloki + dolewki, Math.ceil(zuzyte / blokMs));
 	const bloki: Blok[] = Array.from({ length: liczbaBlokow }, (_, i) => {

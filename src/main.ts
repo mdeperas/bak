@@ -1,5 +1,7 @@
 import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
+import { dekodujDziennik, zKorekta } from './dziennik';
+import { godzina, szczegolyBlokow, zakres, zakresBloku, type Pozycja, type RodzajPozycji } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type Licznik } from './paski';
 import { start, transport } from './sterowanie';
@@ -20,6 +22,7 @@ function wczytaj(): Stan {
 }
 
 let stan = wczytaj();
+let dziennik = dekodujDziennik(srodowisko.dziennik.wczytaj());
 let przesuniecieTygodni = 0;
 const aktualizacja = new Aktualizacja(() => srodowisko.przeladuj());
 if (stan.etap) aktualizacja.poczatekSesji();
@@ -56,6 +59,7 @@ const podpowiedzPoprawy = $<HTMLElement>(listaMenu, '#popraw-podpowiedz');
 const korekta = $<HTMLDialogElement>(glowny, '#korekta');
 const arkusz = $<HTMLDialogElement>(glowny, '#arkusz-bloku');
 const przyciskArkusza = (wartosc: string) => $<HTMLButtonElement>(arkusz, `button[value="${wartosc}"]`);
+const oknoSzczegolow = $<HTMLDialogElement>(glowny, '#szczegoly-bloku');
 const wyborBloku = $<HTMLSelectElement>(korekta, 'select');
 const poleZostalo = $<HTMLInputElement>(korekta, 'input');
 const wynikEksportu = $<HTMLElement>(ekranTygodnia, '.wynik-eksportu');
@@ -64,6 +68,7 @@ const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 
 const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa' };
+const nazwaPozycji: Record<RodzajPozycji, string> = { ...nazwaRodzaju, pauza: '⏸ Pauza' };
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: PLAN.praca, przerwa: PLAN.przerwy };
 
@@ -171,7 +176,10 @@ const paskiDoArkusza = () => [...listaPaskow.querySelectorAll<HTMLElement>('.prz
 
 function stuknietyPasek(cel: EventTarget | null) {
 	const pasek = (cel as Element | null)?.closest<HTMLElement>('.przycisk-paska');
-	if (pasek) otworzArkusz(paskiDoArkusza().indexOf(pasek));
+	if (!pasek) return;
+	const blok = paskiDoArkusza().indexOf(pasek);
+	if (widokDnia(stan, srodowisko.teraz()).bloki[blok]?.stan === 'zrobiony') otworzSzczegoly(blok);
+	else otworzArkusz(blok);
 }
 
 listaPaskow.addEventListener('click', (e) => stuknietyPasek(e.target));
@@ -181,8 +189,9 @@ listaPaskow.addEventListener('keydown', (e) => {
 	stuknietyPasek(e.target);
 });
 
-function rysujPaski(bloki: Blok[]) {
-	const lista = paski(bloki, licznikPaskow);
+function rysujPaski(bloki: Blok[], teraz: number) {
+	const szczegoly = szczegolyBlokow(stan, dziennik, teraz);
+	const lista = paski(bloki, licznikPaskow, bloki.map((_, i) => zakresBloku(szczegoly[i])));
 	while (listaPaskow.childElementCount > lista.length) listaPaskow.lastElementChild!.remove();
 	while (listaPaskow.childElementCount < lista.length) listaPaskow.append(nowyPasek());
 	lista.forEach((pasek, i) => {
@@ -201,7 +210,7 @@ function rysujPaski(bloki: Blok[]) {
 function rysujGlowny(teraz: number) {
 	const w = widokDnia(stan, teraz);
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
-	rysujPaski(w.bloki);
+	rysujPaski(w.bloki, teraz);
 	$<HTMLElement>(glowny, '.zostalo b').textContent = w.napisZostalo;
 	const zuzyte = $<HTMLElement>(glowny, '.zuzyte');
 	zuzyte.textContent = `zużyte ${czas(w.zuzyte)}`;
@@ -299,8 +308,10 @@ let powrotPoKorekcie: HTMLElement = przyciskMenu;
 
 function otworzArkusz(blok: number) {
 	blokArkusza = blok;
-	const bloki = widokDnia(stan, srodowisko.teraz()).bloki;
+	const teraz = srodowisko.teraz();
+	const bloki = widokDnia(stan, teraz).bloki;
 	$<HTMLElement>(arkusz, 'h2').textContent = paski(bloki)[blok].nazwa;
+	przyciskArkusza('szczegoly').hidden = !szczegolyBlokow(stan, dziennik, teraz)[blok];
 	przyciskArkusza('wykonany').disabled = !!stan.etap || bloki[blok].stan === 'zrobiony';
 	przyciskArkusza('popraw').disabled = !!stan.etap;
 	$<HTMLElement>(arkusz, '.podpowiedz-arkusza').hidden = !stan.etap;
@@ -312,9 +323,56 @@ function otworzArkusz(blok: number) {
 arkusz.addEventListener('close', () => {
 	const pasek = paskiDoArkusza()[blokArkusza];
 	const wybor = arkusz.returnValue;
-	if (wybor === 'wykonany') zmien(poprawBlok(stan, blokArkusza, 0, srodowisko.teraz()));
+	if (wybor === 'wykonany') popraw(blokArkusza, 0);
 	if (wybor === 'licznik') przelaczLicznikPaskow();
 	if (wybor === 'popraw') return otworzKorekte(blokArkusza, pasek);
+	if (wybor === 'szczegoly') return otworzSzczegoly(blokArkusza);
+	pasek?.focus();
+});
+
+function popraw(blok: number, zostaloMin: number) {
+	const teraz = srodowisko.teraz();
+	const nowy = poprawBlok(stan, blok, zostaloMin, teraz);
+	if (nowy === stan) return;
+	dziennik = zKorekta(dziennik, stan, nowy, teraz);
+	srodowisko.dziennik.zapisz(JSON.stringify(dziennik));
+	zmien(nowy);
+}
+
+const godzinaLubBrak = (ms?: number) => (ms === undefined ? '—' : godzina(ms));
+
+function pozycjaSzczegolow(p: Pozycja) {
+	const li = document.createElement('li');
+	li.dataset.rodzaj = p.rodzaj;
+	const godziny = document.createElement('span');
+	godziny.className = 'godziny';
+	godziny.textContent = p.korekta === 'dopisana' ? 'korekta' : zakres(p.start, p.koniec);
+	const opis = document.createElement('span');
+	opis.textContent = `${nazwaPozycji[p.rodzaj]} ${czas(Math.round((p.koniec - p.start) / MINUTA) * MINUTA)}${p.korekta === 'skrocona' ? ' · skrócona korektą' : ''}`;
+	li.append(godziny, ' ', opis);
+	return li;
+}
+
+function otworzSzczegoly(blok: number) {
+	blokArkusza = blok;
+	const teraz = srodowisko.teraz();
+	const szczegoly = szczegolyBlokow(stan, dziennik, teraz)[blok];
+	const pole = (nazwa: string) => $<HTMLElement>(oknoSzczegolow, `[data-pole="${nazwa}"]`);
+	$<HTMLElement>(oknoSzczegolow, 'h2').textContent = paski(widokDnia(stan, teraz).bloki)[blok].nazwa;
+	pole('start').textContent = godzinaLubBrak(szczegoly?.start);
+	pole('koniec').textContent = godzinaLubBrak(szczegoly?.koniec);
+	pole('praca').textContent = czas(szczegoly?.praca ?? 0);
+	pole('przerwy').textContent = czas(szczegoly?.przerwy ?? 0);
+	$<HTMLElement>(oknoSzczegolow, '.etapy-bloku').replaceChildren(...(szczegoly?.pozycje ?? []).map(pozycjaSzczegolow));
+	$<HTMLButtonElement>(oknoSzczegolow, 'button[value="popraw"]').disabled = !!stan.etap;
+	$<HTMLElement>(oknoSzczegolow, '.podpowiedz-arkusza').hidden = !stan.etap;
+	oknoSzczegolow.returnValue = '';
+	oknoSzczegolow.showModal();
+}
+
+oknoSzczegolow.addEventListener('close', () => {
+	const pasek = paskiDoArkusza()[blokArkusza];
+	if (oknoSzczegolow.returnValue === 'popraw') return otworzKorekte(blokArkusza, pasek);
 	pasek?.focus();
 });
 
@@ -332,7 +390,7 @@ function otworzKorekte(blok?: number, powrot: HTMLElement = przyciskMenu) {
 
 wyborBloku.addEventListener('change', pokazZostaloBloku);
 korekta.addEventListener('close', () => {
-	if (korekta.returnValue === 'zapisz') zmien(poprawBlok(stan, Number(wyborBloku.value), poleZostalo.valueAsNumber, srodowisko.teraz()));
+	if (korekta.returnValue === 'zapisz') popraw(Number(wyborBloku.value), poleZostalo.valueAsNumber);
 	powrotPoKorekcie.focus();
 });
 
