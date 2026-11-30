@@ -10,7 +10,9 @@ async function zArkusza(page: Page, akcja: string) {
 }
 
 async function sprawdzCzasyIWysokosciPaskow(page: Page, liczba: number, aktywny: number) {
-	await page.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition && a.transitionProperty === 'height')));
+	await page.waitForFunction(() =>
+		document.getAnimations().every((a) => !(a instanceof CSSTransition && a.transitionProperty === 'height') && !(a instanceof CSSAnimation && a.effect?.getTiming().iterations !== Infinity))
+	);
 	const wysokosci: number[] = [];
 	for (let i = 0; i < liczba; i++) {
 		const czas = czasy(page).nth(i);

@@ -26,5 +26,6 @@ describe('zdarzenia ekranu do mikroanimacji', () => {
 		expect(zdarzenia(migawka(100, false, ['trwa', 'czeka']), migawka(100, false, ['zrobiony', 'trwa'])).skonczoneBloki).toEqual([0]);
 		expect(zdarzenia(migawka(undefined, false, ['czeka', 'czeka', 'czeka']), migawka(undefined, false, ['zrobiony', 'zrobiony', 'czeka'])).skonczoneBloki).toEqual([0, 1]);
 		expect(zdarzenia(migawka(undefined, false, ['zrobiony']), migawka(undefined, false, ['czeka'])).skonczoneBloki).toEqual([]);
+		expect(zdarzenia(migawka(undefined, false, ['zrobiony', 'czeka', 'czeka']), migawka(undefined, false, ['zrobiony', 'czeka', 'zrobiony'])).skonczoneBloki).toEqual([2]);
 	});
 });

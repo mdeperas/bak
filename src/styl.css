@@ -17,7 +17,7 @@
 	--zakonczony: hsl(145 63% 28%);
 	--zakonczony-napis: hsl(145 55% 62%);
 	--wylaczony-tlo: #121317;
-	--wylaczony-ramka: #5c5f68;
+	--wylaczony-ramka: #6b6e76;
 	--wylaczony-ikona: #8a8d95;
 	--inset-gory: env(safe-area-inset-top, 0px);
 	--inset-dolu: env(safe-area-inset-bottom, 0px);
@@ -178,9 +178,9 @@ body:has(.glowny:not([hidden])) {
 }
 .bak {
 	display: grid;
-	gap: clamp(0.3rem, 0.8dvh, 0.6rem);
+	gap: clamp(0.3rem, 0.6dvh, 0.6rem);
 	flex-shrink: 0;
-	padding: clamp(0.4rem, 1dvh, 0.7rem) 0.7rem;
+	padding: clamp(0.3rem, 0.7dvh, 0.6rem) 0.7rem;
 	border: 1px solid rgb(255 255 255 / 0.08);
 	border-radius: 1.25rem;
 	background: rgb(255 255 255 / 0.04);
@@ -791,7 +791,8 @@ body:has(.glowny:not([hidden])) {
 
 @media (prefers-reduced-motion: reduce) {
 	.postep,
-	.tor {
+	.tor,
+	.przycisk {
 		transition: none;
 	}
 	.glowny[data-ostatnia-minuta='true'] :is(.cyfry, .postep) {

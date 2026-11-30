@@ -1,4 +1,4 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaMinuty, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
@@ -211,14 +211,17 @@ function rysujPaski(bloki: Blok[], teraz: number) {
 const klasyZdarzen = ['zdarzenie-start', 'zdarzenie-koniec', 'zdarzenie-blok'];
 let poprzedniaMigawka: Migawka | undefined;
 
+const zdejmijZdarzenia = (element: Element) => element.classList.remove(...klasyZdarzen);
+const wymusPrzeliczenieStylu = (element: Element) => void (element as HTMLElement).offsetWidth;
+
 function zagraj(element: Element | undefined, klasa: string) {
 	if (!element) return;
-	element.classList.remove(...klasyZdarzen);
-	void (element as HTMLElement).offsetWidth;
+	zdejmijZdarzenia(element);
+	wymusPrzeliczenieStylu(element);
 	element.classList.add(klasa);
 }
 
-glowny.addEventListener('animationend', (zdarzenie) => (zdarzenie.target as Element).classList.remove(...klasyZdarzen));
+glowny.addEventListener('animationend', (zdarzenie) => zdejmijZdarzenia(zdarzenie.target as Element));
 
 function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	const obecna = migawka(etap?.start, poCzasie, bloki.map((b) => b.stan));
@@ -229,11 +232,10 @@ function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
 }
 
+const jednostkaNadwyzki = Object.assign(document.createElement('small'), { textContent: 'min' });
+
 function pokazNadwyzke(ms: number) {
-	const [liczba, jednostka] = nadwyzkaTekst(ms).split(' ');
-	const mala = document.createElement('small');
-	mala.textContent = jednostka;
-	cyfry.replaceChildren(`${liczba} `, mala);
+	cyfry.replaceChildren(`${nadwyzkaMinuty(ms)} `, jednostkaNadwyzki);
 }
 
 function rysujGlowny(teraz: number) {
@@ -252,8 +254,9 @@ function rysujGlowny(teraz: number) {
 	}
 
 	const etap = w.etap;
+	const poCzasie = !!etap && etap.nadwyzka > 0;
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
-	glowny.dataset.poCzasie = String(!!etap && etap.nadwyzka > 0);
+	glowny.dataset.poCzasie = String(poCzasie);
 	glowny.dataset.pauza = String(!!etap?.pauza);
 	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
 	if (!etap) {
@@ -261,7 +264,6 @@ function rysujGlowny(teraz: number) {
 		nazwa.textContent = 'Wybierz etap';
 		postep.setAttribute('stroke-dashoffset', '1');
 	} else {
-		const poCzasie = etap.nadwyzka > 0;
 		if (poCzasie) pokazNadwyzke(etap.nadwyzka);
 		else cyfry.textContent = zegar(etap.zostalo);
 		nazwa.textContent = etap.pauza ? 'Pauza' : `${nazwaRodzaju[etap.rodzaj]} ${etap.minuty}${poCzasie ? ' · po czasie' : ''}`;
@@ -278,7 +280,7 @@ function rysujGlowny(teraz: number) {
 	podpowiedzPoprawy.hidden = !stan.etap;
 
 	komunikat.textContent = w.komunikat ?? '';
-	animujZdarzenia(stan.etap, !!etap && etap.nadwyzka > 0, w.bloki);
+	animujZdarzenia(stan.etap, poCzasie, w.bloki);
 }
 
 function rysujTydzien(teraz: number) {

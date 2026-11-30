@@ -34,10 +34,11 @@ async function wyglad(p: Locator) {
 	});
 	const tlo = naTle(kolor(s.tlo), CZERN);
 	const przyciemnij = ([r, g, b, a]: Rgba): Rgba => [r, g, b, a * s.nieprzezroczystosc];
+	const ramka = przyciemnij(kolor(s.ramka));
 	return {
 		...s,
 		kontrastZnaku: kontrast(naTle(przyciemnij(kolor(s.znak)), tlo), tlo),
-		kontrastRamki: kontrast(naTle(przyciemnij(kolor(s.ramka)), CZERN), CZERN)
+		kontrastRamki: Math.min(...[CZERN, tlo].map((pod) => kontrast(naTle(ramka, pod), pod)))
 	};
 }
 
@@ -45,7 +46,7 @@ async function sprawdzNieaktywny(p: Locator) {
 	await expect(p).toBeDisabled();
 	const w = await wyglad(p);
 	expect(w.kontrastZnaku, 'ikona nieaktywnego przycisku na jego tle').toBeGreaterThanOrEqual(3);
-	expect(w.kontrastRamki, 'kontur nieaktywnego przycisku na czarnym tle').toBeGreaterThanOrEqual(3);
+	expect(w.kontrastRamki, 'kontur nieaktywnego przycisku na czarnym tle i na jego wypełnieniu').toBeGreaterThanOrEqual(3);
 	return w;
 }
 
@@ -64,6 +65,10 @@ test('▶ ⏸ ■ nieaktywne: kontur i ikona co najmniej 3:1, wyraźnie inne ni�
 		expect(w.kontrastZnaku).toBeGreaterThanOrEqual(4.5);
 	}
 	expect(wylaczonyStart.obraz).toBe('none');
+
+	await page.locator('.przycisk-paska').first().click();
+	await sprawdzNieaktywny(page.getByRole('dialog').getByRole('button', { name: 'Oznacz jako wykonany' }));
+	await page.keyboard.press('Escape');
 
 	await minie(page, 1);
 	await pauza.click();
