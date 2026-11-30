@@ -43,12 +43,14 @@
 			</section>
 			<section class="etap" aria-label="Etap">
 				<div class="pierscien">
-					<svg viewBox="0 0 200 200" aria-hidden="true">
-						<circle class="tor-etapu" cx="100" cy="100" r="88"></circle>
-						<circle class="postep" cx="100" cy="100" r="88" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 100 100)"></circle>
+					<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+						<path class="tor-etapu" d="M100 6H182A12 12 0 0 1 194 18V82A12 12 0 0 1 182 94H18A12 12 0 0 1 6 82V18A12 12 0 0 1 18 6Z"></path>
+						<path class="postep" d="M100 6H182A12 12 0 0 1 194 18V82A12 12 0 0 1 182 94H18A12 12 0 0 1 6 82V18A12 12 0 0 1 18 6Z" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"></path>
+						<path class="segmenty" d="M100 6H182A12 12 0 0 1 194 18V82A12 12 0 0 1 182 94H18A12 12 0 0 1 6 82V18A12 12 0 0 1 18 6Z" pathLength="1"></path>
 					</svg>
 					<div class="srodek">
 						<span class="cyfry" role="timer"></span>
+						<span class="dopisek"></span>
 						<span class="nazwa"></span>
 					</div>
 				</div>
@@ -66,13 +68,13 @@
 					</div>
 				</div>
 				<div class="transport" role="group" aria-label="Odtwarzanie">
-					<button type="button" class="przycisk start" data-akcja="start" aria-label="Start" disabled>
+					<button type="button" class="przycisk start" data-akcja="start" data-nadruk="START" aria-label="Start" disabled>
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
 					</button>
-					<button type="button" class="przycisk pauza" data-akcja="pauza" aria-label="Pauza" disabled>
+					<button type="button" class="przycisk pauza" data-akcja="pauza" data-nadruk="PAUZA" aria-label="Pauza" disabled>
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.25v15H6zM13.75 4.5H18v15h-4.25z" /></svg>
 					</button>
-					<button type="button" class="przycisk stop" data-akcja="stop" aria-label="Stop" disabled>
+					<button type="button" class="przycisk stop" data-akcja="stop" data-nadruk="STOP" aria-label="Stop" disabled>
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5h13v13h-13z" /></svg>
 					</button>
 				</div>

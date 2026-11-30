@@ -1,4 +1,4 @@
-import { normalizuj, wPauzie, wznow, zacznij, type Odcinek, type Stan, type Wybor } from './bak';
+import { normalizuj, PLAN, wPauzie, wznow, zacznij, type Odcinek, type Rodzaj, type Stan, type Wybor } from './bak';
 
 export interface Transport {
 	start: boolean;
@@ -6,13 +6,31 @@ export interface Transport {
 	stop: boolean;
 }
 
+const domyslne: Record<Rodzaj, number> = { praca: PLAN.praca[0], przerwa: PLAN.przerwy[0] };
+
+function najpozniejszyOdcinek(stan: Stan, rodzaj?: Rodzaj): Odcinek | undefined {
+	return Object.values(stan.dni)
+		.flatMap((d) => d.odcinki)
+		.filter((o) => !rodzaj || o.rodzaj === rodzaj)
+		.reduce<Odcinek | undefined>((najpozniejszy, o) => (!najpozniejszy || o.start > najpozniejszy.start ? o : najpozniejszy), undefined);
+}
+
 function ostatniWybor(stan: Stan): Wybor | undefined {
 	if (stan.etap) return { rodzaj: stan.etap.rodzaj, minuty: stan.etap.minuty };
 	if (stan.ostatni) return stan.ostatni;
-	const ostatniOdcinek = Object.values(stan.dni)
-		.flatMap((d) => d.odcinki)
-		.reduce<Odcinek | undefined>((najpozniejszy, o) => (!najpozniejszy || o.start > najpozniejszy.start ? o : najpozniejszy), undefined);
+	const ostatniOdcinek = najpozniejszyOdcinek(stan);
 	return ostatniOdcinek && { rodzaj: ostatniOdcinek.rodzaj, minuty: ostatniOdcinek.minuty };
+}
+
+export function wyborRodzaju(stan: Stan, rodzaj: Rodzaj): Wybor {
+	if (stan.ostatni?.rodzaj === rodzaj) return stan.ostatni;
+	return { rodzaj, minuty: najpozniejszyOdcinek(stan, rodzaj)?.minuty ?? domyslne[rodzaj] };
+}
+
+export function przelaczRodzaj(stan: Stan, rodzaj: Rodzaj, teraz: number): Stan | undefined {
+	const etap = normalizuj(stan, teraz).etap;
+	if (!etap || etap.rodzaj === rodzaj) return undefined;
+	return zacznij(stan, rodzaj, wyborRodzaju(stan, rodzaj).minuty, teraz);
 }
 
 export function transport(stan: Stan, teraz: number): Transport {

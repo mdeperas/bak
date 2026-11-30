@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dzwiekWspolgrajacy, type Kontekst, type SesjaAudio } from './dzwiek';
 
-function wezel() {
-	const param = { value: 0, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
+function wezel(szczyty: number[] = []) {
+	const param = { value: 0, setValueAtTime: () => {}, exponentialRampToValueAtTime: (v: number) => void (v > 0.001 && szczyty.push(v)) };
 	const atrapa = {
 		frequency: param,
 		gain: param,
@@ -28,6 +28,7 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 	const typyPrzyUtworzeniu: string[] = [];
 	const zdarzenia: string[] = [];
 	const zaplanowane: { ms: number; akcja: () => void; anulowane: boolean }[] = [];
+	const szczyty: number[] = [];
 	let stan = 'suspended';
 	const kontekst: Kontekst = {
 		get state() {
@@ -48,7 +49,7 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 			zdarzenia.push(`ton:${sesja.type}`);
 			return wezel() as unknown as OscillatorNode;
 		},
-		createGain: () => wezel() as unknown as GainNode
+		createGain: () => wezel(szczyty) as unknown as GainNode
 	};
 	const dzwiek = dzwiekWspolgrajacy({
 		sesja: zSesja ? sesja : undefined,
@@ -69,7 +70,7 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 		await new Promise((gotowe) => setTimeout(gotowe, 0));
 	};
 	const przerwij = () => void (stan = 'interrupted');
-	return { dzwiek, sesja, przelaczenia, typyPrzyUtworzeniu, zdarzenia, zaplanowane, uplyw, przerwij };
+	return { dzwiek, sesja, przelaczenia, typyPrzyUtworzeniu, zdarzenia, zaplanowane, szczyty, uplyw, przerwij };
 }
 
 describe('dźwięk współgrający z innymi apkami', () => {
@@ -107,6 +108,20 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(dzwiek.zagraj('praca')).toBe(true);
 		expect(zdarzenia.filter((z) => z.startsWith('ton:'))).toEqual(['ton:playback', 'ton:playback', 'ton:playback']);
 		expect(zdarzenia.filter((z) => z.startsWith('resume:')).at(-1)).toBe('resume:playback');
+		await uplyw();
+		expect(sesja.type).toBe('ambient');
+	});
+
+	it('przypomnienie Freestyle to jeden cichy ton, też w playback i z powrotem na ambient', async () => {
+		const { dzwiek, sesja, zdarzenia, szczyty, uplyw } = uklad();
+		dzwiek.odblokuj();
+		await uplyw();
+		dzwiek.zagraj('praca');
+		const glosnyKoniec = Math.max(...szczyty.splice(0));
+		expect(dzwiek.zagraj('przypomnienie')).toBe(true);
+		expect(zdarzenia.filter((z) => z.startsWith('ton:'))).toHaveLength(4);
+		expect(Math.max(...szczyty)).toBeLessThan(glosnyKoniec / 2);
+		expect(sesja.type).toBe('playback');
 		await uplyw();
 		expect(sesja.type).toBe('ambient');
 	});

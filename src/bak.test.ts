@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaMinuty, nadwyzkaTekst, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -53,6 +53,18 @@ describe('bak', () => {
 		s = zasygnalizowany(s);
 		expect(doSygnalu(s, o(8, 9))).toBe(false);
 		expect(doSygnalu(zatrzymaj(s, o(8, 9)), o(8, 9))).toBe(false);
+	});
+
+	it('Freestyle: sygnał przypomnienia raz po 25 min pracy, licznik i bak lecą dalej', () => {
+		let s = zacznij(pustyStan(), 'praca', 0, o(8));
+		expect(doSygnalu(s, o(8, 25) - 1)).toBe(false);
+		expect(doSygnalu(s, o(8, 25))).toBe(true);
+		s = zasygnalizowany(s);
+		expect(doSygnalu(s, o(9))).toBe(false);
+		const w = widokDnia(s, o(9));
+		expect(w.etap).toMatchObject({ minuty: 0, freestyle: true, uplynelo: 60 * min, faza: 'przypomniany', nadwyzka: 0 });
+		expect(w.zuzyte).toBe(60 * min);
+		expect(dekoduj(JSON.stringify(s))).toEqual(s);
 	});
 
 	it('blok to 90 min pracy: zrobiony, trwa, czeka', () => {
@@ -114,7 +126,8 @@ describe('bak', () => {
 	it('w pracy, która przekracza granicę bloku, mówi o dużej przerwie', () => {
 		let s = praca(pustyStan(), o(8), 80);
 		s = zacznij(s, 'praca', 20, o(9, 30));
-		expect(widokDnia(s, o(9, 35)).komunikat).toBeUndefined();
+		expect(widokDnia(s, o(9, 34)).komunikat).toBeUndefined();
+		expect(widokDnia(s, o(9, 35)).komunikat).toBe('Zostało 5 min');
 		expect(widokDnia(s, o(9, 41)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
 	});
 
@@ -190,11 +203,6 @@ describe('bak', () => {
 		expect(czas(270 * min)).toBe('4 h 30 min');
 		expect(czas(180 * min)).toBe('3 h');
 		expect(czas(45 * min + 59_000)).toBe('45 min');
-		expect(zegar(25 * min)).toBe('25:00');
-		expect(zegar(61_500)).toBe('1:02');
-		expect(nadwyzkaTekst(1000)).toBe('+1 min');
-		expect(nadwyzkaTekst(7 * min)).toBe('+7 min');
-		expect(nadwyzkaMinuty(7 * min)).toBe('+7');
 		expect(krotko(225 * min + 59_000)).toBe('3:45');
 		expect(krotko(0)).toBe('0:00');
 	});

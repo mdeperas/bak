@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { etap, minie, podrobGranice, przycisk } from './podrobki';
+import { etap, minie, okolo, podrobGranice, przycisk } from './podrobki';
 
 test('„Praca” i „Przerwa” rozwijają długości, wybór od razu startuje, stuknięcie obok, ponowne i Esc zwijają', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
@@ -13,9 +13,9 @@ test('„Praca” i „Przerwa” rozwijają długości, wybór od razu startuje
 
 	await praca.click();
 	await expect(praca).toHaveAttribute('aria-expanded', 'true');
-	await expect(opcjePracy).toHaveCount(3);
-	for (const [i, minuty] of [20, 25, 30].entries()) {
-		await expect(opcjePracy.nth(i)).toHaveAccessibleName(`Praca ${minuty} min`);
+	await expect(opcjePracy).toHaveCount(4);
+	for (const [i, dlugosc] of ['20 min', '25 min', '30 min', 'Freestyle'].entries()) {
+		await expect(opcjePracy.nth(i)).toHaveAccessibleName(`Praca ${dlugosc}`);
 		await expect(opcjePracy.nth(i)).toBeInViewport({ ratio: 1 });
 		const ramka = (await opcjePracy.nth(i).boundingBox())!;
 		expect(ramka.height).toBeGreaterThanOrEqual(48);
@@ -30,18 +30,18 @@ test('„Praca” i „Przerwa” rozwijają długości, wybór od razu startuje
 	await expect(opcjePracy).toHaveCount(0);
 
 	await przerwa.click();
-	await expect(opcjePrzerwy).toHaveCount(2);
-	await expect(opcjePrzerwy.first()).toHaveAccessibleName('Przerwa 5 min');
+	await expect(opcjePrzerwy).toHaveCount(3);
+	for (const [i, dlugosc] of ['5 min', '10 min', 'Freestyle'].entries()) await expect(opcjePrzerwy.nth(i)).toHaveAccessibleName(`Przerwa ${dlugosc}`);
 	await praca.click();
 	await expect(opcjePrzerwy).toHaveCount(0);
-	await expect(opcjePracy).toHaveCount(3);
+	await expect(opcjePracy).toHaveCount(4);
 	await page.keyboard.press('Escape');
 	await expect(opcjePracy).toHaveCount(0);
 	await expect(praca).toBeFocused();
 
 	await etap(page, 'Praca', 30);
 	await expect(opcjePracy).toHaveCount(0);
-	await expect(page.getByRole('timer')).toHaveText('30:00');
+	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
 	await expect(page.locator('.nazwa')).toHaveText('Praca 30');
 	await expect(praca).toHaveAttribute('data-trwa', 'true');
 	await etap(page, 'Przerwa', 5);
@@ -82,13 +82,13 @@ test('▶ ⏸ ■: ikony bez napisów, aktywne tylko gdy mają sens, ▶ wznawia
 	await expect(page.locator('.nazwa')).toHaveText('Pauza');
 	await aktywne([true, false, true]);
 	await minie(page, 5);
-	await expect(page.getByRole('timer')).toHaveText(/^(8:00|7:59)$/);
+	await expect(page.getByRole('timer')).toHaveText(okolo('2:00'));
 
 	await start.click();
 	await expect(page.locator('.nazwa')).toHaveText('Przerwa 10');
 	await aktywne([false, true, true]);
 	await minie(page, 1);
-	await expect(page.getByRole('timer')).toHaveText(/^(7:00|6:59)$/);
+	await expect(page.getByRole('timer')).toHaveText(okolo('3:00'));
 
 	await stop.click();
 	await expect(page.getByRole('timer')).toHaveText('—');
@@ -97,5 +97,5 @@ test('▶ ⏸ ■: ikony bez napisów, aktywne tylko gdy mają sens, ▶ wznawia
 	await aktywne([true, false, false]);
 	await start.click();
 	await expect(page.locator('.nazwa')).toHaveText('Przerwa 10');
-	await expect(page.getByRole('timer')).toHaveText('10:00');
+	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
 });

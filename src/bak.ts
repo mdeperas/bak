@@ -1,3 +1,7 @@
+import { MINUTA, odczyt, progMs, type Odczyt } from './stoper';
+
+export { MINUTA };
+
 export const PLAN = {
 	bloki: 3,
 	blokMin: 90,
@@ -8,7 +12,6 @@ export const PLAN = {
 	ostrzezenieMin: 5
 } as const;
 
-export const MINUTA = 60_000;
 const NAJKROTSZY_ODCINEK_MS = 1000;
 
 export type Rodzaj = 'praca' | 'przerwa';
@@ -62,12 +65,9 @@ export interface Blok {
 	wypelnienie: number;
 }
 
-export interface WidokEtapu {
+export interface WidokEtapu extends Odczyt {
 	rodzaj: Rodzaj;
 	minuty: number;
-	uplynelo: number;
-	zostalo: number;
-	nadwyzka: number;
 	pauza: boolean;
 }
 
@@ -113,12 +113,8 @@ function dzien(stan: Stan, klucz: string): Dzien {
 const liczonyOd = (etap: Etap) => etap.liczonyOd ?? etap.start;
 
 export const uplynelo = (etap: Etap, teraz: number) => (etap.pauzaOd ?? teraz) - etap.start - (etap.wstrzymane ?? 0);
-export const zostaloEtapu = (etap: Etap, teraz: number) => etap.minuty * MINUTA - uplynelo(etap, teraz);
+export const zostaloEtapu = (etap: Etap, teraz: number) => progMs(etap.rodzaj, etap.minuty) - uplynelo(etap, teraz);
 export const wPauzie = (etap: Etap) => etap.pauzaOd !== undefined;
-
-export function przedKoncemPracy(etap: Etap, teraz: number): boolean {
-	return etap.rodzaj === 'praca' && etap.minuty > PLAN.ostrzezenieMin && zostaloEtapu(etap, teraz) <= PLAN.ostrzezenieMin * MINUTA;
-}
 
 function zDopisanaPauza(stan: Stan, start: number, koniec: number): Stan {
 	if (koniec - start < NAJKROTSZY_ODCINEK_MS) return stan;
@@ -305,13 +301,23 @@ function bezPauz(od: number, koniec: number, pauzy: Przedzial[]): number {
 }
 
 const minuty = (ms: number) => Math.ceil(ms / MINUTA);
+const ostrzezenieMs = PLAN.ostrzezenieMin * MINUTA;
+const doKoncaBloku = (zuzyte: number) => blokMs - (zuzyte % blokMs);
+
+export function zostaloBloku(surowy: Stan, teraz: number): number | undefined {
+	const stan = normalizuj(surowy, teraz);
+	if (stan.etap?.rodzaj !== 'praca') return undefined;
+	return doKoncaBloku(pracaW(odcinkiDnia(stan, kluczDnia(teraz), teraz)));
+}
+
+export const przedKoncemBloku = (zostalo: number | undefined): zostalo is number => zostalo !== undefined && zostalo <= ostrzezenieMs;
 
 function komunikat(etap: Etap | undefined, odcinki: Odcinek[], pauzy: Przedzial[], teraz: number, pusty: boolean): string | undefined {
 	const blok = ostatniaPracaZBlokiem(pracePoPauzach(etap ? odcinki.filter((o) => o.start < etap.start) : odcinki, pauzy));
 	if (etap?.rodzaj === 'praca') {
 		const biezaca = ostatniaPracaZBlokiem(pracePoPauzach(odcinki, pauzy));
 		if (biezaca && biezaca.koniec > etap.start) return 'Blok zrobiony. Czas na dużą przerwę';
-		if (przedKoncemPracy(etap, teraz) && zostaloEtapu(etap, teraz) > 0) return `Zostało ${PLAN.ostrzezenieMin} min`;
+		if (przedKoncemBloku(doKoncaBloku(pracaW(odcinki)))) return `Zostało ${PLAN.ostrzezenieMin} min`;
 		const przerwa = blok ? bezPauz(blok.koniec, etap.start, pauzy) : Infinity;
 		if (przerwa < duzaPrzerwaMs) return `Przerwa po bloku za krótka: ${Math.floor(przerwa / MINUTA)} z ${PLAN.duzaPrzerwaMin} min`;
 	} else if (blok) {
@@ -339,14 +345,7 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		const wypelnienie = Math.min(1, Math.max(0, (zuzyte - i * blokMs) / blokMs));
 		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? stanNiepelnego : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
 	});
-	const widokEtapu = etap && {
-		rodzaj: etap.rodzaj,
-		minuty: etap.minuty,
-		uplynelo: uplynelo(etap, teraz),
-		zostalo: Math.max(0, zostaloEtapu(etap, teraz)),
-		nadwyzka: Math.max(0, -zostaloEtapu(etap, teraz)),
-		pauza: wPauzie(etap)
-	};
+	const widokEtapu = etap && { rodzaj: etap.rodzaj, minuty: etap.minuty, pauza: wPauzie(etap), ...odczyt(etap.rodzaj, etap.minuty, uplynelo(etap, teraz), wPauzie(etap)) };
 	return {
 		napisZostalo: czas(Math.max(0, pojemnosc - Math.floor(zuzyte / MINUTA) * MINUTA)),
 		pojemnosc,
@@ -385,14 +384,6 @@ export function czas(ms: number): string {
 	if (h === 0) return `${m} min`;
 	return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
-
-export function zegar(ms: number): string {
-	const sekundy = Math.ceil(Math.max(0, ms) / 1000);
-	return `${Math.floor(sekundy / 60)}:${String(sekundy % 60).padStart(2, '0')}`;
-}
-
-export const nadwyzkaMinuty = (ms: number) => `+${Math.max(1, Math.floor(ms / MINUTA))}`;
-export const nadwyzkaTekst = (ms: number) => `${nadwyzkaMinuty(ms)} min`;
 
 const liczba = (w: unknown): w is number => typeof w === 'number' && Number.isFinite(w);
 const rodzaj = (w: unknown): w is Rodzaj => w === 'praca' || w === 'przerwa';

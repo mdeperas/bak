@@ -33,12 +33,18 @@ const trybSpoczynku: TrybSesji = 'ambient';
 
 type Ton = [hz: number, sekundy: number, opoznienie: number];
 
+const GLOSNO = 0.3;
+const CICHO = 0.08;
+
 const tony: Record<Sygnal, Ton[]> = {
 	praca: [[784, 0.4, 0], [659, 0.4, 0.22], [523, 0.8, 0.44]],
 	przerwa: [[523, 0.35, 0], [659, 0.35, 0.2], [784, 0.7, 0.4]],
 	ostrzezenie: [[1175, 0.18, 0], [1175, 0.18, 0.3], [1175, 0.18, 0.6]],
-	odliczanie: [[990, 0.12, 0]]
+	odliczanie: [[990, 0.12, 0]],
+	przypomnienie: [[660, 0.9, 0]]
 };
+
+const glosnosc: Record<Sygnal, number> = { praca: GLOSNO, przerwa: GLOSNO, ostrzezenie: GLOSNO, odliczanie: GLOSNO, przypomnienie: CICHO };
 
 const ciszaPrzedUspieniemMs = 2000;
 
@@ -83,12 +89,12 @@ export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie}: GraniceDz
 			for (const [hz, sekundy, opoznienie] of tony[sygnal]) {
 				const t = audio.currentTime + opoznienie;
 				const oscylator = audio.createOscillator();
-				const glosnosc = audio.createGain();
+				const wzmocnienie = audio.createGain();
 				oscylator.frequency.value = hz;
-				glosnosc.gain.setValueAtTime(0.0001, t);
-				glosnosc.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
-				glosnosc.gain.exponentialRampToValueAtTime(0.0001, t + sekundy);
-				oscylator.connect(glosnosc).connect(audio.destination);
+				wzmocnienie.gain.setValueAtTime(0.0001, t);
+				wzmocnienie.gain.exponentialRampToValueAtTime(glosnosc[sygnal], t + 0.02);
+				wzmocnienie.gain.exponentialRampToValueAtTime(0.0001, t + sekundy);
+				oscylator.connect(wzmocnienie).connect(audio.destination);
 				oscylator.start(t);
 				oscylator.stop(t + sekundy + 0.05);
 			}

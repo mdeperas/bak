@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { etap, minie, nagranie, podrobGranice, pozycjaMenu, przycisk, udajPaskiTelefonu, zMenu } from './podrobki';
+import { dopisek, etap, minie, nagranie, okolo, podrobGranice, pozycjaMenu, przycisk, udajPaskiTelefonu, zMenu } from './podrobki';
 
 const zostalo = (page: Page) => page.locator('.zostalo b');
 const blok = (page: Page, numer: number) => page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').nth(numer - 1);
@@ -7,7 +7,7 @@ const pasek = (page: Page, numer: number) => blok(page, numer).getByRole('button
 const paliwo = (page: Page, numer: number) =>
 	blok(page, numer).evaluate((li) => li.querySelector('.paliwo')!.getBoundingClientRect().width / li.querySelector('.tor')!.getBoundingClientRect().width);
 
-test('praca odlicza, pika raz na koniec, liczy nadwyżkę na czerwono i zjada bak', async ({ page }) => {
+test('praca liczy w górę, pika raz przy celu, liczy dalej z nadwyżką na czerwono i zjada bak', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(zostalo(page)).toHaveText('4 h 30 min');
@@ -16,29 +16,30 @@ test('praca odlicza, pika raz na koniec, liczy nadwyżkę na czerwono i zjada ba
 
 	await etap(page, 'Praca', 25);
 	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
-	await expect(page.getByRole('timer')).toHaveText('25:00');
+	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
 	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: w toku, 1:30 zostało');
 	await expect(blok(page, 1).locator('.podpis')).toHaveText('1');
 	await minie(page, 10);
-	await expect(page.getByRole('timer')).toHaveText('15:00');
+	await expect(page.getByRole('timer')).toHaveText(okolo('10:00'));
 	expect(await paliwo(page, 1)).toBeCloseTo(80 / 90, 2);
 	await expect(zostalo(page)).toHaveText('4 h 20 min');
 	expect((await nagranie(page)).sygnaly).toEqual([]);
 
 	await minie(page, 10);
-	await expect(page.getByRole('status')).toHaveText('Zostało 5 min');
-	expect((await nagranie(page)).sygnaly).toEqual(['ostrzezenie']);
+	await expect(page.getByRole('status')).toHaveText('');
+	expect((await nagranie(page)).sygnaly).toEqual([]);
 	await minie(page, 12);
-	await expect(page.getByRole('timer')).toHaveText('+7 min');
+	await expect(page.getByRole('timer')).toHaveText(okolo('32:00'));
+	await expect(dopisek(page)).toHaveText(okolo('+7:00'));
 	await expect(page.getByRole('timer')).toHaveCSS('color', /rgb\(2\d\d, \d+, \d+\)/);
 	await expect(page.getByText('zużyte 32 min')).toBeVisible();
-	expect((await nagranie(page)).sygnaly).toEqual(['ostrzezenie', 'praca']);
+	expect((await nagranie(page)).sygnaly).toEqual(['praca']);
 	expect((await nagranie(page)).trzymania).toBeGreaterThan(0);
 
 	await etap(page, 'Przerwa', 5);
 	await minie(page, 6);
 	await expect(page.getByText('zużyte 32 min')).toBeVisible();
-	expect((await nagranie(page)).sygnaly).toEqual(['ostrzezenie', 'praca', 'przerwa']);
+	expect((await nagranie(page)).sygnaly).toEqual(['praca', 'przerwa']);
 
 	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zaczęty, 0:58 zostało');
 	await przycisk(page, 'Stop').click();
@@ -57,7 +58,8 @@ test('etap przeżywa zamknięcie apki i liczy od startu, bez drugiego sygnału',
 	await expect(page.getByRole('status')).toHaveText('');
 	await page.reload();
 	await minie(page, 1);
-	await expect(page.getByRole('timer')).toHaveText('+2 min');
+	await expect(page.getByRole('timer')).toHaveText(okolo('22:00'));
+	await expect(dopisek(page)).toHaveText(okolo('+2:00'));
 	await expect(page.locator('.nazwa')).toHaveText('Praca 20 · po czasie');
 	expect((await nagranie(page)).sygnaly).toEqual([]);
 });
@@ -74,7 +76,7 @@ test('po bloku 90 min podpowiada dużą przerwę i ostrzega przy krótszej, ale 
 	await minie(page, 10);
 	await etap(page, 'Praca', 25);
 	await expect(page.getByRole('status')).toHaveText('Przerwa po bloku za krótka: 10 z 20 min');
-	await expect(page.getByRole('timer')).toHaveText('25:00');
+	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
 	await expect(blok(page, 2)).toHaveAttribute('data-stan', 'trwa');
 });
 
@@ -172,7 +174,8 @@ test('o północy bak sam wraca do pełna, praca po północy idzie na nowy dzie
 	await expect(zostalo(page)).toHaveText('3 h 50 min');
 	await minie(page, 25);
 	await expect(zostalo(page)).toHaveText('4 h 25 min');
-	await expect(page.getByRole('timer')).toHaveText('+35 min');
+	await expect(page.getByRole('timer')).toHaveText(okolo('65:00'));
+	await expect(dopisek(page)).toHaveText(okolo('+35:00'));
 });
 
 for (const [opis, rozmiar, paskiTelefonu] of [
