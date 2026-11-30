@@ -33,7 +33,7 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await expect(page.getByRole('status')).toHaveText('Zapisano plik');
 	await expect.poll(async () => (await udostepnione(page)).length).toBe(1);
 	const [plik] = await udostepnione(page);
-	expect(plik.nazwa).toBe('bak-2026-11-30.json');
+	expect(plik.nazwa).toBe('rytm-pracy-2026-11-30.json');
 	const dane = JSON.parse(plik.tekst);
 	expect(Object.keys(dane.dni)).toEqual(['2026-11-29', '2026-11-30']);
 	expect(dane.dni['2026-11-30'].dolewki).toBe(1);
@@ -50,7 +50,7 @@ test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym'
 	await zMenu(page, 'Tydzień');
 	const pobranie = page.waitForEvent('download');
 	await przycisk(page, 'Eksport').click();
-	expect((await pobranie).suggestedFilename()).toBe('bak-2026-11-30.json');
+	expect((await pobranie).suggestedFilename()).toBe('rytm-pracy-2026-11-30.json');
 	await expect(page.getByRole('status')).toHaveText('Zapisano plik');
 
 	await przycisk(page, 'Wróć').click();

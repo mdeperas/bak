@@ -1,4 +1,4 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-node ikony.mjs
+node ikony.mjs "$@"

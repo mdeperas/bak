@@ -1,6 +1,6 @@
-# Bak
+# Rytm pracy (repo `bak`)
 
-PWA na iPhone'a: dzień 4,5 h czystej pracy (3 bloki × 90 min), który się NAPEŁNIA: sumatory „Praca” (czerwony, z celem „2:10 / 4:30”)
+PWA na iPhone'a (nazwa widoczna „Rytm pracy” od 30.11.2026; w kodzie, adresie `/bak/`, kluczach `bak.*` i cache SW zostaje „bak”): dzień 4,5 h czystej pracy (3 bloki × 90 min), który się NAPEŁNIA: sumatory „Praca” (czerwony, z celem „2:10 / 4:30”)
 i „Przerwy” (zielony), pod nimi paski bloków jako oś czasu z szablonem [praca 30][przerwa 10][praca 30][przerwa 10][praca 30]
 i „długa przerwa 20–30 min” między paskami. Praca jest wszędzie czerwona, przerwa zielona. Ręczne etapy:
 „Praca” rozwija 20/25/30/Freestyle, „Przerwa” 5/10/Freestyle (wybór od razu startuje; stuknięcie drugiego rodzaju w trakcie etapu od razu
@@ -14,13 +14,15 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - Vite + czysty TypeScript, bez frameworka i bez zależności w runtime; dev: `vite`, `typescript`, `vitest`, `@playwright/test`.
   Raz po klonie: `npm ci && npx playwright install webkit chromium`.
 - Bramka commitu (Vitest, limit 30 s): `npm test`. Bramka merge'a, razem z commitu (Playwright, WebKit + profil iPhone 15,
-  strefa `Europe/Warsaw`, limit 5 min, sam buduje i stawia `vite preview` na porcie 4173): `npm run e2e`.
+  strefa `Europe/Warsaw`, limit 5 min, sam buduje i stawia `vite preview` na porcie 4173, inny port: `E2E_PORT=4174`): `npm run e2e`.
   `e2e/uklad.spec.ts` (rozmiar pierścienia i cyfr) idzie też w Chromium: tam `cqh` w kontenerze bez stałej wysokości dawał 0 px.
 - Build: `npm run build` → `dist/` (`base` `/bak/` pod Pages). Dev: `npm run dev`.
 - Publikacja: publiczne repo `mdeperas/bak`, strona `https://mdeperas.github.io/bak/`. Workflow `.github/workflows/pages.yml`
   (push na `master`): `npm ci` → `npm test` → `npm run e2e` → build → deploy Pages; czerwony test = brak deployu.
   Przebieg: `gh run watch -R mdeperas/bak`. W repo nie ma sekretów i nie mogą się pojawić.
-- Ikony: źródło `ikona.svg`, PNG w `public/` z `bin/generuj-ikony` (render WebKitem Playwrighta).
+- Ikony: źródło `ikona.svg` (panel LCD w metalowej ramce, 7 segmentów: 3 czerwone | 1 zielony | 3 czerwone = praca 30 | przerwa | praca 30),
+  PNG w `public/` (32 favicon, 180 apple-touch, 192/512, `ikona-maskable-512.png` ze znakiem w 80%) z `bin/generuj-ikony` (render WebKitem Playwrighta);
+  `bin/generuj-ikony <ścieżka.png>` dokłada AppIcon 1024 bez przezroczystości (JPEG → `sips`) dla `bak-ios`. Tytuł, manifest i ikony pilnuje `e2e/nazwa.spec.ts`.
 - Styl „zegarek LCD z lat 80”: fonty DSEG7/DSEG14 Classic Bold (OFL 1.1, `src/fonty/` z `DSEG-LICENSE.txt`, bez CDN; Vite dokłada je do `dist/assets`,
   więc trafiają do precache). Cyfry 7-segmentowe z bladymi „wyłączonymi” segmentami (`.cyfry::before` z `data-duch`, cyfry zamienione na 8),
   wyświetlacz w metalowej ramce (`--metal`, `--lcd`), złote nadruki (`--nadruk`, START/PAUZA/STOP z `data-nadruk`). Bez nazw marek i kopii modeli.
@@ -103,7 +105,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 
 ## Ręcznie na iPhonie (czego Playwright nie sprawdzi)
 
-- W1 Instalacja: Safari → `https://mdeperas.github.io/bak/` → Udostępnij → „Do ekranu początkowego” → ikona z łukiem paliwa.
+- W1 Instalacja: Safari → `https://mdeperas.github.io/bak/` → Udostępnij → „Do ekranu początkowego” → ikona: panel LCD z segmentami czerwony-zielony-czerwony, podpis „Rytm pracy”.
 - W2 Start z ikony: pełny ekran, ciemne tło pod paskiem stanu; cyfry 7-segmentowe od razu (bez mignięcia zwykłym fontem także offline).
 - W3 „Praca” → 20 → telefon odłożony → ekran nie gaśnie; licznik od 0:00 w górę na czerwono, pierścień się zapełnia, suma „Praca” rośnie co minutę;
   po 20 min sygnał, licznik leci dalej („21:30”) czerwony, a pierścień i „+1:30” jasne i migają (przy „Ogranicz ruch” jasne bez migania).
@@ -112,13 +114,13 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W6 „Praca” → 20 → w ostatnich 3 s przed 20:00 trzy tyknięcia, potem sygnał końca. Krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”
   dopiero 5 min przed końcem bloku 90 min (np. przy 85 min pracy dnia), nie przed końcem etapu.
 - W7 ⏸ → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry, sumy i paski bez zmian; ▶ liczy dalej.
-- W8 Start z ikony: „Bak”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
+- W8 Start z ikony: „Rytm pracy”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
 - W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Popraw czas bloku”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
 - W10 „Praca” → 20/25/30/Freestyle nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10/Freestyle. W trakcie pracy jedno
   stuknięcie „Przerwa” od razu zaczyna przerwę (ostatnią długość), drugie rozwija długości. „Praca” czerwona, „Przerwa” zielona. ▶ ⏸ ■: aktywne jak jasne klawisze magnetowidu
   (▶ w kolorze etapu, który wznowi), nieaktywne „wciśnięte” z przerywanym konturem i szarą ikoną, wyraźnie widoczne także w słońcu (`e2e/kontrast.spec.ts`: ≥ 3:1);
   po ■ ▶ zaczyna ten sam etap od nowa.
-- W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej.
+- W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Rytmu pracy, stukanie, start etapu → YouTube gra dalej.
   „Praca” → 20 bez dotykania telefonu: alarm 5 min i sygnał końca etapu słychać mimo wyciszenia; YouTube może się wtedy zatrzymać — tak ma być.
 - W12 Paski: pusty pasek ma widoczne pięć slotów (praca 30, przerwa 10, praca 30, przerwa 10, praca 30); praca wypełnia go od lewej na czerwono,
   przerwa na zielono, w kolejności; praca dłuższa niż 30 min wchodzi czerwienią na zielony slot, a ciemna podziałka zostaje widoczna. Obok paska

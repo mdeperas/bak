@@ -551,7 +551,7 @@ const akcje: Record<string, () => void> = {
 		rysuj();
 	},
 	eksport: () => {
-		const nazwaPliku = `bak-${kluczDnia(srodowisko.teraz())}.json`;
+		const nazwaPliku = `rytm-pracy-${kluczDnia(srodowisko.teraz())}.json`;
 		wynikEksportu.textContent = '';
 		void srodowisko.udostepnij(new File([JSON.stringify(stan, null, 2)], nazwaPliku, { type: 'application/json' })).then((wynik) => {
 			wynikEksportu.textContent = tekstEksportu[wynik];
