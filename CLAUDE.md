@@ -42,9 +42,11 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   Niski ekran (≤ 640 px): paski w trzech kolumnach, napisy mniejsze, bez podpowiedzi instalacji — mieści się 480 px bez przewijania.
   Podpowiedź instalacji tylko w Safari: chowa ją `zainstalowana()` i `@media (display-mode: standalone)`.
   `e2e/zapis.spec.ts` wczytuje stan zapisany przez `236d253` — format `bak.stan` ma przechodzić aktualizacje bez zmian.
-- `src/dzwiek.ts`: sygnały Web Audio współgrające z innymi apkami — `navigator.audioSession.type = 'ambient'` od startu i przed każdym dźwiękiem
-  (`playback` przerywał YouTube w tle), `AudioContext` dopiero przy dotknięciu (iOS wymaga gestu), usypiany 2 s po sygnale. Cena `ambient`:
-  przełącznik wyciszenia iPhone'a wycisza też sygnały. Test: `src/dzwiek.test.ts`.
+- `src/dzwiek.ts`: sygnały Web Audio współgrające z innymi apkami — `navigator.audioSession.type = 'ambient'` od startu, przy dotknięciu
+  i w spoczynku (`playback` przerywał YouTube w tle); tuż przed sygnałem tryb ze stałej `trybSygnalu` (`'transient'` | `'ambient'` | `'playback'`,
+  teraz `transient`), uśpienie kontekstu 2 s po ostatnim tonie, dopiero potem powrót na `ambient` — tyknięcia 3-2-1 i koniec to jedna seria, jedno przełączenie.
+  `AudioContext` dopiero przy dotknięciu (iOS wymaga gestu). WebKit mapuje `transient` na tę samą kategorię co `ambient` (`AmbientSound`),
+  więc przełącznik wyciszenia może dalej wyciszać sygnały; rozstrzyga W11, w razie porażki zmień `trybSygnalu`. Test: `src/dzwiek.test.ts`.
 - Granice: `src/srodowisko.ts` (zegar, interwał, widoczność, Web Audio, Wake Lock, `localStorage`, `confirm`, udostępnianie pliku, rejestracja SW).
   Podróbki e2e: `window.__bakPodrobki` tylko przez `page.addInitScript` (`e2e/podrobki.ts`: dźwięk i Wake Lock nagrywane, `podrobUdostepnianie`);
   czas przez `page.clock` Playwrighta. W widoku bez `if e2e`.
@@ -71,5 +73,6 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
 - W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: przygaszone, gdy nie działają;
   po ■ ▶ zaczyna ten sam etap od nowa.
-- W11 YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej. „Praca” → 20 bez dotykania telefonu: ostrzeżenie 5 min,
-  tyknięcia 3-2-1 i koniec słychać razem z YouTube (wyciszenie przełącznikiem je wycisza — tak ma być).
+- W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej.
+  „Praca” → 20 bez dotykania telefonu: przy ostrzeżeniu 5 min, tyknięciach 3-2-1 i końcu YouTube na chwilę ciszej, sygnał słychać,
+  potem YouTube wraca do normalnej głośności.
