@@ -184,7 +184,7 @@ body:has(.glowny:not([hidden])) {
 }
 .przycisk-paska {
 	display: grid;
-	grid-template-columns: 2.7rem 1fr 5.4rem;
+	grid-template-columns: 2.7rem 1fr;
 	align-items: center;
 	gap: 0.5rem;
 	border-radius: 0.4rem;
@@ -216,10 +216,14 @@ body:has(.glowny:not([hidden])) {
 }
 .tor {
 	position: relative;
-	height: clamp(0.6rem, 1.6dvh, 0.9rem);
+	height: clamp(1.3rem, 3dvh, 1.6rem);
 	border-radius: 999px;
 	background: var(--tor);
 	overflow: hidden;
+	transition: height 0.3s ease;
+}
+.pasek-bloku[data-aktywny='true'] .tor {
+	height: clamp(1.9rem, 4.6dvh, 2.5rem);
 }
 .paliwo {
 	display: block;
@@ -229,22 +233,29 @@ body:has(.glowny:not([hidden])) {
 	background: linear-gradient(90deg, color-mix(in srgb, var(--k) 75%, #000), var(--k));
 }
 .czas-paska {
-	color: var(--tekst-drugi);
+	position: absolute;
+	top: 50%;
+	left: 0;
+	right: 0;
+	transform: translateY(-50%);
+	padding: 0 0.7rem;
+	color: #fff;
 	font-size: 0.8rem;
 	font-weight: 600;
+	line-height: 1;
 	white-space: nowrap;
 	overflow: hidden;
 	font-variant-numeric: tabular-nums;
+	text-shadow: 0 0 1px #000, 0 0 2px #000, 0 0 4px rgb(0 0 0 / 0.8), 0 1px 2px #000;
 }
 .czas-paska .liczba {
-	color: #fff;
 	font-weight: 800;
 }
-.pasek-bloku[data-stan='trwa'] .czas-paska .liczba {
-	color: var(--k);
+.pasek-bloku[data-stan='zrobiony'] .czas-paska {
+	color: var(--tekst-drugi);
 }
-.pasek-bloku[data-stan='zrobiony'] .czas-paska .liczba {
-	color: #6b6e76;
+.pasek-bloku[data-aktywny='true'] .czas-paska {
+	font-size: 1rem;
 }
 .pasek-bloku[data-stan='trwa'] .podpis {
 	color: var(--k);
@@ -679,7 +690,8 @@ body:has(.glowny:not([hidden])) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.postep {
+	.postep,
+	.tor {
 		transition: none;
 	}
 	.glowny[data-ostatnia-minuta='true'] :is(.cyfry, .postep) {
@@ -706,27 +718,27 @@ body:has(.glowny:not([hidden])) {
 		grid-template-columns: repeat(3, 1fr);
 		gap: 0.2rem 0.5rem;
 		margin: 0;
+		align-items: end;
 	}
 	.przycisk-paska {
-		grid-template-columns: auto 1fr;
-		grid-template-areas: 'podpis czas' 'tor tor';
-		gap: 0.15rem 0.3rem;
+		grid-template-columns: 1fr;
+		gap: 0.15rem;
 	}
 	.przycisk-paska .podpis {
-		grid-area: podpis;
 		text-align: left;
 	}
-	.przycisk-paska .tor {
-		grid-area: tor;
+	.tor {
+		height: 1.15rem;
+	}
+	.pasek-bloku[data-aktywny='true'] .tor {
+		height: 1.5rem;
 	}
 	.czas-paska {
-		grid-area: czas;
+		padding: 0 0.4rem;
 		font-size: 0.7rem;
-		line-height: 1;
-		text-align: right;
 	}
-	.czas-paska .slowo {
-		display: none;
+	.pasek-bloku[data-aktywny='true'] .czas-paska {
+		font-size: 0.78rem;
 	}
 	.podpis {
 		line-height: 1;

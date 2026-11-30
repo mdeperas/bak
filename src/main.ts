@@ -141,7 +141,6 @@ function nowyPasek() {
 	tor.className = 'tor';
 	const paliwo = document.createElement('span');
 	paliwo.className = 'paliwo';
-	tor.append(paliwo);
 	const czasPaska = document.createElement('span');
 	czasPaska.className = 'czas-paska';
 	czasPaska.setAttribute('aria-hidden', 'true');
@@ -150,7 +149,8 @@ function nowyPasek() {
 	const slowo = document.createElement('span');
 	slowo.className = 'slowo';
 	czasPaska.append(liczba, slowo);
-	przycisk.append(podpis, tor, czasPaska);
+	tor.append(paliwo, czasPaska);
+	przycisk.append(podpis, tor);
 	li.append(przycisk);
 	return li;
 }
@@ -175,6 +175,7 @@ function rysujPaski(bloki: Blok[]) {
 		const li = listaPaskow.children[i] as HTMLLIElement;
 		li.dataset.stan = pasek.stan;
 		li.dataset.extra = String(pasek.extra);
+		li.dataset.aktywny = String(pasek.aktywny);
 		li.style.setProperty('--zostalo', String(pasek.zostalo));
 		li.querySelector('.przycisk-paska')!.setAttribute('aria-label', pasek.etykieta);
 		li.querySelector('.podpis')!.textContent = pasek.podpis;

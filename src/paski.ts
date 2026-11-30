@@ -8,6 +8,7 @@ export interface Pasek {
 	zostalo: number;
 	stan: StanBloku;
 	extra: boolean;
+	aktywny: boolean;
 	liczba: string;
 	slowo: string;
 }
@@ -23,6 +24,7 @@ export function czasBloku(blok: Blok, licznik: Licznik): string {
 }
 
 export function paski(bloki: Blok[], licznik: Licznik = 'zostalo'): Pasek[] {
+	const aktywny = bloki.findIndex((blok) => blok.stan !== 'zrobiony');
 	return bloki.map((blok, i) => {
 		const czas = czasBloku(blok, licznik);
 		const slowo = slowoLicznika[licznik];
@@ -33,6 +35,7 @@ export function paski(bloki: Blok[], licznik: Licznik = 'zostalo'): Pasek[] {
 			zostalo: 1 - blok.wypelnienie,
 			stan: blok.stan,
 			extra: blok.extra,
+			aktywny: i === aktywny,
 			liczba: odhaczony ? '✓' : czas,
 			slowo: odhaczony ? '' : slowo
 		};
