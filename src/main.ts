@@ -3,8 +3,8 @@ import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { aktywnyBlok, dlugaPrzerwa, paski, zrobioneMinuty } from './paski';
-import { DLUGA_PRZERWA_MAX, DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
+import { aktywnyBlok, dlugaPrzerwa, paski, zostaloPoKorekcie, zrobioneMinuty } from './paski';
+import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
 import { przelaczRodzaj, start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
@@ -213,7 +213,6 @@ listaPaskow.addEventListener('keydown', (e) => {
 });
 
 const procent = (ms: number, dlugosc: number) => `${(ms / dlugosc) * 100}%`;
-const PUSTA_PRZERWA: DlugaPrzerwa = { ms: 0, dlugosc: DLUGA_PRZERWA_MAX * MINUTA, trwa: false };
 
 function rozmiesc(e: HTMLElement, od: number, ms: number, dlugosc: number) {
 	e.style.left = procent(od, dlugosc);
@@ -248,7 +247,7 @@ function rysujDlugaPrzerwe(e: HTMLElement, przerwa: DlugaPrzerwa, poBloku: numbe
 	e.setAttribute('aria-label', widok.etykieta);
 	e.dataset.trwa = String(widok.trwa);
 	e.dataset.wystarczy = String(widok.wystarczy);
-	e.dataset.pusta = String(przerwa.ms === 0);
+	e.dataset.pusta = String(widok.pusta);
 	e.dataset.zwinieta = String(widok.zwinieta);
 	e.style.setProperty('--szerokosc-przerwy', String(Math.min(1, przerwa.dlugosc / szablonMs)));
 	(e.querySelector('.wypelnienie-przerwy') as HTMLElement).style.width = procent(przerwa.ms, przerwa.dlugosc);
@@ -270,7 +269,7 @@ function rysujPaski(bloki: Blok[], teraz: number) {
 		li.querySelector('.podpis')!.textContent = pasek.podpis;
 		li.querySelector('.opis-paska')!.textContent = pasek.opis;
 		rysujOs(li.querySelector('.tor')!, os.bloki[i]);
-		rysujDlugaPrzerwe(li.querySelector('.dluga-przerwa')!, os.dlugiePrzerwy[i] ?? PUSTA_PRZERWA, i, i === lista.length - 1, pasek.aktywny);
+		rysujDlugaPrzerwe(li.querySelector('.dluga-przerwa')!, os.dlugiePrzerwy[i], i, i === lista.length - 1, pasek.aktywny);
 	});
 	return os;
 }
@@ -499,7 +498,7 @@ function otworzKorekte(blok?: number, powrot: HTMLElement = przyciskMenu) {
 
 wyborBloku.addEventListener('change', pokazZrobioneBloku);
 korekta.addEventListener('close', () => {
-	if (korekta.returnValue === 'zapisz') popraw(Number(wyborBloku.value), PLAN.blokMin - poleZrobione.valueAsNumber);
+	if (korekta.returnValue === 'zapisz') popraw(Number(wyborBloku.value), zostaloPoKorekcie(poleZrobione.valueAsNumber));
 	powrotPoKorekcie.focus();
 });
 

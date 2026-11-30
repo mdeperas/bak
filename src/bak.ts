@@ -12,7 +12,7 @@ export const PLAN = {
 	ostrzezenieMin: 5
 } as const;
 
-const NAJKROTSZY_ODCINEK_MS = 1000;
+export const NAJKROTSZY_ODCINEK_MS = 1000;
 
 export type Rodzaj = 'praca' | 'przerwa';
 
@@ -259,7 +259,8 @@ export function pauzyDnia(stan: Stan, klucz: string, teraz: number): Przedzial[]
 	return [...(dzien(stan, klucz).pauzy ?? []), ...trwajaca];
 }
 
-const pracaW = (odcinki: Odcinek[]) => odcinki.filter((o) => o.rodzaj === 'praca').reduce((suma, o) => suma + (o.koniec - o.start), 0);
+const sumaW = (odcinki: Odcinek[], rodzaj: Rodzaj) => odcinki.filter((o) => o.rodzaj === rodzaj).reduce((suma, o) => suma + (o.koniec - o.start), 0);
+const pracaW = (odcinki: Odcinek[]) => sumaW(odcinki, 'praca');
 
 export const blokMs = PLAN.blokMin * MINUTA;
 const dolewkaMs = PLAN.dolewkaMin * MINUTA;
@@ -295,7 +296,7 @@ function ostatniaPracaZBlokiem(prace: Praca[]): Praca | undefined {
 	return zBlokiem ? prace.at(-1) : undefined;
 }
 
-function bezPauz(od: number, koniec: number, pauzy: Przedzial[]): number {
+export function bezPauz(od: number, koniec: number, pauzy: Przedzial[]): number {
 	const wstrzymane = pauzy.reduce((suma, p) => suma + Math.max(0, Math.min(koniec, p.koniec) - Math.max(od, p.start)), 0);
 	return koniec - od - wstrzymane;
 }
@@ -373,8 +374,7 @@ export function tydzien(surowy: Stan, teraz: number, przesuniecieTygodni: number
 		const klucz = kluczDnia(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getTime());
 		const odcinki = odcinkiDnia(stan, klucz, teraz);
 		const praca = pracaW(odcinki);
-		const przerwy = odcinki.filter((o) => o.rodzaj === 'przerwa').reduce((suma, o) => suma + (o.koniec - o.start), 0);
-		return { klucz, praca, przerwy, plan: planMs, ponadPlan: Math.max(0, praca - planMs) };
+		return { klucz, praca, przerwy: sumaW(odcinki, 'przerwa'), plan: planMs, ponadPlan: Math.max(0, praca - planMs) };
 	});
 }
 

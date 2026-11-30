@@ -28,14 +28,11 @@ describe('oś bloku', () => {
 		expect(szablonMs).toBe(110 * min);
 	});
 
-	it('pusty dzień: trzy puste osie na długość szablonu, dwie puste długie przerwy, sumy zero', () => {
+	it('pusty dzień: trzy puste osie na długość szablonu, po każdej pusta długa przerwa, sumy zero', () => {
 		const os = osDnia([], 3, false);
 		expect(os.bloki).toHaveLength(3);
 		expect(os.bloki.every((b) => b.segmenty.length === 0 && b.dlugosc === szablonMs)).toBe(true);
-		expect(os.dlugiePrzerwy).toEqual([
-			{ ms: 0, dlugosc: 30 * min, trwa: false },
-			{ ms: 0, dlugosc: 30 * min, trwa: false }
-		]);
+		expect(os.dlugiePrzerwy).toEqual(Array(3).fill({ ms: 0, dlugosc: 30 * min, trwa: false }));
 		expect([os.praca, os.przerwy]).toEqual([0, 0]);
 	});
 
@@ -73,6 +70,20 @@ describe('oś bloku', () => {
 		expect(os.przerwy).toBe(27 * min);
 	});
 
+	it('długa przerwa tylko po pracy, która przekroczyła granicę bloku; praca ciągnięta tylko przez pauzę się liczy, nowa praca już nie', () => {
+		const zNowaPraca = osDnia(dzien(['praca', 90], ['praca', 10], ['przerwa', 5]), 3, false);
+		expect(zNowaPraca.dlugiePrzerwy[0].ms).toBe(0);
+		expect(segmenty(zNowaPraca, 1)).toEqual([
+			['praca', 0, 10],
+			['przerwa', 10, 15]
+		]);
+		const praca = (od: number, minuty: number): Odcinek => ({ rodzaj: 'praca', minuty: 30, start: o(8) + od * min, koniec: o(8) + (od + minuty) * min });
+		const przerwa: Odcinek = { rodzaj: 'przerwa', minuty: 5, start: o(8) + 102 * min, koniec: o(8) + 106 * min };
+		const odcinki = [praca(0, 92), praca(97, 5), przerwa];
+		expect(osDnia(odcinki, 3, false, [{ start: o(8) + 92 * min, koniec: o(8) + 97 * min }]).dlugiePrzerwy[0].ms).toBe(4 * min);
+		expect(osDnia(odcinki, 3, false).dlugiePrzerwy[0].ms).toBe(0);
+	});
+
 	it('trwająca przerwa po bloku napełnia długą przerwę na żywo, ponad 30 min oś się wydłuża', () => {
 		const os = osDnia(dzien(['praca', 90], ['przerwa', 34]), 3, true);
 		expect(os.dlugiePrzerwy[0]).toEqual({ ms: 34 * min, dlugosc: 34 * min, trwa: true });
@@ -94,11 +105,11 @@ describe('oś bloku', () => {
 		]);
 	});
 
-	it('praca ponad wszystkie bloki dokłada oś, długie przerwy są między każdą parą', () => {
+	it('praca ponad wszystkie bloki dokłada oś i jej długą przerwę', () => {
 		const os = osDnia(dzien(['praca', 290]), 3, false);
 		expect(os.bloki).toHaveLength(4);
 		expect(os.bloki[3].praca).toBe(20 * min);
-		expect(os.dlugiePrzerwy).toHaveLength(3);
+		expect(os.dlugiePrzerwy).toHaveLength(4);
 	});
 
 	it('z zapisu: trwający etap, pauza bez miejsca na osi, extra blok, oś dzisiaj', () => {

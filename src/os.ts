@@ -1,4 +1,4 @@
-import { blokMs, kluczDnia, MINUTA, normalizuj, odcinkiDnia, wPauzie, type Odcinek, type Rodzaj, type Stan } from './bak';
+import { bezPauz, blokMs, kluczDnia, MINUTA, NAJKROTSZY_ODCINEK_MS, normalizuj, odcinkiDnia, pauzyDnia, wPauzie, type Odcinek, type Przedzial, type Rodzaj, type Stan } from './bak';
 
 export interface Slot {
 	rodzaj: Rodzaj;
@@ -53,7 +53,7 @@ function dopisz(os: OsBloku, rodzaj: Rodzaj, ms: number, trwa: boolean) {
 	os.dlugosc = Math.max(szablonMs, od + ms);
 }
 
-export function osDnia(odcinki: Odcinek[], liczbaBlokow: number, ostatniTrwa: boolean): OsDnia {
+export function osDnia(odcinki: Odcinek[], liczbaBlokow: number, ostatniTrwa: boolean, pauzy: Przedzial[] = []): OsDnia {
 	const bloki: OsBloku[] = [];
 	const dlugiePrzerwy: DlugaPrzerwa[] = [];
 	const blok = (i: number) => (bloki[i] ??= pustaOs());
@@ -74,7 +74,9 @@ export function osDnia(odcinki: Odcinek[], liczbaBlokow: number, ostatniTrwa: bo
 			} else dopisz(blok(Math.floor(praca / blokMs)), 'przerwa', ms, trwa);
 			return;
 		}
-		if (i > 0 && odcinki[i - 1].rodzaj === 'przerwa') poGranicy = false;
+		const poprzednia = odcinki[i - 1];
+		const poPauzie = poprzednia?.rodzaj === 'praca' && o.start > poprzednia.koniec && bezPauz(poprzednia.koniec, o.start, pauzy) < NAJKROTSZY_ODCINEK_MS;
+		if (!poPauzie) poGranicy = false;
 		for (let zostalo = ms; zostalo > 0; ) {
 			const numer = Math.floor(praca / blokMs);
 			const czesc = Math.min(zostalo, (numer + 1) * blokMs - praca);
@@ -91,7 +93,7 @@ export function osDnia(odcinki: Odcinek[], liczbaBlokow: number, ostatniTrwa: bo
 	const liczba = Math.max(liczbaBlokow, bloki.length);
 	return {
 		bloki: Array.from({ length: liczba }, (_, i) => bloki[i] ?? pustaOs()),
-		dlugiePrzerwy: Array.from({ length: Math.max(liczba - 1, dlugiePrzerwy.length) }, (_, i) => dlugiePrzerwy[i] ?? pustaPrzerwa()),
+		dlugiePrzerwy: Array.from({ length: liczba }, (_, i) => dlugiePrzerwy[i] ?? pustaPrzerwa()),
 		praca,
 		przerwy
 	};
@@ -102,5 +104,5 @@ export function osDzisiaj(surowy: Stan, teraz: number, liczbaBlokow: number): Os
 	const klucz = kluczDnia(teraz);
 	const etap = stan.etap;
 	const trwa = !!etap && !wPauzie(etap) && kluczDnia(etap.liczonyOd ?? etap.start) === klucz;
-	return osDnia(odcinkiDnia(stan, klucz, teraz), liczbaBlokow, trwa);
+	return osDnia(odcinkiDnia(stan, klucz, teraz), liczbaBlokow, trwa, pauzyDnia(stan, klucz, teraz));
 }

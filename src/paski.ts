@@ -1,4 +1,4 @@
-import { blokMs, MINUTA, krotko, type Blok, type StanBloku } from './bak';
+import { blokMs, MINUTA, PLAN, krotko, type Blok, type StanBloku } from './bak';
 import { DLUGA_PRZERWA_MAX, DLUGA_PRZERWA_MIN, type DlugaPrzerwa } from './os';
 
 export interface Pasek {
@@ -17,6 +17,7 @@ export interface WidokDlugiejPrzerwy {
 	etykieta: string;
 	trwa: boolean;
 	wystarczy: boolean;
+	pusta: boolean;
 	zwinieta: boolean;
 }
 
@@ -27,6 +28,8 @@ const ZAKRES_DLUGIEJ = `${DLUGA_PRZERWA_MIN}–${DLUGA_PRZERWA_MAX} min`;
 export const aktywnyBlok = (bloki: Blok[]) => bloki.findIndex((blok) => blok.stan !== 'zrobiony');
 
 export const zrobioneMinuty = (blok: Blok) => Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
+
+export const zostaloPoKorekcie = (pracaMin: number) => PLAN.blokMin - pracaMin;
 
 export function paski(bloki: Blok[], godziny: (string | undefined)[] = []): Pasek[] {
 	const aktywny = aktywnyBlok(bloki);
@@ -54,6 +57,7 @@ export function dlugaPrzerwa(przerwa: DlugaPrzerwa, poBloku: number, ostatnia: b
 		etykieta: `Długa przerwa po bloku ${poBloku + 1}: ${czas ?? '0:00'}, plan ${ZAKRES_DLUGIEJ}`,
 		trwa: przerwa.trwa,
 		wystarczy: przerwa.ms >= DLUGA_PRZERWA_MIN * MINUTA,
+		pusta: przerwa.ms === 0,
 		zwinieta: przerwa.ms === 0 && !nastepna
 	};
 }

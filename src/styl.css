@@ -345,7 +345,7 @@ body:has(.glowny:not([hidden])) {
 }
 .slot[data-rodzaj='przerwa'] {
 	border: 1px dashed color-mix(in srgb, var(--przerwa) 60%, transparent);
-	background: color-mix(in srgb, var(--przerwa) 8%, transparent);
+	background: linear-gradient(90deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--przerwa) 45%, transparent) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)), color-mix(in srgb, var(--przerwa) 8%, transparent);
 }
 .odcinek {
 	background: linear-gradient(180deg, color-mix(in srgb, var(--praca) 80%, #fff), var(--praca) 45%, color-mix(in srgb, var(--praca) 70%, #000));
@@ -1058,7 +1058,7 @@ body:has(.glowny:not([hidden])) {
 		letter-spacing: 0.06em;
 	}
 	.opis-paska {
-		font-size: 0.64rem;
+		font-size: 0.66rem;
 	}
 	.przycisk-paska {
 		padding: 0.05rem 0;

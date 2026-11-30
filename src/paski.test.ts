@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dolej, pustyStan, widokDnia, zacznij, zatrzymaj } from './bak';
-import { aktywnyBlok, dlugaPrzerwa, paski, zrobioneMinuty } from './paski';
+import { aktywnyBlok, dlugaPrzerwa, paski, zostaloPoKorekcie, zrobioneMinuty } from './paski';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0) => new Date(2026, 10, 30, godzina, minuta).getTime();
@@ -43,6 +43,7 @@ describe('paski bloków', () => {
 		expect(p.map((x) => x.nazwa)).toEqual(['Blok 1', 'Blok 2', 'Blok 3', 'Extra blok 4']);
 		expect(p[3]).toMatchObject({ extra: true, stan: 'zaczety', opis: '0:10', etykieta: 'Extra blok 4: zaczęty, praca 0:10 z 1:30' });
 		expect(zrobioneMinuty(widokDnia(s, o(13)).bloki[3])).toBe(10);
+		expect([zostaloPoKorekcie(80), zostaloPoKorekcie(0)]).toEqual([10, 90]);
 	});
 
 	it('aktywny jest jeden pasek: pierwszy niezrobiony blok, także w przerwie i przed startem; po wszystkich żaden', () => {
@@ -64,6 +65,7 @@ describe('paski bloków', () => {
 			etykieta: 'Długa przerwa po bloku 1: 0:00, plan 20–30 min',
 			trwa: false,
 			wystarczy: false,
+			pusta: true,
 			zwinieta: false
 		});
 		expect(dlugaPrzerwa({ ms: 12 * min + 59_000, dlugosc: 30 * min, trwa: true }, 1, false, false)).toMatchObject({ opis: '0:12', trwa: true, wystarczy: false, zwinieta: false });
