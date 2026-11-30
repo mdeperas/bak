@@ -16,7 +16,7 @@ test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawis
 	await menu.click();
 	await expect(menu).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByRole('menu')).toBeVisible();
-	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Popraw czas bloku', 'Resetuj dzień']);
+	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Popraw czas bloku', 'Przenieś dane', 'Resetuj dzień']);
 	await expect(pozycjaMenu(page, 'Tydzień')).toBeFocused();
 	await page.keyboard.press('ArrowDown');
 	await expect(pozycjaMenu(page, '+1,5 h extra blok')).toBeFocused();
@@ -50,7 +50,7 @@ test('menu: extra blok, cofnięcie tylko gdy się da, reset z potwierdzeniem, Ty
 	await expect(przycisk(page, 'Menu')).toBeFocused();
 	await expect(celDnia(page)).toHaveText('/ 6:00');
 	await przycisk(page, 'Menu').click();
-	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Cofnij extra blok', 'Popraw czas bloku', 'Resetuj dzień']);
+	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Cofnij extra blok', 'Popraw czas bloku', 'Przenieś dane', 'Resetuj dzień']);
 	await pozycjaMenu(page, 'Cofnij extra blok').click();
 	await expect(celDnia(page)).toHaveText('/ 4:30');
 

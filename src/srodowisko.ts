@@ -11,7 +11,16 @@ export interface Magazyn {
 	odloz(tekst: string): void;
 }
 
-export type MagazynDziennika = Pick<Magazyn, 'wczytaj' | 'zapisz'>;
+export interface MagazynDziennika extends Pick<Magazyn, 'wczytaj' | 'zapisz'> {
+	usun(): void;
+}
+
+export type MagazynZapasu = Pick<Magazyn, 'wczytaj' | 'zapisz'>;
+
+export interface Schowek {
+	kopiuj(tekst: string): Promise<boolean>;
+	wklej(): Promise<string | undefined>;
+}
 
 export type WynikEksportu = 'zapisano' | 'anulowano' | 'blad';
 
@@ -26,6 +35,8 @@ export interface Srodowisko {
 	ekran: BlokadaEkranu;
 	magazyn: Magazyn;
 	dziennik: MagazynDziennika;
+	zapas: MagazynZapasu;
+	schowek: Schowek;
 	potwierdz(pytanie: string): boolean;
 	udostepnij(plik: File): Promise<WynikEksportu>;
 	zainstalowana(): boolean;
@@ -35,6 +46,7 @@ export interface Srodowisko {
 export interface Podrobki {
 	dzwiek?: Dzwiek;
 	ekran?: BlokadaEkranu;
+	schowek?: Schowek;
 }
 
 declare global {
@@ -104,6 +116,32 @@ const dziennikLocalStorage: MagazynDziennika = {
 		try {
 			localStorage.setItem(kluczDziennika, tekst);
 		} catch {}
+	},
+	usun: () => localStorage.removeItem(kluczDziennika)
+};
+
+const kluczZapasu = `${kluczStanu}.zapas`;
+
+const zapasLocalStorage: MagazynZapasu = {
+	wczytaj: () => localStorage.getItem(kluczZapasu),
+	zapisz: (tekst) => localStorage.setItem(kluczZapasu, tekst)
+};
+
+const schowekPrzegladarki: Schowek = {
+	async kopiuj(tekst) {
+		try {
+			await navigator.clipboard.writeText(tekst);
+			return true;
+		} catch {
+			return false;
+		}
+	},
+	async wklej() {
+		try {
+			return await navigator.clipboard.readText();
+		} catch {
+			return undefined;
+		}
 	}
 };
 
@@ -168,6 +206,8 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		ekran: podrobki.ekran ?? blokadaWakeLock(),
 		magazyn: magazynLocalStorage,
 		dziennik: dziennikLocalStorage,
+		zapas: zapasLocalStorage,
+		schowek: podrobki.schowek ?? schowekPrzegladarki,
 		potwierdz: (pytanie) => confirm(pytanie),
 		udostepnij: udostepnijLubPobierz,
 		zainstalowana,

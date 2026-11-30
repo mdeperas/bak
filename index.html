@@ -30,6 +30,7 @@
 						<button type="button" role="menuitem" data-akcja="cofnij" hidden>Cofnij extra blok</button>
 						<button type="button" role="menuitem" data-akcja="popraw" aria-describedby="popraw-podpowiedz">Popraw czas bloku</button>
 						<p class="podpowiedz-menu" id="popraw-podpowiedz" hidden>Najpierw zatrzymaj etap ■</p>
+						<button type="button" role="menuitem" data-akcja="przenies">Przenieś dane</button>
 						<button type="button" role="menuitem" class="reset" data-akcja="wyzeruj">Resetuj dzień</button>
 					</div>
 				</div>
@@ -119,6 +120,23 @@
 					<div class="korekta-przyciski">
 						<button type="submit" class="maly" value="anuluj" formnovalidate>Anuluj</button>
 						<button type="submit" class="maly zatwierdz" value="zapisz">Zapisz</button>
+					</div>
+				</form>
+			</dialog>
+			<dialog class="korekta przenies" id="przenies" aria-labelledby="przenies-tytul">
+				<form method="dialog">
+					<h2 id="przenies-tytul">Przenieś dane</h2>
+					<p class="opis-przenoszenia">Na tym urządzeniu: <span data-pole="tutaj"></span></p>
+					<button type="button" class="maly zatwierdz" data-przenies="kopiuj">Kopiuj dane</button>
+					<p class="wynik-przenoszenia" data-pole="wynik-kopii" role="status"></p>
+					<textarea class="tekst-kopii" aria-label="Dane do skopiowania" readonly hidden></textarea>
+					<label>Dane z innego urządzenia <textarea name="wklejone" class="wklejone" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="RYTM1:…"></textarea></label>
+					<button type="button" class="maly" data-przenies="wklej">Wklej ze schowka</button>
+					<p class="wynik-przenoszenia" data-pole="podglad" role="status"></p>
+					<button type="button" class="maly zatwierdz" data-przenies="zastap" disabled>Zastąp dane na tym urządzeniu</button>
+					<button type="button" class="maly" data-przenies="przywroc" hidden>Przywróć poprzednie</button>
+					<div class="korekta-przyciski">
+						<button type="submit" class="maly" value="zamknij">Zamknij</button>
 					</div>
 				</form>
 			</dialog>
