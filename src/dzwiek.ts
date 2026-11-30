@@ -23,12 +23,11 @@ export interface GraniceDzwieku {
 	sesja: SesjaAudio | undefined;
 	utworzKontekst: (() => Kontekst) | undefined;
 	poCzasie(ms: number, akcja: () => void): () => void;
-	trybSygnalu?: TrybSesji;
 }
 
 export type TrybSesji = 'transient' | 'ambient' | 'playback';
 
-export const trybSygnalu: TrybSesji = 'transient';
+export const trybSygnalu: TrybSesji = 'playback';
 
 const trybSpoczynku: TrybSesji = 'ambient';
 
@@ -45,7 +44,7 @@ const ciszaPrzedUspieniemMs = 2000;
 
 const dlugoscMs = (sygnal: Sygnal) => Math.max(...tony[sygnal].map(([, sekundy, opoznienie]) => (sekundy + opoznienie) * 1000));
 
-export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie, trybSygnalu: trybPrzySygnale = trybSygnalu }: GraniceDzwieku): Dzwiek {
+export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie}: GraniceDzwieku): Dzwiek {
 	let audio: Kontekst | undefined;
 	let anulujUspienie = () => {};
 	const ustawTryb = (nowy: TrybSesji) => {
@@ -80,7 +79,7 @@ export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie, trybSygnal
 		},
 		zagraj(sygnal) {
 			if (!audio) return false;
-			obudz(audio, trybPrzySygnale, dlugoscMs(sygnal));
+			obudz(audio, trybSygnalu, dlugoscMs(sygnal));
 			for (const [hz, sekundy, opoznienie] of tony[sygnal]) {
 				const t = audio.currentTime + opoznienie;
 				const oscylator = audio.createOscillator();
