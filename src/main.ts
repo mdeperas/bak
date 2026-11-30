@@ -1,12 +1,12 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaMinuty, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type Licznik } from './paski';
-import { start, transport } from './sterowanie';
-import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
-import { ulamekPierscienia } from './wskaznik';
+import { przelaczRodzaj, start, transport } from './sterowanie';
+import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
+import { dopisek, FREESTYLE, stoper, type Faza } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
@@ -47,6 +47,7 @@ function pilnujEkranu() {
 const postep = $<SVGCircleElement>(glowny, '.postep');
 const pierscien = $<HTMLElement>(glowny, '.pierscien');
 const cyfry = $<HTMLElement>(glowny, '.cyfry');
+const dopisekNadwyzki = $<HTMLElement>(glowny, '.dopisek');
 const nazwa = $<HTMLElement>(glowny, '.nazwa');
 const listaPaskow = $<HTMLOListElement>(glowny, '.paski');
 const komunikat = $<HTMLElement>(glowny, '.komunikat');
@@ -71,7 +72,9 @@ const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa' };
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
-const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: PLAN.praca, przerwa: PLAN.przerwy };
+const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: [...PLAN.praca, FREESTYLE], przerwa: [...PLAN.przerwy, FREESTYLE] };
+const opisFazy: Partial<Record<Faza, string>> = { przekroczony: ' · po czasie' };
+const nazwaDlugosci = (minuty: number) => (minuty === FREESTYLE ? 'Freestyle' : `${minuty} min`);
 
 type Rozwijane = Rodzaj | 'menu';
 
@@ -113,7 +116,12 @@ function zwinIWrocDo() {
 }
 
 for (const [klucz, { przycisk, obszar }] of Object.entries(rozwijane) as [Rozwijane, Rozwijany][]) {
-	przycisk.addEventListener('click', () => rozwin(rozwiniete === klucz ? undefined : klucz));
+	przycisk.addEventListener('click', () => {
+		const przelaczony = klucz === 'menu' ? undefined : przelaczRodzaj(stan, klucz, srodowisko.teraz());
+		if (!przelaczony) return rozwin(rozwiniete === klucz ? undefined : klucz);
+		rozwin();
+		zmien(przelaczony);
+	});
 	obszar.addEventListener('focusout', (zdarzenie) => {
 		const dokad = zdarzenie.relatedTarget as Node | null;
 		if (rozwiniete === klucz && dokad && !obszar.contains(dokad)) rozwin();
@@ -125,10 +133,15 @@ const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
 		const opcja = document.createElement('button');
 		opcja.type = 'button';
 		opcja.className = `przycisk opcja ${rodzaj}`;
-		opcja.setAttribute('aria-label', `${nazwaRodzaju[rodzaj]} ${minuty} min`);
-		const jednostka = document.createElement('small');
-		jednostka.textContent = 'min';
-		opcja.append(String(minuty), jednostka);
+		opcja.setAttribute('aria-label', `${nazwaRodzaju[rodzaj]} ${nazwaDlugosci(minuty)}`);
+		if (minuty === FREESTYLE) {
+			opcja.classList.add('freestyle');
+			opcja.textContent = 'Freestyle';
+		} else {
+			const jednostka = document.createElement('small');
+			jednostka.textContent = 'min';
+			opcja.append(String(minuty), jednostka);
+		}
 		opcja.addEventListener('click', () => {
 			rozwin();
 			zmien(zacznij(stan, rodzaj, minuty, srodowisko.teraz()));
@@ -232,12 +245,6 @@ function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
 }
 
-const jednostkaNadwyzki = Object.assign(document.createElement('small'), { textContent: 'min' });
-
-function pokazNadwyzke(ms: number) {
-	cyfry.replaceChildren(`${nadwyzkaMinuty(ms)} `, jednostkaNadwyzki);
-}
-
 function rysujGlowny(teraz: number) {
 	const w = widokDnia(stan, teraz);
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
@@ -254,20 +261,22 @@ function rysujGlowny(teraz: number) {
 	}
 
 	const etap = w.etap;
-	const poCzasie = !!etap && etap.nadwyzka > 0;
+	const poCzasie = etap?.faza === 'przekroczony';
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
 	glowny.dataset.poCzasie = String(poCzasie);
+	glowny.dataset.przypomniany = String(etap?.faza === 'przypomniany');
 	glowny.dataset.pauza = String(!!etap?.pauza);
 	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
+	dopisekNadwyzki.textContent = poCzasie ? dopisek(etap.nadwyzka) : '';
 	if (!etap) {
 		cyfry.textContent = '—';
 		nazwa.textContent = 'Wybierz etap';
 		postep.setAttribute('stroke-dashoffset', '1');
 	} else {
-		if (poCzasie) pokazNadwyzke(etap.nadwyzka);
-		else cyfry.textContent = zegar(etap.zostalo);
-		nazwa.textContent = etap.pauza ? 'Pauza' : `${nazwaRodzaju[etap.rodzaj]} ${etap.minuty}${poCzasie ? ' · po czasie' : ''}`;
-		postep.setAttribute('stroke-dashoffset', String(poCzasie ? 0 : 1 - ulamekPierscienia(etap.uplynelo, etap.minuty * MINUTA)));
+		cyfry.textContent = stoper(etap.uplynelo);
+		const dlugosc = etap.freestyle ? ' · Freestyle' : ` ${etap.minuty}`;
+		nazwa.textContent = etap.pauza ? 'Pauza' : `${nazwaRodzaju[etap.rodzaj]}${dlugosc}${opisFazy[etap.faza] ?? ''}`;
+		postep.setAttribute('stroke-dashoffset', String(1 - etap.pierscien));
 	}
 	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
 	for (const rodzaj of ['praca', 'przerwa'] as const) rozwijane[rodzaj].przycisk.dataset.trwa = String(etap?.rodzaj === rodzaj);
@@ -280,7 +289,7 @@ function rysujGlowny(teraz: number) {
 	podpowiedzPoprawy.hidden = !stan.etap;
 
 	komunikat.textContent = w.komunikat ?? '';
-	animujZdarzenia(stan.etap, poCzasie, w.bloki);
+	animujZdarzenia(stan.etap, !!etap && etap.zostalo === 0, w.bloki);
 }
 
 function rysujTydzien(teraz: number) {
@@ -443,7 +452,7 @@ function tik() {
 	const doOstrzezenia = ostrzezenie(stan, teraz);
 	if (doOstrzezenia === 'zagraj') srodowisko.dzwiek.zagraj('ostrzezenie');
 	if (doOstrzezenia) return zmien(ostrzezony(stan));
-	if (doSygnalu(stan, teraz) && srodowisko.dzwiek.zagraj(stan.etap!.rodzaj)) return zmien(zasygnalizowany(stan));
+	if (doSygnalu(stan, teraz) && srodowisko.dzwiek.zagraj(sygnalKonca(stan.etap!))) return zmien(zasygnalizowany(stan));
 	rysuj();
 }
 

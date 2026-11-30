@@ -1,6 +1,7 @@
-import { MINUTA, normalizuj, PLAN, przedKoncemPracy, zostaloEtapu, type Rodzaj, type Stan, type WidokEtapu } from './bak';
+import { MINUTA, normalizuj, PLAN, przedKoncemBloku, zostaloBloku, zostaloEtapu, type Etap, type Rodzaj, type Stan, type WidokEtapu } from './bak';
+import { czyFreestyle } from './stoper';
 
-export type Sygnal = Rodzaj | 'ostrzezenie' | 'odliczanie';
+export type Sygnal = Rodzaj | 'ostrzezenie' | 'odliczanie' | 'przypomnienie';
 
 export interface Chwila {
 	start: number;
@@ -13,14 +14,16 @@ const PROGI_ODLICZANIA = [3000, 2000, 1000];
 
 export function chwila(stan: Stan, teraz: number): Chwila | undefined {
 	const etap = normalizuj(stan, teraz).etap;
-	return etap && { start: etap.start, zostalo: zostaloEtapu(etap, teraz) };
+	return etap && !czyFreestyle(etap.minuty) ? { start: etap.start, zostalo: zostaloEtapu(etap, teraz) } : undefined;
 }
+
+export const sygnalKonca = (etap: Etap): Sygnal => (czyFreestyle(etap.minuty) ? 'przypomnienie' : etap.rodzaj);
 
 export function ostrzezenie(stan: Stan, teraz: number): 'zagraj' | 'cicho' | undefined {
 	const etap = normalizuj(stan, teraz).etap;
-	if (!etap || etap.ostrzezony || !przedKoncemPracy(etap, teraz)) return undefined;
-	const zostalo = zostaloEtapu(etap, teraz);
-	return zostalo > 0 && OSTRZEZENIE_MS - zostalo <= SPOZNIENIE_DZWIEKU_MS ? 'zagraj' : 'cicho';
+	const zostalo = zostaloBloku(stan, teraz);
+	if (!etap || etap.ostrzezony || !przedKoncemBloku(zostalo)) return undefined;
+	return OSTRZEZENIE_MS - zostalo <= SPOZNIENIE_DZWIEKU_MS ? 'zagraj' : 'cicho';
 }
 
 export const ostrzezony = (stan: Stan): Stan => (stan.etap ? { ...stan, etap: { ...stan.etap, ostrzezony: true } } : stan);
@@ -30,4 +33,4 @@ export function tykniecie(przed: Chwila | undefined, teraz: Chwila | undefined):
 	return PROGI_ODLICZANIA.some((prog) => teraz.zostalo <= prog && prog < przed.zostalo);
 }
 
-export const ostatniaMinuta = (etap: WidokEtapu | undefined) => !!etap && !etap.pauza && etap.zostalo > 0 && etap.zostalo <= MINUTA;
+export const ostatniaMinuta = (etap: WidokEtapu | undefined) => etap?.faza === 'ostatniaMinuta';

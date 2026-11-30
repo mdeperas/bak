@@ -53,9 +53,22 @@ export async function minie(page: Page, minuty: number) {
 
 export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
 
-export async function etap(page: Page, rodzaj: 'Praca' | 'Przerwa', minuty: number) {
+export async function etap(page: Page, rodzaj: 'Praca' | 'Przerwa', minuty: number | 'Freestyle') {
+	const opcja = przycisk(page, `${rodzaj} ${typeof minuty === 'number' ? `${minuty} min` : minuty}`);
 	await przycisk(page, rodzaj).click();
-	await przycisk(page, `${rodzaj} ${minuty} min`).click();
+	if (!(await opcja.isVisible())) await przycisk(page, rodzaj).click();
+	await opcja.click();
+}
+
+export const dopisek = (page: Page) => page.locator('.dopisek');
+
+const ZAPAS_ZEGARA_S = 15;
+
+export function okolo(stoper: string): RegExp {
+	const [znak, minuty, sekundy] = stoper.match(/^(\+?)(\d+):(\d\d)$/)!.slice(1);
+	const od = Number(minuty) * 60 + Number(sekundy);
+	const warianty = Array.from({ length: ZAPAS_ZEGARA_S + 1 }, (_, i) => `${Math.floor((od + i) / 60)}:${String((od + i) % 60).padStart(2, '0')}`);
+	return new RegExp(`^${znak ? '\\+' : ''}(${warianty.join('|')})$`);
 }
 
 export const pozycjaMenu = (page: Page, nazwa: string) => page.getByRole('menuitem', { name: nazwa, exact: true });

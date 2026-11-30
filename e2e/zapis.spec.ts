@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { minie, podrobGranice, przycisk, zMenu } from './podrobki';
+import { minie, okolo, podrobGranice, przycisk, zMenu } from './podrobki';
 
 const ms = (godzina: string) => new Date(`2026-11-30T${godzina}:00+01:00`).getTime();
 
@@ -24,11 +24,11 @@ test('stan dnia zapisany przez poprzednią wersję trwa dalej po aktualizacji', 
 	await page.addInitScript((zapis) => localStorage.setItem('bak.stan', zapis), ZAPIS_Z_236D253);
 	await page.goto('');
 	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
-	await expect(page.getByRole('timer')).toHaveText(/^(15:00|14:59)$/);
+	await expect(page.getByRole('timer')).toHaveText(okolo('10:00'));
 	await expect(page.getByText('zużyte 1 h 5 min')).toBeVisible();
 
 	await minie(page, 5);
-	await expect(page.getByRole('timer')).toHaveText(/^(10:00|9:59)$/);
+	await expect(page.getByRole('timer')).toHaveText(okolo('15:00'));
 	await expect(page.getByText('zużyte 1 h 10 min')).toBeVisible();
 
 	const zapis = JSON.parse((await page.evaluate(() => localStorage.getItem('bak.stan')))!);

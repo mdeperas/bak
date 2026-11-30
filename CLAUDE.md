@@ -1,7 +1,8 @@
 # Bak
 
 PWA na iPhone'a: dzienny „bak” 4,5 h czystej pracy (3 bloki × 90 min, każdy jako pasek w swoim kolorze), ręczne etapy:
-„Praca” rozwija 20/25/30, „Przerwa” 5/10 (wybór od razu startuje), transport ▶ ⏸ ■ jak w magnetowidzie (▶ wznawia pauzę albo powtarza
+„Praca” rozwija 20/25/30/Freestyle, „Przerwa” 5/10/Freestyle (wybór od razu startuje; stuknięcie drugiego rodzaju w trakcie etapu od razu
+przełącza na jego ostatni wybór), licznik etapu zawsze liczy od 0:00 w górę, transport ▶ ⏸ ■ jak w magnetowidzie (▶ wznawia pauzę albo powtarza
 ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), „+1,5 h extra blok” (rezerwa 90 min jako pomarańczowy pasek „extra”),
 „Cofnij extra blok” (dopóki ostatni nie zaczął się zużywać), „Popraw czas bloku”, „Resetuj dzień”. Wzór techniczny i wizualny: PWA minutnika
 (`/Volumes/Main Drive Nowy/Repositories/minutnik/web`, tam nic nie zmieniamy).
@@ -35,18 +36,25 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
     nadmiar przycina z najpóźniejszych odcinków pracy (przerwy i pauzy zostają); okruch < 1 s dolicza do ostatniej pracy. Tylko dzisiaj
     i tylko bez etapu (także bez pauzy). Dopisana praca, która przekracza granicę bloku, liczy się jak blok skończony teraz (duża przerwa od teraz).
     „Oznacz jako wykonany” jest szare na bloku już zrobionym, bo skasowałoby pracę z dalszych bloków.
-- `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem pracy (raz na etap, flaga `ostrzezony`; spóźnione o > 2 s = bez dźwięku, sam komunikat
-  „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 (między dwoma tikami, jak w minutniku), ostatnia minuta (bursztyn, puls).
+- `src/stoper.ts`: czysty odczyt licznika etapu (`odczyt`): upływ od 0:00 w górę, próg = cel albo przypomnienie Freestyle (25 min pracy,
+  10 min przerwy), nadwyżka po celu („+M:SS”), ułamek pierścienia i faza (`trwa`, `ostatniaMinuta`, `przekroczony`, `przypomniany`). Test: `src/stoper.test.ts`.
+  - Freestyle w zapisie to `minuty: 0` (w `etap`, `ostatni` i odcinkach) — bez nowego pola, stara wersja apki czyta to jak etap 0 min.
+  - Po celu licznik nie staje: pierścień pełny, cyfry, „+M:SS” i pierścień czerwone i migają (bez migania przy `prefers-reduced-motion`);
+    praca dalej zużywa bak. Freestyle: pierścień zapełnia się względem 25/10 min, potem stoi pełny na bursztynowo, bez czerwieni i bez 3-2-1.
+- `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem bloku 90 min, tylko w pracy (raz na etap, flaga `ostrzezony`; spóźnione o > 2 s = bez dźwięku,
+  sam komunikat „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 przed celem (między dwoma tikami, jak w minutniku), ostatnia minuta przed celem
+  (bursztyn, puls), sygnał celu (`praca`/`przerwa`) albo jeden cichy ton `przypomnienie` w Freestyle (`sygnalKonca`).
 - `src/zdarzenia.ts`: zdarzenia do mikroanimacji z porównania dwóch kolejnych rysowań (start etapu, koniec etapu = wejście w „po czasie”,
   bloki, które właśnie się zapełniły); pierwsze rysowanie niczego nie animuje. Widok dokłada klasy `zdarzenie-*`, CSS animuje tylko przy
   `prefers-reduced-motion: no-preference`. Test: `src/zdarzenia.test.ts`, `e2e/animacje.spec.ts`.
-- `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`). Test: `src/sterowanie.test.ts`.
+- `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`, także Freestyle);
+  `przelaczRodzaj`: drugi rodzaj w trakcie etapu (także w pauzie) startuje ostatnią długość tego rodzaju z historii, bez historii pierwszą z planu (20 / 5). Test: `src/sterowanie.test.ts`.
 - `src/paski.ts`: paski bloków (podpis „1”/„2”/„3”/„extra”, ile zostało, stan, etykieta dostępności, czas bloku „1:05 zostało” / „0:25 zużyte”,
   zostało w górę do minuty, zużyte w dół; zakończony blok jest zielony (`--zakonczony`) i w obu licznikach pokazuje godziny „9:05–10:50”, „✓” tylko gdy start znany wyłącznie z korekty; `aktywny` = pierwszy niezużyty blok, jego pasek jest wyższy).
   Czas leży wewnątrz paska (biały, z ciemną obwódką `text-shadow`, czytelny na wypełnieniu i na pustym torze); zmiana wysokości łagodna, bez animacji przy `prefers-reduced-motion`. Stuknięcie zakończonego paska otwiera „Blok N” ze szczegółami (start, koniec, praca, przerwy i pauzy, lista etapów i pauz z godzinami, „Popraw czas…”, „Zamknij”);
   niezakończonego — arkusz bloku (z „Szczegóły”, gdy blok ma już pracę): „Oznacz jako wykonany” (korekta do 0 min), „Popraw czas…”
   (okno korekty z tym blokiem), „Pokaż zużyte”/„Pokaż zostało” (licznik wszystkich pasków, tylko w pamięci, nie w `bak.stan`), „Anuluj”;
-  w trakcie etapu dwie pierwsze wyszarzone z podpowiedzią „Najpierw zatrzymaj etap ■”. Na niskim ekranie też czas ze słowem w pasku, podpis nad nim; `src/wskaznik.ts`: ułamek pierścienia.
+  w trakcie etapu dwie pierwsze wyszarzone z podpowiedzią „Najpierw zatrzymaj etap ■”. Na niskim ekranie też czas ze słowem w pasku, podpis nad nim.
 - `src/szczegoly.ts`: szczegóły bloków z samego `bak.stan` (odcinki i pauzy mają godziny): praca narasta w kolejności zapisu, odcinek na granicy
   90 min dzieli się między bloki; przerwa albo pauza należy do bloku od jego pierwszej pracy do pierwszej pracy następnego (duża przerwa — do bloku, który się skończył). Start = pierwsza praca nie z korekty, koniec = moment
   wypełnienia 90 min (dla pracy dopisanej korektą — chwila korekty). Test: `src/szczegoly.test.ts`.
@@ -82,14 +90,17 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 
 - W1 Instalacja: Safari → `https://mdeperas.github.io/bak/` → Udostępnij → „Do ekranu początkowego” → ikona z łukiem paliwa.
 - W2 Start z ikony: pełny ekran, ciemne tło pod paskiem stanu.
-- W3 „Praca” → 20 → telefon odłożony → ekran nie gaśnie; po 20 min sygnał, licznik „+N min” na czerwono.
+- W3 „Praca” → 20 → telefon odłożony → ekran nie gaśnie; licznik od 0:00 w górę, pierścień się zapełnia; po 20 min sygnał, licznik leci dalej
+  („21:30”) z „+1:30”, cyfry i pierścień czerwone i migają (przy „Ogranicz ruch” czerwone bez migania).
 - W4 Blokada ekranu w trakcie etapu, powrót po czasie → licznik i bak zgodne z zegarem, jeden sygnał.
 - W5 Tryb samolotowy, zamknięcie i start z ikony → apka działa, stan zostaje.
-- W6 „Praca” → 20 → po 15 min krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”; w ostatnich 3 s trzy tyknięcia, potem sygnał końca.
+- W6 „Praca” → 20 → w ostatnich 3 s przed 20:00 trzy tyknięcia, potem sygnał końca. Krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”
+  dopiero 5 min przed końcem bloku 90 min (np. przy 85 min pracy dnia), nie przed końcem etapu.
 - W7 ⏸ → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry i bak bez zmian; ▶ liczy dalej.
 - W8 Start z ikony: „Bak”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
 - W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Popraw czas bloku”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
-- W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: aktywne jak jasne klawisze magnetowidu
+- W10 „Praca” → 20/25/30/Freestyle nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10/Freestyle. W trakcie pracy jedno
+  stuknięcie „Przerwa” od razu zaczyna przerwę (ostatnią długość), drugie rozwija długości. ▶ ⏸ ■: aktywne jak jasne klawisze magnetowidu
   (▶ turkusowy), nieaktywne „wciśnięte” z przerywanym konturem i szarą ikoną, wyraźnie widoczne także w słońcu (`e2e/kontrast.spec.ts`: ≥ 3:1);
   po ■ ▶ zaczyna ten sam etap od nowa.
 - W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej.
@@ -106,3 +117,5 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W15 Mikroanimacje: wybór „Praca 20” → pierścień lekko „wskakuje”; koniec etapu → pierścień podskakuje razem z sygnałem; blok się zapełnia →
   jego pasek błyska na zielono. Ustawienia → Dostępność → Ruch → „Ogranicz ruch” → żadnej z nich (i bez pulsu ostatniej minuty).
   Paski i „zostało” w jednej karcie, komunikat (np. „Zostało 5 min”) w bursztynowej pigułce nad przyciskami.
+- W16 Freestyle: „Praca” → „Freestyle” → licznik od 0:00, pierścień zapełnia się przez 25 min; po 25 min jeden cichy ton (słychać mimo wyciszenia),
+  licznik leci dalej na bursztynowo, bez czerwieni; ■ → ▶ zaczyna znów Freestyle. „Przerwa” → „Freestyle” → ton po 10 min, bak stoi.

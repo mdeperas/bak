@@ -347,13 +347,17 @@ body:has(.glowny:not([hidden])) {
 	--kolor: var(--bursztyn);
 	--kolor-napisu: var(--bursztyn);
 }
-.glowny[data-pauza='true'] .etap {
-	--kolor: var(--przygaszony);
-	--kolor-napisu: var(--tekst-drugi);
+.glowny[data-przypomniany='true'] .etap {
+	--kolor: var(--bursztyn);
+	--kolor-napisu: var(--bursztyn);
 }
 .glowny[data-po-czasie='true'] .etap {
 	--kolor: var(--czerwien);
 	--kolor-napisu: var(--czerwien);
+}
+.glowny[data-pauza='true'] .etap {
+	--kolor: var(--przygaszony);
+	--kolor-napisu: var(--tekst-drugi);
 }
 .pierscien {
 	position: relative;
@@ -398,16 +402,29 @@ body:has(.glowny:not([hidden])) {
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
 }
-.glowny[data-po-czasie='true'] .cyfry {
-	color: var(--czerwien);
-	font-size: 23cqw;
+.glowny:is([data-po-czasie='true'], [data-przypomniany='true']) .cyfry {
+	color: var(--kolor-napisu);
 }
-.cyfry small {
-	font-size: 0.42em;
+.dopisek {
+	font-size: 9cqw;
 	font-weight: 800;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	color: var(--czerwien);
+}
+.dopisek:empty {
+	display: none;
 }
 .glowny[data-po-czasie='true'] .nazwa {
 	font-size: max(0.65rem, 5.2cqw);
+}
+.glowny[data-po-czasie='true'][data-pauza='false'] :is(.cyfry, .dopisek, .postep) {
+	animation: miganie 1s steps(1, end) infinite;
+}
+@keyframes miganie {
+	50% {
+		opacity: 0.25;
+	}
 }
 .glowny[data-ostatnia-minuta='true'] .cyfry {
 	color: var(--bursztyn);
@@ -537,9 +554,9 @@ body:has(.glowny:not([hidden])) {
 	z-index: 5;
 	display: grid;
 	grid-auto-flow: column;
-	grid-auto-columns: 1fr;
-	gap: 0.5rem;
-	padding: 0.6rem;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 0.35rem;
+	padding: 0.45rem;
 	border: 2px solid var(--k);
 	border-radius: 1.25rem;
 	background: #0d0e10;
@@ -552,6 +569,10 @@ body:has(.glowny:not([hidden])) {
 	min-height: 3.5rem;
 	font-size: 1.5rem;
 	font-variant-numeric: tabular-nums;
+}
+.przycisk.opcja.freestyle {
+	padding: 0;
+	font-size: clamp(0.75rem, 3.5vw, 0.95rem);
 }
 .opcja small {
 	margin-left: 0.2rem;
@@ -795,7 +816,8 @@ body:has(.glowny:not([hidden])) {
 	.przycisk {
 		transition: none;
 	}
-	.glowny[data-ostatnia-minuta='true'] :is(.cyfry, .postep) {
+	.glowny[data-ostatnia-minuta='true'] :is(.cyfry, .postep),
+	.glowny[data-po-czasie='true'][data-pauza='false'] :is(.cyfry, .dopisek, .postep) {
 		animation: none;
 	}
 }
