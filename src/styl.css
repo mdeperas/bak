@@ -16,7 +16,8 @@
 	--czerwien: hsl(2 85% 66%);
 	--inset-gory: env(safe-area-inset-top, 0px);
 	--inset-dolu: env(safe-area-inset-bottom, 0px);
-	--pod-paskiem-stanu: calc(var(--inset-gory) + min(var(--inset-gory), 2.75rem));
+	--odstep-pod-paskiem-stanu: min(calc(var(--inset-gory) / 2), 1.5rem);
+	--pod-paskiem-stanu: calc(var(--inset-gory) + var(--odstep-pod-paskiem-stanu));
 	color-scheme: dark;
 }
 * {
@@ -653,6 +654,12 @@ body:has(.glowny:not([hidden])) {
 	}
 	.glowny[data-ostatnia-minuta='true'] :is(.cyfry, .postep) {
 		animation: none;
+	}
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+	.instalacja {
+		display: none;
 	}
 }
 
