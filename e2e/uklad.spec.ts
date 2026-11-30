@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { minie, podrobGranice, przycisk } from './podrobki';
+import { etap, minie, podrobGranice } from './podrobki';
 
 
 async function ramki(page: Page) {
@@ -14,15 +14,15 @@ async function ramki(page: Page) {
 }
 
 for (const [rodzaj, kolor, wysokosc] of [
-	['Praca 25', /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, undefined],
-	['Przerwa 10', /^rgb\(143, 191, 163\)$/, undefined],
-	['Praca 20', /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, 480]
+	[['Praca', 25], /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, undefined],
+	[['Przerwa', 10], /^rgb\(143, 191, 163\)$/, undefined],
+	[['Praca', 20], /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, 480]
 ] as const) {
-	test(`${rodzaj}${wysokosc ? ` na niskim ekranie` : ''}: duży pierścień z dużymi cyframi w środku`, async ({ page }) => {
+	test(`${rodzaj.join(' ')}${wysokosc ? ` na niskim ekranie` : ''}: duży pierścień z dużymi cyframi w środku`, async ({ page }) => {
 		if (wysokosc) await page.setViewportSize({ width: 375, height: wysokosc });
 		await podrobGranice(page, '2026-11-30T08:00:00');
 		await page.goto('');
-		await przycisk(page, rodzaj).click();
+		await etap(page, ...rodzaj);
 		await minie(page, 1);
 		await expect(page.getByRole('timer')).toHaveText(/^\d+:\d\d$/);
 		await expect(page.getByRole('timer')).toBeVisible();

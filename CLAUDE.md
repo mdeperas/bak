@@ -1,8 +1,9 @@
 # Bak
 
-PWA na iPhone'a: dzienny „bak” 4,5 h czystej pracy (3 bloki × 90 min, każdy jako pasek w swoim kolorze), ręczne etapy „Praca 20/25/30”,
-„Przerwa 5/10”, „Stop”, „Pauza”/„Wznów”, „+1,5 h (extra blok)” (rezerwa 90 min jako pomarańczowy pasek „extra”, „Cofnij extra blok”,
-dopóki ostatni nie zaczął się zużywać), „Resetuj dzień” w nagłówku, ekran „Tydzień” z eksportem JSON. Wzór techniczny i wizualny: PWA minutnika
+PWA na iPhone'a: dzienny „bak” 4,5 h czystej pracy (3 bloki × 90 min, każdy jako pasek w swoim kolorze), ręczne etapy:
+„Praca” rozwija 20/25/30, „Przerwa” 5/10 (wybór od razu startuje), transport ▶ ⏸ ■ jak w magnetowidzie (▶ wznawia pauzę albo powtarza
+ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), „+1,5 h extra blok” (rezerwa 90 min jako pomarańczowy pasek „extra”),
+„Cofnij extra blok” (dopóki ostatni nie zaczął się zużywać), „Resetuj dzień”. Wzór techniczny i wizualny: PWA minutnika
 (`/Volumes/Main Drive Nowy/Repositories/minutnik/web`, tam nic nie zmieniamy).
 
 ## Środowisko
@@ -25,16 +26,19 @@ dopóki ostatni nie zaczął się zużywać), „Resetuj dzień” w nagłówku,
   - Bak schodzi tylko w pracy (także w nadwyżce po czasie etapu). Blok = 90 min pracy łącznie; „w toku” tylko w trakcie pracy,
     po Stop i w przerwie niepełny blok jest „zaczęty”. Odcinki krótsze niż 1 s nie trafiają do historii.
   - Duża przerwa: po odcinku pracy, który przekroczył granicę bloku, przerwa < 20 min do następnej pracy daje ostrzeżenie, nie blokuje.
-  - Dzień = lokalna data startu etapu; etap trwający o północy kończy się o północy. „Resetuj dzień” (nagłówek ekranu głównego, z potwierdzeniem) czyści tylko dzisiaj.
+  - Dzień = lokalna data startu etapu; etap trwający o północy kończy się o północy. „Resetuj dzień” (menu ☰, z potwierdzeniem) czyści tylko dzisiaj.
   - Pauza (`wstrzymaj`/`wznow`): zamyka bieżący odcinek, etap zostaje z `pauzaOd`; odliczanie i bak stoją, po wznowieniu nowy odcinek,
     czas pauzy w `wstrzymane`, przedział w `dni[…].pauzy`. Pauza nie jest przerwą: odcinki pracy rozdzielone tylko pauzą liczą się jak
     jeden, a czas pauzy nie wlicza się do dużej przerwy. Stop albo nowy etap w pauzie kończy pauzowany etap.
 - `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem pracy (raz na etap, flaga `ostrzezony`; spóźnione o > 2 s = bez dźwięku, sam komunikat
   „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 (między dwoma tikami, jak w minutniku), ostatnia minuta (bursztyn, puls).
+- `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`). Test: `src/sterowanie.test.ts`.
 - `src/paski.ts`: paski bloków (podpis „1”/„2”/„3”/„extra”, ile zostało, stan, etykieta dostępności); `src/wskaznik.ts`: ułamek pierścienia.
-- Stan: `localStorage` `bak.stan` (`{ wersja: 1, dni, etap? }`, etap jako znacznik startu, opcjonalnie `pauzaOd`, `wstrzymane`, `ostrzezony`). Nieczytelny zapis jest odkładany pod
+- Stan: `localStorage` `bak.stan` (`{ wersja: 1, dni, etap?, ostatni? }`, etap jako znacznik startu, opcjonalnie `pauzaOd`, `wstrzymane`, `ostrzezony`). Nieczytelny zapis jest odkładany pod
   `bak.stan.nieczytelny.<ms>`, nie kasowany. Klucz i ścieżka `/bak/` bez zmian, bo inaczej iPhone zgubi historię.
 - Widok (`src/main.ts`) cienki: tik co 250 ms i przy powrocie do apki; sygnał raz na koniec etapu (flaga `zasygnalizowany` w stanie).
+  Odstęp od góry: `--pod-paskiem-stanu` = inset paska stanu + drugie tyle (max 2,75rem), bo iOS 26 rozmywa treść tuż pod paskiem stanu
+  w apce z ekranu początkowego (`black-translucent`); e2e udaje inset przez `--inset-gory`/`--inset-dolu` (`udajPaskiTelefonu`).
   Niski ekran (≤ 640 px): paski w trzech kolumnach, napisy mniejsze, bez podpowiedzi instalacji — mieści się 480 px bez przewijania.
 - Granice: `src/srodowisko.ts` (zegar, interwał, widoczność, Web Audio, Wake Lock, `localStorage`, `confirm`, udostępnianie pliku, rejestracja SW).
   Podróbki e2e: `window.__bakPodrobki` tylko przez `page.addInitScript` (`e2e/podrobki.ts`: dźwięk i Wake Lock nagrywane, `podrobUdostepnianie`);
@@ -53,8 +57,12 @@ dopóki ostatni nie zaczął się zużywać), „Resetuj dzień” w nagłówku,
 
 - W1 Instalacja: Safari → `https://mdeperas.github.io/bak/` → Udostępnij → „Do ekranu początkowego” → ikona z łukiem paliwa.
 - W2 Start z ikony: pełny ekran, ciemne tło pod paskiem stanu.
-- W3 „Praca 20” → telefon odłożony → ekran nie gaśnie; po 20 min sygnał, licznik „+N min” na czerwono.
+- W3 „Praca” → 20 → telefon odłożony → ekran nie gaśnie; po 20 min sygnał, licznik „+N min” na czerwono.
 - W4 Blokada ekranu w trakcie etapu, powrót po czasie → licznik i bak zgodne z zegarem, jeden sygnał.
 - W5 Tryb samolotowy, zamknięcie i start z ikony → apka działa, stan zostaje.
-- W6 „Praca 20” → po 15 min krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”; w ostatnich 3 s trzy tyknięcia, potem sygnał końca.
-- W7 „Pauza” → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry i bak bez zmian; „Wznów” liczy dalej.
+- W6 „Praca” → 20 → po 15 min krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”; w ostatnich 3 s trzy tyknięcia, potem sygnał końca.
+- W7 ⏸ → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry i bak bez zmian; ▶ liczy dalej.
+- W8 Start z ikony: „Bak”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
+- W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
+- W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: przygaszone, gdy nie działają;
+  po ■ ▶ zaczyna ten sam etap od nowa.

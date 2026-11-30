@@ -14,6 +14,9 @@
 	--blok-2: hsl(262 85% 76%);
 	--blok-3: hsl(332 82% 70%);
 	--czerwien: hsl(2 85% 66%);
+	--inset-gory: env(safe-area-inset-top, 0px);
+	--inset-dolu: env(safe-area-inset-bottom, 0px);
+	--pod-paskiem-stanu: calc(var(--inset-gory) + min(var(--inset-gory), 2.75rem));
 	color-scheme: dark;
 }
 * {
@@ -46,7 +49,7 @@ button:focus-visible {
 	gap: clamp(0.3rem, 1dvh, 1rem);
 	max-width: 30rem;
 	margin: 0 auto;
-	padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+	padding: max(0.75rem, var(--pod-paskiem-stanu)) max(1rem, env(safe-area-inset-right)) max(0.75rem, var(--inset-dolu)) max(1rem, env(safe-area-inset-left));
 }
 .glowny {
 	height: 100dvh;
@@ -73,7 +76,7 @@ body:has(.glowny:not([hidden])) {
 	justify-self: start;
 }
 .glowny .pasek {
-	grid-template-columns: 1fr auto auto;
+	grid-template-columns: 1fr auto;
 	gap: 0.5rem;
 }
 .tozsamosc {
@@ -104,10 +107,68 @@ body:has(.glowny:not([hidden])) {
 .tydzien .maly {
 	justify-self: start;
 }
-.maly.reset {
+.menu {
+	position: relative;
+	justify-self: end;
+}
+.ikona-menu {
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	border: 1px solid var(--ramka);
+	border-radius: 50%;
+	background: var(--karta);
+	color: var(--akcent-napis);
+}
+.ikona-menu svg {
+	width: 1.4rem;
+	height: 1.4rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+}
+.ikona-menu[aria-expanded='true'] {
+	background: var(--akcent);
+	color: #0b1a1e;
+}
+.menu-lista {
+	position: absolute;
+	top: calc(100% + 0.4rem);
+	right: 0;
+	z-index: 10;
+	display: grid;
+	min-width: 13.5rem;
+	padding: 0.4rem;
+	border: 1px solid var(--ramka);
+	border-radius: 1rem;
+	background: var(--karta);
+	box-shadow: 0 12px 32px rgb(0 0 0 / 0.8);
+}
+.menu-lista button {
+	min-height: 2.9rem;
 	padding: 0 0.9rem;
+	border: 0;
+	border-radius: 0.7rem;
+	background: none;
+	color: #fff;
+	font-weight: 700;
+	text-align: left;
+	white-space: nowrap;
+}
+.menu-lista button:is(:hover, :focus-visible) {
+	background: #1f2026;
+}
+.menu-lista .dolewka {
+	color: var(--rezerwa);
+}
+.menu-lista .reset {
+	margin-top: 0.3rem;
+	border-top: 1px solid var(--ramka);
+	border-radius: 0 0 0.7rem 0.7rem;
 	color: var(--tekst-drugi);
-	font-size: 0.95rem;
 }
 .paski {
 	list-style: none;
@@ -310,11 +371,6 @@ body:has(.glowny:not([hidden])) {
 	display: grid;
 	gap: 0.5rem;
 }
-.rzad {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 0.5rem;
-}
 .przycisk {
 	--k: var(--akcent);
 	min-height: 2.75rem;
@@ -340,20 +396,6 @@ body:has(.glowny:not([hidden])) {
 .przycisk.przerwa {
 	--k: var(--szalwia);
 }
-.przycisk.stop {
-	--k: #6b6e76;
-}
-.dolewki {
-	display: grid;
-	grid-template-columns: minmax(5.5rem, auto);
-	grid-auto-flow: column;
-	grid-auto-columns: 1fr;
-	gap: 0.5rem;
-}
-.przycisk.pauza {
-	--k: var(--przygaszony);
-	padding: 0 0.9rem;
-}
 .przycisk:disabled {
 	opacity: 0.4;
 	cursor: default;
@@ -361,19 +403,92 @@ body:has(.glowny:not([hidden])) {
 .przycisk:disabled:active {
 	transform: none;
 }
-.przycisk.dolewka {
-	--k: var(--rezerwa);
-	min-height: 2.75rem;
+.etapy {
+	position: relative;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.5rem;
 }
-.dolewki:has(.cofnij:not([hidden])) .przycisk {
-	font-size: clamp(0.8rem, 3.6vw, 1rem);
+.wybor {
+	display: contents;
 }
-.dolewki:has(.cofnij:not([hidden])) .dolewka {
-	white-space: normal;
-	line-height: 1.15;
+.wybor > .przycisk {
+	min-height: 3.25rem;
 }
-.przycisk.cofnij {
-	--k: #6b6e76;
+.wybor > .przycisk::after {
+	content: '';
+	display: inline-block;
+	margin-left: 0.55rem;
+	border: 0.35rem solid transparent;
+	border-bottom-color: currentColor;
+	vertical-align: 0.2rem;
+	transition: transform 0.15s ease;
+}
+.wybor > .przycisk[data-trwa='true'] {
+	background: color-mix(in srgb, var(--k) 42%, #000);
+}
+.wybor > .przycisk[aria-expanded='true'] {
+	background: var(--k);
+	color: #0b1a1e;
+}
+.wybor > .przycisk[aria-expanded='true']::after {
+	transform: translateY(0.35rem) rotate(180deg);
+}
+.opcje {
+	--k: var(--akcent);
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + 0.6rem);
+	left: 0;
+	z-index: 5;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 0.5rem;
+	padding: 0.6rem;
+	border: 2px solid var(--k);
+	border-radius: 1.25rem;
+	background: #0d0e10;
+	box-shadow: 0 -10px 28px rgb(0 0 0 / 0.85);
+}
+.wybor[data-rodzaj='przerwa'] .opcje {
+	--k: var(--szalwia);
+}
+.przycisk.opcja {
+	min-height: 3.5rem;
+	font-size: 1.5rem;
+	font-variant-numeric: tabular-nums;
+}
+.opcja small {
+	margin-left: 0.2rem;
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+.transport {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.5rem;
+}
+.transport .przycisk {
+	display: grid;
+	place-items: center;
+	min-height: 3rem;
+}
+.transport svg {
+	width: 1.6rem;
+	height: 1.6rem;
+	fill: currentColor;
+}
+.przycisk.pauza,
+.przycisk.stop {
+	--k: var(--tekst-drugi);
+}
+.transport .przycisk:disabled {
+	opacity: 0.3;
+	border-color: var(--tor);
+	background: #0d0e10;
+	box-shadow: none;
+	color: var(--przygaszony);
 }
 .instalacja {
 	margin: 0;
@@ -543,8 +658,8 @@ body:has(.glowny:not([hidden])) {
 
 @media (max-height: 640px) {
 	.glowny {
-		padding-top: max(0.4rem, env(safe-area-inset-top));
-		padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+		padding-top: max(0.4rem, var(--pod-paskiem-stanu));
+		padding-bottom: max(0.4rem, var(--inset-dolu));
 		gap: 0.25rem;
 	}
 	.etap {
@@ -581,5 +696,9 @@ body:has(.glowny:not([hidden])) {
 	}
 	.instalacja {
 		display: none;
+	}
+	.wybor > .przycisk,
+	.transport .przycisk {
+		min-height: 2.75rem;
 	}
 }

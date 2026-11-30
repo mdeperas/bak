@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { minie, nagranie, podrobGranice, przycisk } from './podrobki';
+import { etap, minie, nagranie, podrobGranice, przycisk, zMenu } from './podrobki';
 
 test('pauza zamraża odliczanie i bak, przeżywa zamknięcie apki, nie trafia do historii', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(przycisk(page, 'Pauza')).toBeDisabled();
-	await przycisk(page, 'Praca 25').click();
+	await etap(page, 'Praca', 25);
 	await minie(page, 10);
 	await przycisk(page, 'Pauza').click();
 	await expect(page.locator('.nazwa')).toHaveText('Pauza');
@@ -18,7 +18,7 @@ test('pauza zamraża odliczanie i bak, przeżywa zamknięcie apki, nie trafia do
 	await minie(page, 5);
 	await expect(page.getByRole('timer')).toHaveText('15:00');
 	await expect(page.locator('.nazwa')).toHaveText('Pauza');
-	await przycisk(page, 'Wznów').click();
+	await przycisk(page, 'Start').click();
 	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
 	await minie(page, 5);
 	await expect(page.getByRole('timer')).toHaveText(/^(10:00|9:59)$/);
@@ -30,18 +30,18 @@ test('pauza zamraża odliczanie i bak, przeżywa zamknięcie apki, nie trafia do
 	await przycisk(page, 'Stop').click();
 	await expect(page.getByRole('timer')).toHaveText('—');
 	await expect(przycisk(page, 'Pauza')).toBeDisabled();
-	await przycisk(page, 'Tydzień').click();
+	await zMenu(page, 'Tydzień');
 	await expect(page.getByText('Suma tygodnia: 15 min')).toBeVisible();
 });
 
 test('nowy etap w pauzie kończy pauzowany, a pauza nie liczy się jako duża przerwa', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	await przycisk(page, 'Praca 30').click();
+	await etap(page, 'Praca', 30);
 	await minie(page, 90);
 	await przycisk(page, 'Pauza').click();
 	await minie(page, 15);
-	await przycisk(page, 'Przerwa 10').click();
+	await etap(page, 'Przerwa', 10);
 	await expect(page.getByRole('timer')).toHaveText(/^(10:00|9:59)$/);
 	await expect(przycisk(page, 'Pauza')).toBeEnabled();
 	await expect(page.getByRole('status')).toHaveText('Duża przerwa: jeszcze 20 min');

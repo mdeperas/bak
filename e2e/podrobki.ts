@@ -52,3 +52,21 @@ export async function minie(page: Page, minuty: number) {
 }
 
 export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
+
+export async function etap(page: Page, rodzaj: 'Praca' | 'Przerwa', minuty: number) {
+	await przycisk(page, rodzaj).click();
+	await przycisk(page, `${rodzaj} ${minuty} min`).click();
+}
+
+export const pozycjaMenu = (page: Page, nazwa: string) => page.getByRole('menuitem', { name: nazwa, exact: true });
+
+export async function zMenu(page: Page, nazwa: string) {
+	await przycisk(page, 'Menu').click();
+	await pozycjaMenu(page, nazwa).click();
+}
+
+export const PASKI_IPHONE_15 = { gora: 59, dol: 34 };
+
+export async function udajPaskiTelefonu(page: Page) {
+	await page.addStyleTag({ content: `:root { --inset-gory: ${PASKI_IPHONE_15.gora}px; --inset-dolu: ${PASKI_IPHONE_15.dol}px; }` });
+}
