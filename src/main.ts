@@ -1,7 +1,8 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, przelaczPauze, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { paski } from './paski';
+import { start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
 import { ulamekPierscienia } from './wskaznik';
 
@@ -44,9 +45,12 @@ const cyfry = $<HTMLElement>(glowny, '.cyfry');
 const nazwa = $<HTMLElement>(glowny, '.nazwa');
 const listaPaskow = $<HTMLOListElement>(glowny, '.paski');
 const komunikat = $<HTMLElement>(glowny, '.komunikat');
+const przyciskStartu = $<HTMLButtonElement>(glowny, '[data-akcja="start"]');
 const stop = $<HTMLButtonElement>(glowny, '[data-akcja="stop"]');
 const cofnij = $<HTMLButtonElement>(glowny, '[data-akcja="cofnij"]');
 const pauza = $<HTMLButtonElement>(glowny, '[data-akcja="pauza"]');
+const przyciskMenu = $<HTMLButtonElement>(glowny, '#menu-przycisk');
+const listaMenu = $<HTMLElement>(glowny, '#menu-lista');
 const wynikEksportu = $<HTMLElement>(ekranTygodnia, '.wynik-eksportu');
 const formatDnia = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
 const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
@@ -56,21 +60,59 @@ const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: PLAN.praca, przerwa: PLAN.przerwy };
 
+type Rozwijane = Rodzaj | 'menu';
+
+interface Rozwijany {
+	przycisk: HTMLButtonElement;
+	panel: HTMLElement;
+	obszar: HTMLElement;
+}
+
+const rozwijane = { menu: { przycisk: przyciskMenu, panel: listaMenu, obszar: listaMenu.parentElement! } } as Record<Rozwijane, Rozwijany>;
+let rozwiniete: Rozwijane | undefined;
+
+const pozycjeMenu = () => [...listaMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([hidden])')];
+
+function rozwin(co?: Rozwijane) {
+	rozwiniete = co;
+	for (const [klucz, { przycisk, panel }] of Object.entries(rozwijane)) {
+		przycisk.setAttribute('aria-expanded', String(klucz === co));
+		panel.hidden = klucz !== co;
+	}
+	if (co === 'menu') pozycjeMenu()[0]?.focus();
+}
+
+function zwinIWrocDo() {
+	if (!rozwiniete) return;
+	const { przycisk } = rozwijane[rozwiniete];
+	rozwin();
+	przycisk.focus();
+}
+
+przyciskMenu.addEventListener('click', () => rozwin(rozwiniete === 'menu' ? undefined : 'menu'));
+
 const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
-	const rzad = $<HTMLElement>(glowny, `.rzad[data-rodzaj="${rodzaj}"]`);
-	const przyciski = dlugosciEtapow[rodzaj].map((minuty) => {
-		const przycisk = document.createElement('button');
-		przycisk.type = 'button';
-		przycisk.className = `przycisk ${rodzaj}`;
-		przycisk.textContent = `${nazwaRodzaju[rodzaj]} ${minuty}`;
-		przycisk.addEventListener('click', () => {
-			srodowisko.dzwiek.odblokuj();
+	const obszar = $<HTMLElement>(glowny, `.wybor[data-rodzaj="${rodzaj}"]`);
+	const przycisk = $<HTMLButtonElement>(obszar, ':scope > .przycisk');
+	const panel = $<HTMLElement>(obszar, '.opcje');
+	rozwijane[rodzaj] = { przycisk, panel, obszar };
+	przycisk.addEventListener('click', () => rozwin(rozwiniete === rodzaj ? undefined : rodzaj));
+	const opcje = dlugosciEtapow[rodzaj].map((minuty) => {
+		const opcja = document.createElement('button');
+		opcja.type = 'button';
+		opcja.className = `przycisk opcja ${rodzaj}`;
+		opcja.setAttribute('aria-label', `${nazwaRodzaju[rodzaj]} ${minuty} min`);
+		const jednostka = document.createElement('small');
+		jednostka.textContent = 'min';
+		opcja.append(String(minuty), jednostka);
+		opcja.addEventListener('click', () => {
+			rozwin();
 			zmien(zacznij(stan, rodzaj, minuty, srodowisko.teraz()));
 		});
-		return { przycisk, rodzaj, minuty };
+		return { przycisk: opcja, rodzaj, minuty };
 	});
-	rzad.prepend(...przyciski.map((p) => p.przycisk));
-	return przyciski;
+	panel.append(...opcje.map((o) => o.przycisk));
+	return opcje;
 });
 
 function nowyPasek() {
@@ -132,10 +174,11 @@ function rysujGlowny(teraz: number) {
 		postep.setAttribute('stroke-dashoffset', String(poCzasie ? 0 : 1 - ulamekPierscienia(etap.uplynelo, etap.minuty * MINUTA)));
 	}
 	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
-	stop.disabled = !etap;
-	pauza.disabled = !etap;
-	pauza.textContent = etap?.pauza ? 'Wznów' : 'Pauza';
-	pauza.setAttribute('aria-pressed', String(!!etap?.pauza));
+	for (const rodzaj of ['praca', 'przerwa'] as const) rozwijane[rodzaj].przycisk.dataset.trwa = String(etap?.rodzaj === rodzaj);
+	const dostepne = transport(stan, teraz);
+	przyciskStartu.disabled = !dostepne.start;
+	pauza.disabled = !dostepne.pauza;
+	stop.disabled = !dostepne.stop;
 	cofnij.hidden = !w.moznaCofnacDolewke;
 
 	komunikat.textContent = w.komunikat ?? '';
@@ -208,7 +251,8 @@ const akcje: Record<string, () => void> = {
 	stop: () => zmien(zatrzymaj(stan, srodowisko.teraz())),
 	dolej: () => zmien(dolej(stan, srodowisko.teraz())),
 	cofnij: () => zmien(cofnijDolewke(stan, srodowisko.teraz())),
-	pauza: () => zmien(przelaczPauze(stan, srodowisko.teraz())),
+	start: () => zmien(start(stan, srodowisko.teraz())),
+	pauza: () => zmien(wstrzymaj(stan, srodowisko.teraz())),
 	wyzeruj: () => {
 		if (srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},
@@ -224,7 +268,7 @@ const akcje: Record<string, () => void> = {
 		ekranTygodnia.hidden = true;
 		glowny.hidden = false;
 		rysuj();
-		$<HTMLButtonElement>(glowny, '[data-akcja="tydzien"]').focus();
+		przyciskMenu.focus();
 	},
 	poprzedni: () => {
 		przesuniecieTygodni--;
@@ -244,10 +288,24 @@ const akcje: Record<string, () => void> = {
 };
 
 document.addEventListener('click', (zdarzenie) => {
-	const cel = (zdarzenie.target as Element).closest<HTMLElement>('[data-akcja]');
+	const trafiony = zdarzenie.target as Element;
+	if (rozwiniete && (listaMenu.contains(trafiony) || !rozwijane[rozwiniete].obszar.contains(trafiony))) rozwin();
+	const cel = trafiony.closest<HTMLElement>('[data-akcja]');
 	if (!cel) return;
 	srodowisko.dzwiek.odblokuj();
 	akcje[cel.dataset.akcja!]?.();
+	if (cel instanceof HTMLButtonElement && cel.disabled) cel.parentElement?.querySelector<HTMLButtonElement>('button:enabled')?.focus();
+});
+
+document.addEventListener('keydown', (zdarzenie) => {
+	if (zdarzenie.key === 'Escape') return zwinIWrocDo();
+	if (rozwiniete !== 'menu') return;
+	const pozycje = pozycjeMenu();
+	const obecna = pozycje.indexOf(document.activeElement as HTMLButtonElement);
+	const nastepna = { ArrowDown: obecna + 1, ArrowUp: obecna - 1, Home: 0, End: pozycje.length - 1 }[zdarzenie.key];
+	if (nastepna === undefined) return;
+	zdarzenie.preventDefault();
+	pozycje.at(nastepna % pozycje.length)?.focus();
 });
 
 $<HTMLElement>(glowny, '.instalacja').hidden = srodowisko.zainstalowana();

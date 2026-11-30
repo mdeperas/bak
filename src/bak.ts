@@ -42,10 +42,16 @@ export interface Dzien {
 	pauzy?: Przedzial[];
 }
 
+export interface Wybor {
+	rodzaj: Rodzaj;
+	minuty: number;
+}
+
 export interface Stan {
 	wersja: 1;
 	dni: Record<string, Dzien>;
 	etap?: Etap;
+	ostatni?: Wybor;
 }
 
 export type StanBloku = 'zrobiony' | 'trwa' | 'zaczety' | 'czeka';
@@ -121,16 +127,18 @@ function zDopisanaPauza(stan: Stan, start: number, koniec: number): Stan {
 	return { ...stan, dni: { ...stan.dni, [klucz]: { ...d, pauzy: [...(d.pauzy ?? []), { start, koniec }] } } };
 }
 
+const bezEtapu = (stan: Stan, dni: Record<string, Dzien>): Stan => ({ wersja: 1, dni, ...(stan.ostatni ? { ostatni: stan.ostatni } : {}) });
+
 function zZamknietym(stan: Stan, koniec: number): Stan {
 	if (!stan.etap) return stan;
-	if (stan.etap.pauzaOd !== undefined) return { wersja: 1, dni: zDopisanaPauza(stan, stan.etap.pauzaOd, koniec).dni };
+	if (stan.etap.pauzaOd !== undefined) return bezEtapu(stan, zDopisanaPauza(stan, stan.etap.pauzaOd, koniec).dni);
 	const { rodzaj, minuty } = stan.etap;
 	const start = liczonyOd(stan.etap);
 	const klucz = kluczDnia(start);
 	const d = dzien(stan, klucz);
-	if (koniec - start < NAJKROTSZY_ODCINEK_MS) return { wersja: 1, dni: stan.dni };
+	if (koniec - start < NAJKROTSZY_ODCINEK_MS) return bezEtapu(stan, stan.dni);
 	const odcinek: Odcinek = { rodzaj, minuty, start, koniec };
-	return { wersja: 1, dni: { ...stan.dni, [klucz]: { ...d, odcinki: [...d.odcinki, odcinek] } } };
+	return bezEtapu(stan, { ...stan.dni, [klucz]: { ...d, odcinki: [...d.odcinki, odcinek] } });
 }
 
 export function normalizuj(stan: Stan, teraz: number): Stan {
@@ -150,8 +158,6 @@ export function wstrzymaj(stan: Stan, teraz: number): Stan {
 	return { ...zZamknietym(s, teraz), etap: { ...s.etap, liczonyOd: teraz, pauzaOd: teraz } };
 }
 
-export const przelaczPauze = (stan: Stan, teraz: number) => (stan.etap && wPauzie(stan.etap) ? wznow : wstrzymaj)(stan, teraz);
-
 export function wznow(stan: Stan, teraz: number): Stan {
 	const s = normalizuj(stan, teraz);
 	if (!s.etap || s.etap.pauzaOd === undefined) return s;
@@ -161,7 +167,7 @@ export function wznow(stan: Stan, teraz: number): Stan {
 
 export function zacznij(stan: Stan, rodzaj: Rodzaj, minuty: number, teraz: number): Stan {
 	const zamkniety = zZamknietym(normalizuj(stan, teraz), teraz);
-	return { ...zamkniety, etap: { rodzaj, minuty, start: teraz, zasygnalizowany: false } };
+	return { ...zamkniety, etap: { rodzaj, minuty, start: teraz, zasygnalizowany: false }, ostatni: { rodzaj, minuty } };
 }
 
 export function zatrzymaj(stan: Stan, teraz: number): Stan {
@@ -186,7 +192,7 @@ export function wyzeruj(stan: Stan, teraz: number): Stan {
 	const klucz = kluczDnia(teraz);
 	const dni = { ...s.dni };
 	delete dni[klucz];
-	return { wersja: 1, dni };
+	return bezEtapu(s, dni);
 }
 
 export function doSygnalu(stan: Stan, teraz: number): boolean {
@@ -347,6 +353,8 @@ function odcinek(w: unknown): w is Odcinek {
 	return przedzial(w) && rodzaj(o.rodzaj) && liczba(o.minuty);
 }
 
+const wybor = (w: Wybor): boolean => rodzaj(w?.rodzaj) && liczba(w.minuty);
+
 function etapZapisu(e: Etap): boolean {
 	return rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && logiczna(e.zasygnalizowany) && opcjonalna(e.liczonyOd, liczba) && opcjonalna(e.ostrzezony, logiczna) && opcjonalna(e.pauzaOd, liczba) && opcjonalna(e.wstrzymane, liczba);
 }
@@ -362,7 +370,9 @@ export function dekoduj(tekst: string | null): Stan | undefined {
 		}
 		const e = w.etap;
 		if (e !== undefined && !etapZapisu(e)) return undefined;
-		return { wersja: 1, dni: w.dni, ...(e ? { etap: e } : {}) };
+		const o = w.ostatni;
+		if (o !== undefined && !wybor(o)) return undefined;
+		return { wersja: 1, dni: w.dni, ...(e ? { etap: e } : {}), ...(o ? { ostatni: o } : {}) };
 	} catch {
 		return undefined;
 	}

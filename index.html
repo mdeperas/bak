@@ -20,8 +20,17 @@
 					<h1 class="logo">Bak</h1>
 					<p class="dzis"></p>
 				</div>
-				<button type="button" class="maly reset" data-akcja="wyzeruj">Resetuj dzień</button>
-				<button type="button" class="maly" data-akcja="tydzien">Tydzień</button>
+				<div class="menu">
+					<button type="button" class="ikona-menu" id="menu-przycisk" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-lista">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
+					</button>
+					<div class="menu-lista" id="menu-lista" role="menu" aria-labelledby="menu-przycisk" hidden>
+						<button type="button" role="menuitem" data-akcja="tydzien">Tydzień</button>
+						<button type="button" role="menuitem" class="dolewka" data-akcja="dolej">+1,5 h extra blok</button>
+						<button type="button" role="menuitem" data-akcja="cofnij" hidden>Cofnij extra blok</button>
+						<button type="button" role="menuitem" class="reset" data-akcja="wyzeruj">Resetuj dzień</button>
+					</div>
+				</div>
 			</header>
 			<ol class="paski" aria-label="Bloki"></ol>
 			<div class="bak-napisy">
@@ -42,15 +51,26 @@
 			</section>
 			<p class="komunikat" role="status"></p>
 			<div class="sterowanie">
-				<div class="rzad" role="group" aria-label="Praca" data-rodzaj="praca">
+				<div class="etapy">
+					<div class="wybor" data-rodzaj="praca">
+						<button type="button" class="przycisk praca" aria-expanded="false" aria-controls="opcje-praca">Praca</button>
+						<div class="opcje" id="opcje-praca" role="group" aria-label="Praca" hidden></div>
+					</div>
+					<div class="wybor" data-rodzaj="przerwa">
+						<button type="button" class="przycisk przerwa" aria-expanded="false" aria-controls="opcje-przerwa">Przerwa</button>
+						<div class="opcje" id="opcje-przerwa" role="group" aria-label="Przerwa" hidden></div>
+					</div>
 				</div>
-				<div class="rzad" role="group" aria-label="Przerwa" data-rodzaj="przerwa">
-					<button type="button" class="przycisk stop" data-akcja="stop">Stop</button>
-				</div>
-				<div class="dolewki">
-					<button type="button" class="przycisk pauza" data-akcja="pauza" disabled>Pauza</button>
-					<button type="button" class="przycisk dolewka" data-akcja="dolej">+1,5 h (extra blok)</button>
-					<button type="button" class="przycisk dolewka cofnij" data-akcja="cofnij" hidden>Cofnij extra blok</button>
+				<div class="transport" role="group" aria-label="Odtwarzanie">
+					<button type="button" class="przycisk start" data-akcja="start" aria-label="Start" disabled>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+					</button>
+					<button type="button" class="przycisk pauza" data-akcja="pauza" aria-label="Pauza" disabled>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.25v15H6zM13.75 4.5H18v15h-4.25z" /></svg>
+					</button>
+					<button type="button" class="przycisk stop" data-akcja="stop" aria-label="Stop" disabled>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5h13v13h-13z" /></svg>
+					</button>
 				</div>
 			</div>
 			<p class="instalacja" hidden>Instalacja: Udostępnij → Do ekranu początkowego</p>
