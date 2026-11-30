@@ -2,6 +2,7 @@
 	--tlo: #000;
 	--karta: #111216;
 	--tor: #2a2c33;
+	--przygaszony: #8a8d95;
 	--ramka: #3a3c43;
 	--tekst-drugi: #c1c3c8;
 	--akcent: hsl(190 80% 64%);
@@ -217,7 +218,7 @@ body:has(.glowny:not([hidden])) {
 	--kolor-napisu: var(--bursztyn);
 }
 .glowny[data-pauza='true'] .etap {
-	--kolor: #8a8d95;
+	--kolor: var(--przygaszony);
 	--kolor-napisu: var(--tekst-drugi);
 }
 .glowny[data-po-czasie='true'] .etap {
@@ -350,7 +351,7 @@ body:has(.glowny:not([hidden])) {
 	gap: 0.5rem;
 }
 .przycisk.pauza {
-	--k: #8a8d95;
+	--k: var(--przygaszony);
 	padding: 0 0.9rem;
 }
 .przycisk:disabled {

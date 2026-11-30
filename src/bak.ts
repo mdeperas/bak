@@ -114,7 +114,7 @@ export function przedKoncemPracy(etap: Etap, teraz: number): boolean {
 	return etap.rodzaj === 'praca' && etap.minuty > PLAN.ostrzezenieMin && zostaloEtapu(etap, teraz) <= PLAN.ostrzezenieMin * MINUTA;
 }
 
-function zZapisanaPauza(stan: Stan, start: number, koniec: number): Stan {
+function zDopisanaPauza(stan: Stan, start: number, koniec: number): Stan {
 	if (koniec - start < NAJKROTSZY_ODCINEK_MS) return stan;
 	const klucz = kluczDnia(start);
 	const d = dzien(stan, klucz);
@@ -123,7 +123,7 @@ function zZapisanaPauza(stan: Stan, start: number, koniec: number): Stan {
 
 function zZamknietym(stan: Stan, koniec: number): Stan {
 	if (!stan.etap) return stan;
-	if (stan.etap.pauzaOd !== undefined) return { wersja: 1, dni: zZapisanaPauza(stan, stan.etap.pauzaOd, koniec).dni };
+	if (stan.etap.pauzaOd !== undefined) return { wersja: 1, dni: zDopisanaPauza(stan, stan.etap.pauzaOd, koniec).dni };
 	const { rodzaj, minuty } = stan.etap;
 	const start = liczonyOd(stan.etap);
 	const klucz = kluczDnia(start);
@@ -156,7 +156,7 @@ export function wznow(stan: Stan, teraz: number): Stan {
 	const s = normalizuj(stan, teraz);
 	if (!s.etap || s.etap.pauzaOd === undefined) return s;
 	const { pauzaOd, ...etap } = s.etap;
-	return { ...zZapisanaPauza(s, pauzaOd, teraz), etap: { ...etap, liczonyOd: teraz, wstrzymane: (etap.wstrzymane ?? 0) + teraz - pauzaOd } };
+	return { ...zDopisanaPauza(s, pauzaOd, teraz), etap: { ...etap, liczonyOd: teraz, wstrzymane: (etap.wstrzymane ?? 0) + teraz - pauzaOd } };
 }
 
 export function zacznij(stan: Stan, rodzaj: Rodzaj, minuty: number, teraz: number): Stan {
@@ -340,7 +340,7 @@ const rodzaj = (w: unknown): w is Rodzaj => w === 'praca' || w === 'przerwa';
 
 const opcjonalna = <T>(w: unknown, czy: (w: unknown) => w is T) => w === undefined || czy(w);
 const przedzial = (w: unknown): w is Przedzial => typeof w === 'object' && w !== null && liczba((w as Przedzial).start) && liczba((w as Przedzial).koniec);
-const tak = (w: unknown): w is boolean => typeof w === 'boolean';
+const logiczna = (w: unknown): w is boolean => typeof w === 'boolean';
 
 function odcinek(w: unknown): w is Odcinek {
 	const o = w as Odcinek;
@@ -348,7 +348,7 @@ function odcinek(w: unknown): w is Odcinek {
 }
 
 function etapZapisu(e: Etap): boolean {
-	return rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && tak(e.zasygnalizowany) && opcjonalna(e.liczonyOd, liczba) && opcjonalna(e.ostrzezony, tak) && opcjonalna(e.pauzaOd, liczba) && opcjonalna(e.wstrzymane, liczba);
+	return rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && logiczna(e.zasygnalizowany) && opcjonalna(e.liczonyOd, liczba) && opcjonalna(e.ostrzezony, logiczna) && opcjonalna(e.pauzaOd, liczba) && opcjonalna(e.wstrzymane, liczba);
 }
 
 export function dekoduj(tekst: string | null): Stan | undefined {
