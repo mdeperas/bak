@@ -78,6 +78,6 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   po ■ ▶ zaczyna ten sam etap od nowa.
 - W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej.
   „Praca” → 20 bez dotykania telefonu: alarm 5 min i sygnał końca etapu słychać mimo wyciszenia; YouTube może się wtedy zatrzymać — tak ma być.
-- W12 Paski: w każdym, na kolorze i na pustym torze, czas „1:30 zostało” (zużyty blok „✓”), czytelny bez przybliżania na jasnym i ciemnym tle;
-  pasek bloku w toku (albo następnego do zrobienia) wyraźnie wyższy, po przejściu do kolejnego bloku wysokość zmienia się płynnie; z 3 extra blokami pierścień wciąż duży; stuknięcie w dowolny pasek → wszystkie „0:25 zużyte”,
+- W12 Paski: w każdym, na kolorze i na pustym torze, czas „1:30 zostało” (zużyty blok „✓”), czytelny bez przybliżania;
+  pasek bloku w toku (albo następnego do zrobienia) wyraźnie wyższy, po przejściu do kolejnego bloku wysokość zmienia się płynnie, po zużyciu wszystkich żaden nie jest wyższy; z 3 extra blokami pierścień wciąż duży; stuknięcie w dowolny pasek → wszystkie „0:25 zużyte”,
   drugie stuknięcie wraca; po zamknięciu i starcie z ikony znów „zostało”. VoiceOver czyta np. „Blok 2: w toku, 1:05 zostało, przycisk”.

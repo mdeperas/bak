@@ -251,6 +251,9 @@ body:has(.glowny:not([hidden])) {
 .czas-paska .liczba {
 	font-weight: 800;
 }
+.pasek-bloku[data-stan='zrobiony'] .czas-paska {
+	color: var(--tekst-drugi);
+}
 .pasek-bloku[data-aktywny='true'] .czas-paska {
 	font-size: 1rem;
 }
@@ -715,8 +718,6 @@ body:has(.glowny:not([hidden])) {
 		grid-template-columns: repeat(3, 1fr);
 		gap: 0.2rem 0.5rem;
 		margin: 0;
-	}
-	.paski {
 		align-items: end;
 	}
 	.przycisk-paska {
