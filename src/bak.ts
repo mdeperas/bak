@@ -216,7 +216,7 @@ function odcinkiDnia(stan: Stan, klucz: string, teraz: number): Odcinek[] {
 
 const pracaW = (odcinki: Odcinek[]) => odcinki.filter((o) => o.rodzaj === 'praca').reduce((suma, o) => suma + (o.koniec - o.start), 0);
 
-const blokMs = PLAN.blokMin * MINUTA;
+export const blokMs = PLAN.blokMin * MINUTA;
 const dolewkaMs = PLAN.dolewkaMin * MINUTA;
 const planMs = PLAN.bloki * blokMs;
 const duzaPrzerwaMs = PLAN.duzaPrzerwaMin * MINUTA;

@@ -3,6 +3,7 @@ import { etap, minie, nagranie, podrobGranice, pozycjaMenu, przycisk, udajPaskiT
 
 const zostalo = (page: Page) => page.locator('.zostalo b');
 const blok = (page: Page, numer: number) => page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').nth(numer - 1);
+const pasek = (page: Page, numer: number) => blok(page, numer).getByRole('button');
 const paliwo = (page: Page, numer: number) =>
 	blok(page, numer).evaluate((li) => li.querySelector('.paliwo')!.getBoundingClientRect().width / li.querySelector('.tor')!.getBoundingClientRect().width);
 
@@ -16,8 +17,8 @@ test('praca odlicza, pika raz na koniec, liczy nadwyżkę na czerwono i zjada ba
 	await etap(page, 'Praca', 25);
 	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
 	await expect(page.getByRole('timer')).toHaveText('25:00');
-	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: w toku');
-	await expect(blok(page, 1)).toHaveText('1');
+	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: w toku, 1:30 zostało');
+	await expect(blok(page, 1).locator('.podpis')).toHaveText('1');
 	await minie(page, 10);
 	await expect(page.getByRole('timer')).toHaveText('15:00');
 	expect(await paliwo(page, 1)).toBeCloseTo(80 / 90, 2);
@@ -39,11 +40,11 @@ test('praca odlicza, pika raz na koniec, liczy nadwyżkę na czerwono i zjada ba
 	await expect(page.getByText('zużyte 32 min')).toBeVisible();
 	expect((await nagranie(page)).sygnaly).toEqual(['ostrzezenie', 'praca', 'przerwa']);
 
-	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: zaczęty');
+	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zaczęty, 0:58 zostało');
 	await przycisk(page, 'Stop').click();
 	await expect(page.getByRole('timer')).toHaveText('—');
 	await expect(przycisk(page, 'Stop')).toBeDisabled();
-	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: zaczęty');
+	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zaczęty, 0:58 zostało');
 	expect((await nagranie(page)).puszczenia).toBeGreaterThan(0);
 });
 
@@ -81,7 +82,7 @@ test('paski: jeden na blok w swoim kolorze, schodzą płynnie w pracy, extra doc
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	const lista = page.getByRole('list', { name: 'Bloki' }).getByRole('listitem');
-	await expect(lista).toHaveText(['1', '2', '3']);
+	await expect(lista.locator('.podpis')).toHaveText(['1', '2', '3']);
 	const kolory = await lista.evaluateAll((li) => li.map((e) => getComputedStyle(e.querySelector('.paliwo')!).backgroundImage));
 	expect(new Set(kolory).size).toBe(3);
 	for (let i = 1; i <= 3; i++) {
@@ -102,19 +103,19 @@ test('paski: jeden na blok w swoim kolorze, schodzą płynnie w pracy, extra doc
 	await expect(blok(page, 2).locator('.tor')).toHaveCSS('box-shadow', 'none');
 
 	await zMenu(page, '+1,5 h extra blok');
-	await expect(blok(page, 4)).toHaveText('extra');
-	await expect(blok(page, 4)).toHaveAccessibleName('Extra blok 4: czeka');
+	await expect(blok(page, 4).locator('.podpis')).toHaveText('extra');
+	await expect(pasek(page, 4)).toHaveAccessibleName('Extra blok 4: czeka, 1:30 zostało');
 	await expect(blok(page, 4)).toBeInViewport();
 	await expect(blok(page, 4).locator('.paliwo')).toHaveCSS('background-image', /rgb\(2[45]\d, 1[3-6]\d, \d{2}\)/);
 	await minie(page, 90);
 	expect(await paliwo(page, 1)).toBe(0);
-	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: zrobiony');
+	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zrobiony, 0:00 zostało');
 	expect(await paliwo(page, 2)).toBeCloseTo(89.5 / 90, 2);
 	await etap(page, 'Przerwa', 10);
 	const wPrzerwie = await paliwo(page, 2);
 	await minie(page, 5);
 	expect(await paliwo(page, 2)).toBeCloseTo(wPrzerwie, 3);
-	await expect(blok(page, 2)).toHaveAccessibleName('Blok 2: zaczęty');
+	await expect(pasek(page, 2)).toHaveAccessibleName(/^Blok 2: zaczęty, 1:\d\d zostało$/);
 });
 
 test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, reset czyści dzień po potwierdzeniu', async ({ page }) => {
@@ -160,7 +161,7 @@ test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, reset czy�
 	await zMenu(page, 'Resetuj dzień');
 	await expect(page.getByText('zużyte 0 min', { exact: true })).toBeVisible();
 	await expect(page.getByRole('timer')).toHaveText('—');
-	await expect(blok(page, 1)).toHaveAccessibleName('Blok 1: czeka');
+	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: czeka, 1:30 zostało');
 });
 
 test('o północy bak sam wraca do pełna, praca po północy idzie na nowy dzień', async ({ page }) => {
