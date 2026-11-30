@@ -302,14 +302,15 @@ function przeniesFokusZWylaczonego(przycisk: HTMLElement) {
 	if (przycisk instanceof HTMLButtonElement && przycisk.disabled) przycisk.parentElement?.querySelector<HTMLButtonElement>('button:enabled')?.focus();
 }
 
-document.addEventListener('pointerdown', (zdarzenie) => {
-	if (rozwiniete && !rozwijane[rozwiniete].obszar.contains(zdarzenie.target as Node)) rozwin();
-});
+function zwinPoStuknieciuObok(cel: EventTarget | null) {
+	if (rozwiniete && !rozwijane[rozwiniete].obszar.contains(cel as Node)) rozwin();
+}
+
+document.addEventListener('pointerdown', (zdarzenie) => zwinPoStuknieciuObok(zdarzenie.target));
 
 document.addEventListener('click', (zdarzenie) => {
-	const trafiony = zdarzenie.target as Element;
-	if (rozwiniete && !rozwijane[rozwiniete].obszar.contains(trafiony)) rozwin();
-	const cel = trafiony.closest<HTMLElement>('[data-akcja]');
+	zwinPoStuknieciuObok(zdarzenie.target);
+	const cel = (zdarzenie.target as Element).closest<HTMLElement>('[data-akcja]');
 	if (!cel) return;
 	if (listaMenu.contains(cel)) {
 		rozwin();
