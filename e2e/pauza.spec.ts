@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { etap, minie, nagranie, okolo, podrobGranice, przycisk, zMenu } from './podrobki';
+import { etap, minie, nagranie, okolo, podrobGranice, przycisk, sumaPracy, zMenu } from './podrobki';
 
 test('pauza zamraża odliczanie i bak, przeżywa zamknięcie apki, nie trafia do historii', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
@@ -11,8 +11,8 @@ test('pauza zamraża odliczanie i bak, przeżywa zamknięcie apki, nie trafia do
 	await expect(page.locator('.nazwa')).toHaveText('Pauza');
 	await minie(page, 30);
 	await expect(page.getByRole('timer')).toHaveText(okolo('10:00'));
-	await expect(page.getByText('zużyte 10 min')).toBeVisible();
-	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').first().getByRole('button')).toHaveAccessibleName('Blok 1: zaczęty, 1:20 zostało');
+	await expect(sumaPracy(page)).toHaveText('0:10');
+	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').first().getByRole('button')).toHaveAccessibleName('Blok 1: zaczęty, praca 0:10 z 1:30');
 
 	await page.reload();
 	await minie(page, 5);
@@ -22,7 +22,7 @@ test('pauza zamraża odliczanie i bak, przeżywa zamknięcie apki, nie trafia do
 	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
 	await minie(page, 5);
 	await expect(page.getByRole('timer')).toHaveText(okolo('15:00'));
-	await expect(page.getByText('zużyte 15 min')).toBeVisible();
+	await expect(sumaPracy(page)).toHaveText('0:15');
 	expect((await nagranie(page)).sygnaly).toEqual([]);
 
 	await przycisk(page, 'Pauza').click();
@@ -45,5 +45,5 @@ test('nowy etap w pauzie kończy pauzowany, a pauza nie liczy się jako duża pr
 	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
 	await expect(przycisk(page, 'Pauza')).toBeEnabled();
 	await expect(page.getByRole('status')).toHaveText('Duża przerwa: jeszcze 20 min');
-	await expect(page.getByText('zużyte 1 h 30 min')).toBeVisible();
+	await expect(sumaPracy(page)).toHaveText('1:30');
 });

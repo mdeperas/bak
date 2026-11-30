@@ -14,9 +14,9 @@ async function ramki(page: Page) {
 }
 
 for (const [rodzaj, kolor, wysokosc] of [
-	[['Praca', 25], /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, undefined],
-	[['Przerwa', 10], /^rgb\(143, 191, 163\)$/, undefined],
-	[['Praca', 20], /^rgb\(\d{1,2}, 2\d\d, 2\d\d\)$/, 480]
+	[['Praca', 25], /^rgb\(245, 73, 61\)$/, undefined],
+	[['Przerwa', 10], /^rgb\(42, 19\d, 97\)$/, undefined],
+	[['Praca', 20], /^rgb\(245, 73, 61\)$/, 480]
 ] as const) {
 	test(`${rodzaj.join(' ')}${wysokosc ? ` na niskim ekranie` : ''}: duży pierścień z dużymi cyframi w środku`, async ({ page }) => {
 		if (wysokosc) await page.setViewportSize({ width: 375, height: wysokosc });

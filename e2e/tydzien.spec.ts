@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { etap, minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk, zMenu } from './podrobki';
+import { celDnia, etap, minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk, sumaPracy, zMenu } from './podrobki';
 
 
 test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JSON', async ({ page }) => {
@@ -39,7 +39,8 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	expect(dane.dni['2026-11-30'].dolewki).toBe(1);
 
 	await przycisk(page, 'Wróć').click();
-	await expect(page.locator('.zostalo b')).toHaveText('1 h');
+	await expect(sumaPracy(page)).toHaveText('5:00');
+	await expect(celDnia(page)).toHaveText('/ 6:00');
 });
 
 test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym', async ({ page }) => {

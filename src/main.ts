@@ -1,9 +1,10 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type Licznik } from './paski';
+import { aktywnyBlok, dlugaPrzerwa, paski, zrobioneMinuty } from './paski';
+import { DLUGA_PRZERWA_MAX, DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
 import { przelaczRodzaj, start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
@@ -64,7 +65,7 @@ const arkusz = $<HTMLDialogElement>(glowny, '#arkusz-bloku');
 const przyciskArkusza = (wartosc: string) => $<HTMLButtonElement>(arkusz, `button[value="${wartosc}"]`);
 const oknoSzczegolow = $<HTMLDialogElement>(glowny, '#szczegoly-bloku');
 const wyborBloku = $<HTMLSelectElement>(korekta, 'select');
-const poleZostalo = $<HTMLInputElement>(korekta, 'input');
+const poleZrobione = $<HTMLInputElement>(korekta, 'input');
 const wynikEksportu = $<HTMLElement>(ekranTygodnia, '.wynik-eksportu');
 const formatDnia = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
 const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
@@ -152,38 +153,46 @@ const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
 	return opcje;
 });
 
-let licznikPaskow: Licznik = 'zostalo';
-
-function nowyPasek() {
-	const li = document.createElement('li');
-	li.className = 'pasek-bloku';
-	const przycisk = document.createElement('span');
-	przycisk.className = 'przycisk-paska';
-	przycisk.setAttribute('role', 'button');
-	przycisk.tabIndex = 0;
-	const podpis = document.createElement('span');
-	podpis.className = 'podpis';
-	const tor = document.createElement('span');
-	tor.className = 'tor';
-	const paliwo = document.createElement('span');
-	paliwo.className = 'paliwo';
-	const czasPaska = document.createElement('span');
-	czasPaska.className = 'czas-paska';
-	czasPaska.setAttribute('aria-hidden', 'true');
-	const liczba = document.createElement('span');
-	liczba.className = 'liczba';
-	const slowo = document.createElement('span');
-	slowo.className = 'slowo';
-	czasPaska.append(liczba, slowo);
-	tor.append(paliwo, czasPaska);
-	przycisk.append(podpis, tor);
-	li.append(przycisk);
-	return li;
+function element<K extends keyof HTMLElementTagNameMap = 'span'>(klasa: string, tag = 'span' as K): HTMLElementTagNameMap[K] {
+	const e = document.createElement(tag);
+	e.className = klasa;
+	return e;
 }
 
-function przelaczLicznikPaskow() {
-	licznikPaskow = przelacz(licznikPaskow);
-	rysuj();
+function nowyPasek() {
+	const li = element('pasek-bloku', 'li');
+	const przycisk = element('przycisk-paska');
+	przycisk.setAttribute('role', 'button');
+	przycisk.tabIndex = 0;
+	const tor = element('tor');
+	const sloty = element('sloty');
+	sloty.append(
+		...SZABLON.map((slot) => {
+			const e = element('slot');
+			e.dataset.rodzaj = slot.rodzaj;
+			return e;
+		})
+	);
+	const podzialki = element('podzialki');
+	podzialki.append(...SZABLON.slice(1).map(() => element('podzialka')));
+	tor.append(sloty, element('wypelnienie'), podzialki);
+	const opis = element('opis-paska');
+	opis.setAttribute('aria-hidden', 'true');
+	przycisk.append(element('podpis'), tor, opis);
+	const przerwa = element('dluga-przerwa', 'div');
+	przerwa.setAttribute('role', 'img');
+	const torPrzerwy = element('tor-przerwy');
+	torPrzerwy.append(element('wypelnienie-przerwy'), element('prog-przerwy'));
+	const srodek = element('srodek-przerwy');
+	const nazwaPrzerwy = element('nazwa-przerwy');
+	nazwaPrzerwy.textContent = 'długa przerwa';
+	srodek.append(torPrzerwy, nazwaPrzerwy);
+	const opisPrzerwy = element('opis-przerwy');
+	srodek.setAttribute('aria-hidden', 'true');
+	opisPrzerwy.setAttribute('aria-hidden', 'true');
+	przerwa.append(element('podpis-przerwy'), srodek, opisPrzerwy);
+	li.append(przycisk, przerwa);
+	return li;
 }
 
 const paskiDoArkusza = () => [...listaPaskow.querySelectorAll<HTMLElement>('.przycisk-paska')];
@@ -203,22 +212,67 @@ listaPaskow.addEventListener('keydown', (e) => {
 	stuknietyPasek(e.target);
 });
 
+const procent = (ms: number, dlugosc: number) => `${(ms / dlugosc) * 100}%`;
+const PUSTA_PRZERWA: DlugaPrzerwa = { ms: 0, dlugosc: DLUGA_PRZERWA_MAX * MINUTA, trwa: false };
+
+function rozmiesc(e: HTMLElement, od: number, ms: number, dlugosc: number) {
+	e.style.left = procent(od, dlugosc);
+	e.style.width = procent(ms, dlugosc);
+}
+
+function dopasujLiczbe(rodzic: Element, liczba: number, nowy: () => Element) {
+	while (rodzic.childElementCount > liczba) rodzic.lastElementChild!.remove();
+	while (rodzic.childElementCount < liczba) rodzic.append(nowy());
+}
+
+function rysujOs(tor: Element, os: OsBloku) {
+	const sloty = tor.querySelector('.sloty')!.children;
+	const podzialki = tor.querySelector('.podzialki')!.children;
+	SZABLON.forEach((slot, i) => {
+		rozmiesc(sloty[i] as HTMLElement, slot.od, slot.do - slot.od, os.dlugosc);
+		if (i > 0) (podzialki[i - 1] as HTMLElement).style.left = procent(slot.od, os.dlugosc);
+	});
+	const wypelnienie = tor.querySelector('.wypelnienie')!;
+	dopasujLiczbe(wypelnienie, os.segmenty.length, () => element('odcinek'));
+	os.segmenty.forEach((segment, i) => {
+		const e = wypelnienie.children[i] as HTMLElement;
+		e.dataset.rodzaj = segment.rodzaj;
+		e.dataset.trwa = String(segment.trwa);
+		rozmiesc(e, segment.od, segment.do - segment.od, os.dlugosc);
+	});
+}
+
+function rysujDlugaPrzerwe(e: HTMLElement, przerwa: DlugaPrzerwa, poBloku: number, ostatnia: boolean, nastepna: boolean) {
+	const widok = dlugaPrzerwa(przerwa, poBloku, ostatnia, nastepna);
+	e.hidden = !widok.widoczna;
+	e.setAttribute('aria-label', widok.etykieta);
+	e.dataset.trwa = String(widok.trwa);
+	e.dataset.wystarczy = String(widok.wystarczy);
+	e.dataset.pusta = String(przerwa.ms === 0);
+	e.dataset.zwinieta = String(widok.zwinieta);
+	e.style.setProperty('--szerokosc-przerwy', String(Math.min(1, przerwa.dlugosc / szablonMs)));
+	(e.querySelector('.wypelnienie-przerwy') as HTMLElement).style.width = procent(przerwa.ms, przerwa.dlugosc);
+	(e.querySelector('.prog-przerwy') as HTMLElement).style.left = procent(DLUGA_PRZERWA_MIN * MINUTA, przerwa.dlugosc);
+	e.querySelector('.opis-przerwy')!.textContent = widok.opis;
+}
+
 function rysujPaski(bloki: Blok[], teraz: number) {
 	const szczegoly = szczegolyBlokow(stan, dziennik, teraz);
-	const lista = paski(bloki, licznikPaskow, bloki.map((_, i) => zakresBloku(szczegoly[i])));
-	while (listaPaskow.childElementCount > lista.length) listaPaskow.lastElementChild!.remove();
-	while (listaPaskow.childElementCount < lista.length) listaPaskow.append(nowyPasek());
+	const lista = paski(bloki, bloki.map((_, i) => zakresBloku(szczegoly[i])));
+	const os = osDzisiaj(stan, teraz, bloki.length);
+	dopasujLiczbe(listaPaskow, lista.length, nowyPasek);
 	lista.forEach((pasek, i) => {
 		const li = listaPaskow.children[i] as HTMLLIElement;
 		li.dataset.stan = pasek.stan;
 		li.dataset.extra = String(pasek.extra);
 		li.dataset.aktywny = String(pasek.aktywny);
-		li.style.setProperty('--zostalo', String(pasek.zostalo));
 		li.querySelector('.przycisk-paska')!.setAttribute('aria-label', pasek.etykieta);
 		li.querySelector('.podpis')!.textContent = pasek.podpis;
-		li.querySelector('.liczba')!.textContent = pasek.liczba;
-		li.querySelector('.slowo')!.textContent = pasek.slowo && ` ${pasek.slowo}`;
+		li.querySelector('.opis-paska')!.textContent = pasek.opis;
+		rysujOs(li.querySelector('.tor')!, os.bloki[i]);
+		rysujDlugaPrzerwe(li.querySelector('.dluga-przerwa')!, os.dlugiePrzerwy[i] ?? PUSTA_PRZERWA, i, i === lista.length - 1, pasek.aktywny);
 	});
+	return os;
 }
 
 const klasyZdarzen = ['zdarzenie-start', 'zdarzenie-koniec', 'zdarzenie-blok'];
@@ -245,22 +299,24 @@ function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
 }
 
+const celDnia = $<HTMLElement>(glowny, '.cel-dnia');
+const rodzajSumy = { praca: 'praca', przerwy: 'przerwa' } as const;
+
+function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['etap']) {
+	const wartosc = $<HTMLElement>(glowny, `[data-suma="${suma}"]`);
+	wartosc.textContent = krotko(ms);
+	wartosc.dataset.duch = duchCyfr(wartosc.textContent);
+	wartosc.closest<HTMLElement>('.suma-dnia')!.dataset.trwa = String(etap?.rodzaj === rodzajSumy[suma] && !etap.pauza);
+}
+
 function rysujGlowny(teraz: number) {
 	const w = widokDnia(stan, teraz);
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
-	rysujPaski(w.bloki, teraz);
-	$<HTMLElement>(glowny, '.zostalo b').textContent = w.napisZostalo;
-	const zuzyte = $<HTMLElement>(glowny, '.zuzyte');
-	zuzyte.textContent = `zużyte ${czas(w.zuzyte)}`;
-	if (w.rezerwa > 0) zuzyte.append(` · extra +${czas(w.rezerwa)}`);
-	if (w.ponad >= MINUTA) {
-		const ponad = document.createElement('span');
-		ponad.className = 'ponad';
-		ponad.textContent = ` · ponad bak +${czas(w.ponad)}`;
-		zuzyte.append(ponad);
-	}
-
+	const os = rysujPaski(w.bloki, teraz);
 	const etap = w.etap;
+	pokazSume('praca', os.praca, etap);
+	pokazSume('przerwy', os.przerwy, etap);
+	celDnia.textContent = `/ ${krotko(w.pojemnosc)}`;
 	const poCzasie = etap?.faza === 'przekroczony';
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
 	glowny.dataset.poCzasie = String(poCzasie);
@@ -283,6 +339,7 @@ function rysujGlowny(teraz: number) {
 	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
 	for (const rodzaj of ['praca', 'przerwa'] as const) rozwijane[rodzaj].przycisk.dataset.trwa = String(etap?.rodzaj === rodzaj);
 	const dostepne = transport(stan, teraz);
+	przyciskStartu.dataset.rodzaj = stan.etap?.rodzaj ?? stan.ostatni?.rodzaj ?? 'brak';
 	przyciskStartu.disabled = !dostepne.start;
 	pauza.disabled = !dostepne.pauza;
 	stop.disabled = !dostepne.stop;
@@ -301,7 +358,7 @@ function rysujTydzien(teraz: number) {
 	koniec.setDate(koniec.getDate() + 6);
 	$<HTMLElement>(ekranTygodnia, '.zakres').textContent = przesuniecieTygodni === 0 ? 'Ten tydzień' : `${formatZakresu.format(start)} – ${formatZakresu.format(koniec)}`;
 	$<HTMLButtonElement>(ekranTygodnia, '[data-akcja="nastepny"]').disabled = przesuniecieTygodni >= 0;
-	const skala = Math.max(dni[0].plan + PLAN.blokMin * MINUTA, ...dni.map((d) => d.praca));
+	const skala = Math.max(dni[0].plan + PLAN.blokMin * MINUTA, ...dni.map((d) => Math.max(d.praca, d.przerwy)));
 	const slupki = $<HTMLOListElement>(ekranTygodnia, '.slupki');
 	slupki.style.setProperty('--plan', String(dni[0].plan / skala));
 	const dzisiaj = kluczDnia(teraz);
@@ -310,7 +367,7 @@ function rysujTydzien(teraz: number) {
 			const li = document.createElement('li');
 			li.className = 'dzien';
 			li.dataset.dzis = String(d.klucz === dzisiaj);
-			li.setAttribute('aria-label', `${nazwyDni[i]}: ${czas(d.praca)}${d.ponadPlan > 0 ? `, ponad plan ${czas(d.ponadPlan)}` : ''}`);
+			li.setAttribute('aria-label', `${nazwyDni[i]}: ${czas(d.praca)}${d.ponadPlan > 0 ? `, ponad plan ${czas(d.ponadPlan)}` : ''}${d.przerwy >= MINUTA ? `, przerwy ${czas(d.przerwy)}` : ''}`);
 			const os = document.createElement('div');
 			os.className = 'os-slupka';
 			const slupek = document.createElement('div');
@@ -321,7 +378,13 @@ function rysujTydzien(teraz: number) {
 				czesc.style.height = `${(ms / skala) * 100}%`;
 				slupek.append(czesc);
 			}
-			os.append(slupek);
+			const slupekPrzerw = document.createElement('div');
+			slupekPrzerw.className = 'slupek przerwy';
+			const przerwy = document.createElement('div');
+			przerwy.className = 'czesc przerwy';
+			przerwy.style.height = `${(d.przerwy / skala) * 100}%`;
+			slupekPrzerw.append(przerwy);
+			os.append(slupek, slupekPrzerw);
 			const nazwaDnia = document.createElement('span');
 			nazwaDnia.className = 'dzien-nazwa';
 			nazwaDnia.textContent = nazwyDni[i];
@@ -343,8 +406,8 @@ function rysuj() {
 
 let blokiDoPoprawy: Blok[] = [];
 
-function pokazZostaloBloku() {
-	poleZostalo.value = String(zostaloMinut(blokiDoPoprawy[Number(wyborBloku.value)]));
+function pokazZrobioneBloku() {
+	poleZrobione.value = String(zrobioneMinuty(blokiDoPoprawy[Number(wyborBloku.value)]));
 }
 
 let wybranyBlok = 0;
@@ -363,7 +426,6 @@ function otworzArkusz(blok: number) {
 	przyciskArkusza('szczegoly').hidden = !szczegolyBlokow(stan, dziennik, teraz)[blok];
 	przyciskArkusza('wykonany').disabled = !!stan.etap || bloki[blok].stan === 'zrobiony';
 	pokazDostepnoscPoprawy(arkusz);
-	przyciskArkusza('licznik').textContent = przelacznikLicznika(licznikPaskow);
 	arkusz.returnValue = '';
 	arkusz.showModal();
 }
@@ -372,7 +434,6 @@ arkusz.addEventListener('close', () => {
 	const pasek = paskiDoArkusza()[wybranyBlok];
 	const wybor = arkusz.returnValue;
 	if (wybor === 'wykonany') popraw(wybranyBlok, 0);
-	if (wybor === 'licznik') przelaczLicznikPaskow();
 	if (wybor === 'popraw') return otworzKorekte(wybranyBlok, pasek);
 	if (wybor === 'szczegoly') return otworzSzczegoly(wybranyBlok);
 	pasek?.focus();
@@ -431,14 +492,14 @@ function otworzKorekte(blok?: number, powrot: HTMLElement = przyciskMenu) {
 	wyborBloku.replaceChildren(...paski(blokiDoPoprawy).map((pasek, i) => new Option(pasek.nazwa, String(i))));
 	const aktywny = aktywnyBlok(blokiDoPoprawy);
 	wyborBloku.value = String(blok ?? (aktywny < 0 ? blokiDoPoprawy.length - 1 : aktywny));
-	pokazZostaloBloku();
+	pokazZrobioneBloku();
 	korekta.returnValue = '';
 	korekta.showModal();
 }
 
-wyborBloku.addEventListener('change', pokazZostaloBloku);
+wyborBloku.addEventListener('change', pokazZrobioneBloku);
 korekta.addEventListener('close', () => {
-	if (korekta.returnValue === 'zapisz') popraw(Number(wyborBloku.value), poleZostalo.valueAsNumber);
+	if (korekta.returnValue === 'zapisz') popraw(Number(wyborBloku.value), PLAN.blokMin - poleZrobione.valueAsNumber);
 	powrotPoKorekcie.focus();
 });
 

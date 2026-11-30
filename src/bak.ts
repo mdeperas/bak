@@ -72,7 +72,6 @@ export interface WidokEtapu extends Odczyt {
 }
 
 export interface WidokDnia {
-	napisZostalo: string;
 	pojemnosc: number;
 	zuzyte: number;
 	zostalo: number;
@@ -88,6 +87,7 @@ export interface WidokDnia {
 export interface DzienTygodnia {
 	klucz: string;
 	praca: number;
+	przerwy: number;
 	plan: number;
 	ponadPlan: number;
 }
@@ -324,7 +324,7 @@ function komunikat(etap: Etap | undefined, odcinki: Odcinek[], pauzy: Przedzial[
 		const zostalo = duzaPrzerwaMs - bezPauz(blok.koniec, teraz, pauzy);
 		if (zostalo > 0) return `Duża przerwa: jeszcze ${minuty(zostalo)} min`;
 	}
-	return pusty ? 'Bak pusty' : undefined;
+	return pusty ? 'Plan dnia zrobiony' : undefined;
 }
 
 export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
@@ -347,7 +347,6 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 	});
 	const widokEtapu = etap && { rodzaj: etap.rodzaj, minuty: etap.minuty, pauza: wPauzie(etap), ...odczyt(etap.rodzaj, etap.minuty, uplynelo(etap, teraz), wPauzie(etap)) };
 	return {
-		napisZostalo: czas(Math.max(0, pojemnosc - Math.floor(zuzyte / MINUTA) * MINUTA)),
 		pojemnosc,
 		zuzyte,
 		zostalo,
@@ -372,8 +371,10 @@ export function tydzien(surowy: Stan, teraz: number, przesuniecieTygodni: number
 	const start = new Date(poniedzialek(teraz, przesuniecieTygodni));
 	return Array.from({ length: 7 }, (_, i) => {
 		const klucz = kluczDnia(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getTime());
-		const praca = pracaW(odcinkiDnia(stan, klucz, teraz));
-		return { klucz, praca, plan: planMs, ponadPlan: Math.max(0, praca - planMs) };
+		const odcinki = odcinkiDnia(stan, klucz, teraz);
+		const praca = pracaW(odcinki);
+		const przerwy = odcinki.filter((o) => o.rodzaj === 'przerwa').reduce((suma, o) => suma + (o.koniec - o.start), 0);
+		return { klucz, praca, przerwy, plan: planMs, ponadPlan: Math.max(0, praca - planMs) };
 	});
 }
 

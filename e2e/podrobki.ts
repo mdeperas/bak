@@ -83,3 +83,30 @@ export const PASKI_IPHONE_15 = { gora: 59, dol: 34 };
 export async function udajPaskiTelefonu(page: Page) {
 	await page.addStyleTag({ content: `:root { --inset-gory: ${PASKI_IPHONE_15.gora}px; --inset-dolu: ${PASKI_IPHONE_15.dol}px; }` });
 }
+
+export const sumaPracy = (page: Page) => page.locator('[data-suma="praca"]');
+export const sumaPrzerw = (page: Page) => page.locator('[data-suma="przerwy"]');
+export const celDnia = (page: Page) => page.locator('.cel-dnia');
+export const opisyPaskow = (page: Page) => page.locator('.opis-paska');
+export const blok = (page: Page, numer: number) => page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').nth(numer - 1);
+export const pasek = (page: Page, numer: number) => blok(page, numer).getByRole('button');
+
+export interface OdcinekNaPasku {
+	rodzaj: string;
+	od: number;
+	szerokosc: number;
+	kolor: string;
+}
+
+export const odcinkiPaska = (page: Page, numer: number) =>
+	blok(page, numer).evaluate((li): OdcinekNaPasku[] => {
+		const tor = li.querySelector('.tor')!.getBoundingClientRect();
+		return [...li.querySelectorAll<HTMLElement>('.odcinek')].map((e) => {
+			const r = e.getBoundingClientRect();
+			return { rodzaj: e.dataset.rodzaj!, od: (r.left - tor.left) / tor.width, szerokosc: r.width / tor.width, kolor: getComputedStyle(e).backgroundImage };
+		});
+	});
+
+export const CZERWONY = /rgb\(2[2-5]\d, [4-9]\d, [3-7]\d\)/;
+export const ZIELONY = /rgb\([2-6]\d, 1[89]\d, [7-9]\d\)/;
+export const JASNY = 'rgb(255, 251, 234)';

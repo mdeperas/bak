@@ -149,7 +149,7 @@ describe('bak', () => {
 		expect(w.zostalo).toBe(0);
 		expect(w.ponad).toBe(10 * min);
 		expect(w.bloki).toHaveLength(4);
-		expect(w.komunikat).toBe('Bak pusty');
+		expect(w.komunikat).toBe('Plan dnia zrobiony');
 	});
 
 	it('o północy zaczyna się nowy dzień, praca po północy liczy się już na nowy dzień', () => {
@@ -169,10 +169,10 @@ describe('bak', () => {
 		expect(dekoduj(JSON.stringify(normalizuj(s, jutro)))).toEqual(normalizuj(s, jutro));
 	});
 
-	it('nowy dzień ma pełny bak, zostało liczone w pełnych minutach pracy', () => {
+	it('nowy dzień zaczyna od zera zrobionej pracy, wczorajsza zostaje w swoim dniu', () => {
 		const s = praca(pustyStan(), o(8), 200);
-		expect(widokDnia(s, new Date(2026, 11, 1, 7).getTime()).napisZostalo).toBe('4 h 30 min');
-		expect(widokDnia(s, o(23)).napisZostalo).toBe('1 h 10 min');
+		expect(widokDnia(s, new Date(2026, 11, 1, 7).getTime())).toMatchObject({ zuzyte: 0, pojemnosc: 270 * min });
+		expect(widokDnia(s, o(23)).zuzyte).toBe(200 * min);
 	});
 
 	it('wyzeruj czyści tylko dzisiaj, historia zostaje', () => {
@@ -188,7 +188,9 @@ describe('bak', () => {
 		let s = praca(pustyStan(), o(8, 0, 30), 300);
 		s = praca(s, o(8, 0, 29), 60);
 		const t = tydzien(s, o(9, 0, 30) + 300 * min, 0);
-		expect(t[0]).toMatchObject({ klucz: '2026-11-30', praca: 300 * min, plan: 270 * min, ponadPlan: 30 * min });
+		expect(t[0]).toMatchObject({ klucz: '2026-11-30', praca: 300 * min, przerwy: 0, plan: 270 * min, ponadPlan: 30 * min });
+		const zPrzerwa = tydzien(zatrzymaj(zacznij(s, 'przerwa', 10, o(14)), o(14, 12)), o(15), 0);
+		expect(zPrzerwa[0]).toMatchObject({ praca: 300 * min, przerwy: 12 * min });
 		expect(t.map((d) => d.klucz)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
 		const poprzedni = tydzien(s, o(9, 0, 30), -1);
 		expect(poprzedni[6]).toMatchObject({ klucz: '2026-11-29', praca: 60 * min, ponadPlan: 0 });
