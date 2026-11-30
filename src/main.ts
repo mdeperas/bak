@@ -74,6 +74,7 @@ const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Praca', przerwa: 'Przerwa
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: [...PLAN.praca, FREESTYLE], przerwa: [...PLAN.przerwy, FREESTYLE] };
 const opisFazy: Partial<Record<Faza, string>> = { przekroczony: ' · po czasie' };
+const duchCyfr = (tekst: string) => tekst.replace(/\d/g, '8');
 const nazwaDlugosci = (minuty: number) => (minuty === FREESTYLE ? 'Freestyle' : `${minuty} min`);
 
 type Rozwijane = Rodzaj | 'menu';
@@ -268,6 +269,8 @@ function rysujGlowny(teraz: number) {
 	glowny.dataset.pauza = String(!!etap?.pauza);
 	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
 	dopisekNadwyzki.textContent = poCzasie ? dopisek(etap.nadwyzka) : '';
+	cyfry.dataset.duch = etap ? duchCyfr(stoper(etap.uplynelo)) : '8:88';
+	cyfry.dataset.dlugi = String(cyfry.dataset.duch.length > 5);
 	if (!etap) {
 		cyfry.textContent = '—';
 		nazwa.textContent = 'Wybierz etap';

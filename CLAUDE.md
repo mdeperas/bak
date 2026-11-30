@@ -19,6 +19,11 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   (push na `master`): `npm ci` → `npm test` → `npm run e2e` → build → deploy Pages; czerwony test = brak deployu.
   Przebieg: `gh run watch -R mdeperas/bak`. W repo nie ma sekretów i nie mogą się pojawić.
 - Ikony: źródło `ikona.svg`, PNG w `public/` z `bin/generuj-ikony` (render WebKitem Playwrighta).
+- Styl „zegarek LCD z lat 80”: fonty DSEG7/DSEG14 Classic Bold (OFL 1.1, `src/fonty/` z `DSEG-LICENSE.txt`, bez CDN; Vite dokłada je do `dist/assets`,
+  więc trafiają do precache). Cyfry 7-segmentowe z bladymi „wyłączonymi” segmentami (`.cyfry::before` z `data-duch`, cyfry zamienione na 8),
+  wyświetlacz w metalowej ramce (`--metal`, `--lcd`), złote nadruki (`--nadruk`, START/PAUZA/STOP z `data-nadruk`). Bez nazw marek i kopii modeli.
+  Pierścień etapu to segmentowy tor dookoła wyświetlacza (ścieżka SVG `pathLength="1"`, `preserveAspectRatio="none"`, przerwy rysuje `.segmenty`);
+  klasy `.pierscien`/`.postep` zostały dla testów i animacji. `e2e/paski.spec.ts` pilnuje ≥ 200 px szerokości wyświetlacza i wczytanego DSEG7.
 
 ## Model
 
@@ -89,7 +94,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 ## Ręcznie na iPhonie (czego Playwright nie sprawdzi)
 
 - W1 Instalacja: Safari → `https://mdeperas.github.io/bak/` → Udostępnij → „Do ekranu początkowego” → ikona z łukiem paliwa.
-- W2 Start z ikony: pełny ekran, ciemne tło pod paskiem stanu.
+- W2 Start z ikony: pełny ekran, ciemne tło pod paskiem stanu; cyfry 7-segmentowe od razu (bez mignięcia zwykłym fontem także offline).
 - W3 „Praca” → 20 → telefon odłożony → ekran nie gaśnie; licznik od 0:00 w górę, pierścień się zapełnia; po 20 min sygnał, licznik leci dalej
   („21:30”) z „+1:30”, cyfry i pierścień czerwone i migają (przy „Ogranicz ruch” czerwone bez migania).
 - W4 Blokada ekranu w trakcie etapu, powrót po czasie → licznik i bak zgodne z zegarem, jeden sygnał.
@@ -119,3 +124,6 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   Paski i „zostało” w jednej karcie, komunikat (np. „Zostało 5 min”) w bursztynowej pigułce nad przyciskami.
 - W16 Freestyle: „Praca” → „Freestyle” → licznik od 0:00, pierścień zapełnia się przez 25 min; po 25 min jeden cichy ton (słychać mimo wyciszenia),
   licznik leci dalej na bursztynowo, bez czerwieni; ■ → ▶ zaczyna znów Freestyle. „Przerwa” → „Freestyle” → ton po 10 min, bak stoi.
+- W17 Wygląd LCD w słońcu i w ciemności: cyfry etapu czytelne z odległości ręki, blade „ósemki” w tle widoczne, ale nie mylą się z czasem;
+  kolory bloków (cyjan/fiolet/róż, extra pomarańczowe, zakończone zielone) i przekroczenie czerwone migające rozpoznawalne; nadruki START/PAUZA/STOP
+  nad klawiszami; segmentowy tor dookoła wyświetlacza rośnie od góry środka zgodnie z ruchem wskazówek.

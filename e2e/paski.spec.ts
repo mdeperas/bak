@@ -96,6 +96,9 @@ test('iPhone 15 z ekranu początkowego: czas w paskach, aktywny wyższy, pierśc
 	await sprawdzCzasyIWysokosciPaskow(page, 6, 1);
 	const pierscien = (await page.locator('.pierscien svg').boundingBox())!;
 	expect(pierscien.width).toBeGreaterThanOrEqual(200);
+	expect(pierscien.height).toBeGreaterThanOrEqual(140);
+	await expect(page.getByRole('timer')).toHaveAttribute('data-duch', '888:88');
+	expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('40px DSEG7') && [...document.fonts].some((f) => f.family.includes('DSEG7') && f.status === 'loaded')))).toBe(true);
 	expect(parseFloat(await page.getByRole('timer').evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(44);
 	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 });
