@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { etap, minie, podrobGranice, przycisk, udajPaskiTelefonu } from './podrobki';
+import { etap, minie, odcinkiPaska, opisyPaskow, podrobGranice, przycisk, udajPaskiTelefonu, ZIELONY } from './podrobki';
 
 const paski = (page: Page) => page.getByRole('list', { name: 'Bloki' }).getByRole('button');
-const czasy = (page: Page) => page.locator('.czas-paska');
+const czasy = opisyPaskow;
 const zrzuty = process.env.BAK_QA;
 
 async function zrzut(page: Page, nazwa: string) {
@@ -25,20 +25,19 @@ async function dzienZPauzaIPrzerwa(page: Page) {
 	await minie(page, 35);
 }
 
-test('zakończony blok jest zielony z „9:05–10:50”, stuknięcie pokazuje etapy i pauzę, stan przeżywa przeładowanie', async ({ page }) => {
+test('zakończony blok ma ✓ z „9:05–10:50” i nie jest zielony, stuknięcie pokazuje etapy i pauzę, stan przeżywa przeładowanie', async ({ page }) => {
 	await page.setViewportSize({ width: 393, height: 852 });
 	await podrobGranice(page, '2026-11-30T09:05:00');
 	await page.goto('');
 	await udajPaskiTelefonu(page);
 	await dzienZPauzaIPrzerwa(page);
 
-	await expect(czasy(page)).toHaveText(['9:05–10:50', '1:25 zostało', '1:30 zostało']);
+	await expect(czasy(page)).toHaveText(['✓ 9:05–10:50', '0:05', '0:00']);
 	await expect(paski(page).first()).toHaveAccessibleName('Blok 1: zrobiony, 9:05–10:50');
-	const tor = page.locator('.pasek-bloku').first().locator('.tor');
-	await expect(tor).toHaveCSS('background-color', /^rgb\(2\d, 11\d, 6\d\)$/);
 	await expect(czasy(page).first()).toHaveCSS('color', 'rgb(255, 255, 255)');
-	await expect(page.locator('.pasek-bloku').nth(1).locator('.tor')).not.toHaveCSS('background-color', /^rgb\(2\d, 11\d, 6\d\)$/);
-	await zrzut(page, 'zielony-pasek');
+	await expect(page.locator('.pasek-bloku').first().locator('.tor')).not.toHaveCSS('background-color', ZIELONY);
+	expect((await odcinkiPaska(page, 1)).map((o) => o.rodzaj)).toEqual(['praca', 'praca', 'przerwa', 'praca']);
+	await zrzut(page, 'zakonczony-pasek');
 
 	await paski(page).first().click();
 	const okno = page.getByRole('dialog', { name: 'Blok 1' });
@@ -77,7 +76,7 @@ test('zakończony blok jest zielony z „9:05–10:50”, stuknięcie pokazuje e
 	await page.getByRole('button', { name: 'Anuluj' }).click();
 
 	await page.reload();
-	await expect(czasy(page)).toHaveText(['9:05–10:50', '1:25 zostało', '1:30 zostało']);
+	await expect(czasy(page)).toHaveText(['✓ 9:05–10:50', '0:05', '0:00']);
 	await paski(page).first().click();
 	await expect(page.getByRole('dialog', { name: 'Blok 1' }).getByRole('listitem')).toHaveCount(5);
 	expect(await page.evaluate(() => localStorage.getItem('bak.dziennik'))).toBeNull();
@@ -91,7 +90,7 @@ test('korekta zapisuje bak.dziennik obok bak.stan, detale mówią „korekta” 
 	await przycisk(page, 'Stop').click();
 	await paski(page).first().click();
 	await page.getByRole('button', { name: 'Oznacz jako wykonany' }).click();
-	await expect(czasy(page).first()).toHaveText('9:05–10:05');
+	await expect(czasy(page).first()).toHaveText('✓ 9:05–10:05');
 
 	const stan = JSON.parse((await page.evaluate(() => localStorage.getItem('bak.stan')))!);
 	expect(Object.keys(stan).sort()).toEqual(['dni', 'ostatni', 'wersja']);
@@ -125,7 +124,7 @@ test('uszkodzony bak.dziennik i stan sprzed wdrożenia: apka działa, detale z s
 		localStorage.setItem('bak.dziennik', '{"wersja":1,"dni":{"2026-11-30":{"dopisane":"zepsute"');
 	}, stanSprzed);
 	await page.goto('');
-	await expect(czasy(page)).toHaveText(['8:00–9:35', '1:20 zostało', '1:30 zostało']);
+	await expect(czasy(page)).toHaveText(['✓ 8:00–9:35', '0:10', '0:00']);
 	await paski(page).first().click();
 	await expect(page.getByRole('dialog', { name: 'Blok 1' }).getByRole('listitem')).toHaveText(['8:00–8:10 Praca 10 min', '8:10–8:15 ⏸ Pauza 5 min', '8:15–9:35 Praca 1 h 20 min']);
 	expect(await page.evaluate(() => localStorage.getItem('bak.stan'))).toBe(stanSprzed);

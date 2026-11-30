@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { minie, okolo, podrobGranice, przycisk, zMenu } from './podrobki';
+import { CZERWONY, minie, odcinkiPaska, okolo, podrobGranice, przycisk, sumaPracy, sumaPrzerw, ZIELONY, zMenu } from './podrobki';
 
 const ms = (godzina: string) => new Date(`2026-11-30T${godzina}:00+01:00`).getTime();
 
@@ -25,11 +25,21 @@ test('stan dnia zapisany przez poprzednią wersję trwa dalej po aktualizacji', 
 	await page.goto('');
 	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
 	await expect(page.getByRole('timer')).toHaveText(okolo('10:00'));
-	await expect(page.getByText('zużyte 1 h 5 min')).toBeVisible();
+	await expect(sumaPracy(page)).toHaveText('1:05');
+	await expect(sumaPrzerw(page)).toHaveText('0:05');
+	const odcinki = await odcinkiPaska(page, 1);
+	expect(odcinki.map((o) => o.rodzaj)).toEqual(['praca', 'przerwa', 'praca', 'praca']);
+	expect(odcinki.map((o) => [CZERWONY.test(o.kolor), ZIELONY.test(o.kolor)])).toEqual([
+		[true, false],
+		[false, true],
+		[true, false],
+		[true, false]
+	]);
+	expect(odcinki.map((o) => Math.round(o.szerokosc * 110))).toEqual([25, 5, 30, 10]);
 
 	await minie(page, 5);
 	await expect(page.getByRole('timer')).toHaveText(okolo('15:00'));
-	await expect(page.getByText('zużyte 1 h 10 min')).toBeVisible();
+	await expect(sumaPracy(page)).toHaveText('1:10');
 
 	const zapis = JSON.parse((await page.evaluate(() => localStorage.getItem('bak.stan')))!);
 	expect(zapis).toEqual(JSON.parse(ZAPIS_Z_236D253));

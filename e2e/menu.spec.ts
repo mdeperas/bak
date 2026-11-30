@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { etap, minie, podrobGranice, pozycjaMenu, przycisk, zMenu } from './podrobki';
+import { celDnia, etap, minie, podrobGranice, pozycjaMenu, przycisk, sumaPracy, zMenu } from './podrobki';
 
 test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawisze strzałek', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
@@ -45,15 +45,14 @@ test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawis
 test('menu: extra blok, cofnięcie tylko gdy się da, reset z potwierdzeniem, Tydzień i powrót', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	const zostalo = page.locator('.zostalo b');
 	await zMenu(page, '+1,5 h extra blok');
 	await expect(page.getByRole('menu')).toBeHidden();
 	await expect(przycisk(page, 'Menu')).toBeFocused();
-	await expect(zostalo).toHaveText('6 h');
+	await expect(celDnia(page)).toHaveText('/ 6:00');
 	await przycisk(page, 'Menu').click();
 	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Cofnij extra blok', 'Popraw czas bloku', 'Resetuj dzień']);
 	await pozycjaMenu(page, 'Cofnij extra blok').click();
-	await expect(zostalo).toHaveText('4 h 30 min');
+	await expect(celDnia(page)).toHaveText('/ 4:30');
 
 	await etap(page, 'Praca', 20);
 	await minie(page, 1);
@@ -64,10 +63,10 @@ test('menu: extra blok, cofnięcie tylko gdy się da, reset z potwierdzeniem, Ty
 	});
 	await zMenu(page, 'Resetuj dzień');
 	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.');
-	await expect(page.getByText('zużyte 1 min')).toBeVisible();
+	await expect(sumaPracy(page)).toHaveText('0:01');
 	page.once('dialog', (d) => void d.accept());
 	await zMenu(page, 'Resetuj dzień');
-	await expect(page.getByText('zużyte 0 min', { exact: true })).toBeVisible();
+	await expect(sumaPracy(page)).toHaveText('0:00');
 	await expect(page.getByRole('timer')).toHaveText('—');
 
 	await zMenu(page, 'Tydzień');

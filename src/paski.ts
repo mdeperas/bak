@@ -1,51 +1,63 @@
 import { blokMs, MINUTA, PLAN, krotko, type Blok, type StanBloku } from './bak';
-
-export type Licznik = 'zostalo' | 'zuzyte';
+import { DLUGA_PRZERWA_MAX, DLUGA_PRZERWA_MIN, type DlugaPrzerwa } from './os';
 
 export interface Pasek {
 	podpis: string;
 	nazwa: string;
 	etykieta: string;
-	zostalo: number;
 	stan: StanBloku;
 	extra: boolean;
 	aktywny: boolean;
-	liczba: string;
-	slowo: string;
+	opis: string;
+}
+
+export interface WidokDlugiejPrzerwy {
+	widoczna: boolean;
+	opis: string;
+	etykieta: string;
+	trwa: boolean;
+	wystarczy: boolean;
+	pusta: boolean;
+	zwinieta: boolean;
 }
 
 const nazwaStanu: Record<StanBloku, string> = { zrobiony: 'zrobiony', trwa: 'w toku', zaczety: 'zaczęty', czeka: 'czeka' };
-const slowoLicznika: Record<Licznik, string> = { zostalo: 'zostało', zuzyte: 'zużyte' };
+const CALY_BLOK = krotko(blokMs);
+const ZAKRES_DLUGIEJ = `${DLUGA_PRZERWA_MIN}–${DLUGA_PRZERWA_MAX} min`;
 
-export const przelacz = (licznik: Licznik): Licznik => (licznik === 'zostalo' ? 'zuzyte' : 'zostalo');
-export const przelacznikLicznika = (licznik: Licznik) => `Pokaż ${slowoLicznika[przelacz(licznik)]}`;
 export const aktywnyBlok = (bloki: Blok[]) => bloki.findIndex((blok) => blok.stan !== 'zrobiony');
 
-const zuzyteMinuty = (blok: Blok) => Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
-export const zostaloMinut = (blok: Blok) => PLAN.blokMin - zuzyteMinuty(blok);
+export const zrobioneMinuty = (blok: Blok) => Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
 
-export function czasBloku(blok: Blok, licznik: Licznik): string {
-	return krotko((licznik === 'zuzyte' ? zuzyteMinuty(blok) : zostaloMinut(blok)) * MINUTA);
-}
+export const zostaloPoKorekcie = (pracaMin: number) => PLAN.blokMin - pracaMin;
 
-export function paski(bloki: Blok[], licznik: Licznik = 'zostalo', godziny: (string | undefined)[] = []): Pasek[] {
+export function paski(bloki: Blok[], godziny: (string | undefined)[] = []): Pasek[] {
 	const aktywny = aktywnyBlok(bloki);
 	return bloki.map((blok, i) => {
-		const zakres = blok.stan === 'zrobiony' ? godziny[i] : undefined;
-		const czas = zakres ?? czasBloku(blok, licznik);
-		const slowo = zakres ? '' : slowoLicznika[licznik];
-		const odhaczony = !zakres && licznik === 'zostalo' && blok.stan === 'zrobiony';
 		const nazwa = `${blok.extra ? 'Extra blok' : 'Blok'} ${i + 1}`;
+		const zrobione = krotko(zrobioneMinuty(blok) * MINUTA);
+		const zakres = blok.stan === 'zrobiony' ? (godziny[i] ?? zrobione) : undefined;
 		return {
 			podpis: blok.extra ? 'extra' : String(i + 1),
 			nazwa,
-			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${`${czas} ${slowo}`.trim()}`,
-			zostalo: 1 - blok.wypelnienie,
+			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${zakres ?? `praca ${zrobione} z ${CALY_BLOK}`}`,
 			stan: blok.stan,
 			extra: blok.extra,
 			aktywny: i === aktywny,
-			liczba: odhaczony ? '✓' : czas,
-			slowo: odhaczony ? '' : slowo
+			opis: zakres ? `✓ ${zakres}` : zrobione
 		};
 	});
+}
+
+export function dlugaPrzerwa(przerwa: DlugaPrzerwa, poBloku: number, ostatnia: boolean, nastepna: boolean): WidokDlugiejPrzerwy {
+	const czas = przerwa.ms > 0 ? krotko(przerwa.ms) : undefined;
+	return {
+		widoczna: !ostatnia || przerwa.ms > 0,
+		opis: czas ?? ZAKRES_DLUGIEJ,
+		etykieta: `Długa przerwa po bloku ${poBloku + 1}: ${czas ?? '0:00'}, plan ${ZAKRES_DLUGIEJ}`,
+		trwa: przerwa.trwa,
+		wystarczy: przerwa.ms >= DLUGA_PRZERWA_MIN * MINUTA,
+		pusta: przerwa.ms === 0,
+		zwinieta: przerwa.ms === 0 && !nastepna
+	};
 }

@@ -34,12 +34,18 @@
 					</div>
 				</div>
 			</header>
-			<section class="bak" aria-label="Bak">
-				<ol class="paski" aria-label="Bloki"></ol>
-				<div class="bak-napisy">
-					<p class="zostalo" id="bak-zostalo">zostało <b></b></p>
-					<p class="zuzyte"></p>
+			<section class="bak" aria-label="Dzień">
+				<div class="sumy">
+					<p class="suma-dnia" data-rodzaj="praca">
+						<span class="nazwa-sumy">Praca</span>
+						<span class="wartosc-sumy"><b class="lcd" data-suma="praca"></b> <span class="cel-dnia"></span></span>
+					</p>
+					<p class="suma-dnia" data-rodzaj="przerwa">
+						<span class="nazwa-sumy">Przerwy</span>
+						<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b></span>
+					</p>
 				</div>
+				<ol class="paski" aria-label="Bloki"></ol>
 			</section>
 			<section class="etap" aria-label="Etap">
 				<div class="pierscien">
@@ -87,7 +93,6 @@
 					<button type="submit" class="przycisk-arkusza" value="wykonany">Oznacz jako wykonany</button>
 					<button type="submit" class="przycisk-arkusza" value="popraw">Popraw czas…</button>
 					<p class="podpowiedz-arkusza" hidden>Najpierw zatrzymaj etap ■</p>
-					<button type="submit" class="przycisk-arkusza" value="licznik"></button>
 					<button type="submit" class="przycisk-arkusza anuluj" value="anuluj">Anuluj</button>
 				</form>
 			</dialog>
@@ -110,7 +115,7 @@
 				<form method="dialog">
 					<h2 id="korekta-tytul">Popraw czas bloku</h2>
 					<label>Blok <select name="blok"></select></label>
-					<label>Zostało (min) <input name="zostalo" type="number" inputmode="numeric" min="0" max="90" step="1" required /></label>
+					<label>Praca w bloku (min) <input name="zrobione" type="number" inputmode="numeric" min="0" max="90" step="1" required /></label>
 					<div class="korekta-przyciski">
 						<button type="submit" class="maly" value="anuluj" formnovalidate>Anuluj</button>
 						<button type="submit" class="maly zatwierdz" value="zapisz">Zapisz</button>
@@ -133,7 +138,7 @@
 			<div class="wykres">
 				<ol class="slupki" aria-label="Dni"></ol>
 			</div>
-			<p class="legenda"><span class="kropka plan"></span>praca <span class="kropka ponad"></span>ponad plan <span class="kreska"></span>plan 4,5 h</p>
+			<p class="legenda"><span class="kropka plan"></span>praca <span class="kropka przerwy"></span>przerwy <span class="kreska"></span>plan 4,5 h</p>
 			<p class="suma"></p>
 			<button type="button" class="przycisk eksport" data-akcja="eksport">Eksport</button>
 			<p class="wynik-eksportu" role="status"></p>
