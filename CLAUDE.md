@@ -32,7 +32,9 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
     jeden, a czas pauzy nie wlicza się do dużej przerwy. Stop albo nowy etap w pauzie kończy pauzowany etap.
   - Korekta bloku (`poprawBlok`): „blok k, zostało X min” = praca dnia równa k−1 pełnym blokom + (90 − X) min (bloki są narastające, więc
     wcześniejsze stają się pełne, dalsze puste). Bez nowego pola w zapisie: brakującą pracę dopisuje jako odcinek pracy kończący się teraz,
-    nadmiar przycina z najpóźniejszych odcinków pracy (przerwy i pauzy zostają). Tylko dzisiaj i tylko bez etapu (także bez pauzy).
+    nadmiar przycina z najpóźniejszych odcinków pracy (przerwy i pauzy zostają); okruch < 1 s dolicza do ostatniej pracy. Tylko dzisiaj
+    i tylko bez etapu (także bez pauzy). Dopisana praca, która przekracza granicę bloku, liczy się jak blok skończony teraz (duża przerwa od teraz).
+    „Oznacz jako wykonany” jest szare na bloku już zrobionym, bo skasowałoby pracę z dalszych bloków.
 - `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem pracy (raz na etap, flaga `ostrzezony`; spóźnione o > 2 s = bez dźwięku, sam komunikat
   „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 (między dwoma tikami, jak w minutniku), ostatnia minuta (bursztyn, puls).
 - `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`). Test: `src/sterowanie.test.ts`.
@@ -77,7 +79,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W6 „Praca” → 20 → po 15 min krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”; w ostatnich 3 s trzy tyknięcia, potem sygnał końca.
 - W7 ⏸ → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry i bak bez zmian; ▶ liczy dalej.
 - W8 Start z ikony: „Bak”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
-- W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
+- W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Popraw czas bloku”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
 - W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: przygaszone, gdy nie działają;
   po ■ ▶ zaczyna ten sam etap od nowa.
 - W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej.

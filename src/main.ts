@@ -1,7 +1,7 @@
 import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { paski, zostaloMinut, przelacz, type Licznik } from './paski';
+import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type Licznik } from './paski';
 import { start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
 import { ulamekPierscienia } from './wskaznik';
@@ -300,10 +300,11 @@ let powrotPoKorekcie: HTMLElement = przyciskMenu;
 function otworzArkusz(blok: number) {
 	blokArkusza = blok;
 	const bloki = widokDnia(stan, srodowisko.teraz()).bloki;
-	$<HTMLElement>(arkusz, 'h2').textContent = paski(bloki)[blok].etykieta.split(':')[0];
-	for (const wartosc of ['wykonany', 'popraw']) przyciskArkusza(wartosc).disabled = !!stan.etap;
+	$<HTMLElement>(arkusz, 'h2').textContent = paski(bloki)[blok].nazwa;
+	przyciskArkusza('wykonany').disabled = !!stan.etap || bloki[blok].stan === 'zrobiony';
+	przyciskArkusza('popraw').disabled = !!stan.etap;
 	$<HTMLElement>(arkusz, '.podpowiedz-arkusza').hidden = !stan.etap;
-	przyciskArkusza('licznik').textContent = licznikPaskow === 'zostalo' ? 'Pokaż zużyte' : 'Pokaż zostało';
+	przyciskArkusza('licznik').textContent = przelacznikLicznika(licznikPaskow);
 	arkusz.returnValue = '';
 	arkusz.showModal();
 }
@@ -321,11 +322,8 @@ function otworzKorekte(blok?: number, powrot: HTMLElement = przyciskMenu) {
 	if (stan.etap) return;
 	powrotPoKorekcie = powrot;
 	blokiDoPoprawy = widokDnia(stan, srodowisko.teraz()).bloki;
-	const extra = blokiDoPoprawy.filter((b) => b.extra).length;
-	wyborBloku.replaceChildren(
-		...blokiDoPoprawy.map((blok, i) => new Option(blok.extra ? `extra${extra > 1 ? ` ${i + 1 - PLAN.bloki}` : ''}` : String(i + 1), String(i)))
-	);
-	const aktywny = blokiDoPoprawy.findIndex((b) => b.stan !== 'zrobiony');
+	wyborBloku.replaceChildren(...paski(blokiDoPoprawy).map((pasek, i) => new Option(pasek.nazwa, String(i))));
+	const aktywny = aktywnyBlok(blokiDoPoprawy);
 	wyborBloku.value = String(blok ?? (aktywny < 0 ? blokiDoPoprawy.length - 1 : aktywny));
 	pokazZostaloBloku();
 	korekta.returnValue = '';

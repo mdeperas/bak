@@ -346,6 +346,20 @@ describe('bak', () => {
 			expect(tydzien(poprawBlok(s, 0, -5, o(9)), o(9), 0).find((d) => d.klucz === kluczDnia(o(9)))!.praca).toBe(90 * min);
 		});
 
+		it('bez odcinków krótszych niż 1 s: okruch sekund dolicza do ostatniej pracy', () => {
+			const dlugosc = (s: Stan) => s.dni[kluczDnia(o(8))].odcinki.map((x) => x.koniec - x.start);
+			const s = zatrzymaj(zacznij(praca(pustyStan(), o(8), 30), 'praca', 30, o(8, 40)), o(8, 40) + 49 * min + 59_700);
+			const wiecej = poprawBlok(s, 0, 10, o(10));
+			expect(widokDnia(wiecej, o(10)).zuzyte).toBe(80 * min);
+			expect(dlugosc(wiecej)).toEqual([30 * min, 50 * min]);
+			let r = zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 30) - 500);
+			r = zatrzymaj(zacznij(r, 'praca', 30, o(8, 31)), o(8, 31) + 1000);
+			r = praca(r, o(8, 35), 10);
+			const mniej = poprawBlok(r, 0, 60, o(10));
+			expect(widokDnia(mniej, o(10)).zuzyte).toBe(30 * min);
+			expect(dlugosc(mniej)).toEqual([30 * min]);
+		});
+
 		it('w trakcie etapu albo pauzy nic nie zmienia, ostatni wybór zostaje', () => {
 			const trwa = zacznij(praca(pustyStan(), o(8), 30), 'praca', 25, o(9));
 			expect(poprawBlok(trwa, 0, 10, o(9, 5))).toEqual(normalizuj(trwa, o(9, 5)));

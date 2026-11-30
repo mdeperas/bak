@@ -198,18 +198,35 @@ export function wyzeruj(stan: Stan, teraz: number): Stan {
 	return bezEtapu(s, dni);
 }
 
+function zDluzszaOstatniaPraca(odcinki: Odcinek[], ms: number): Odcinek[] {
+	const wynik = [...odcinki];
+	for (let i = wynik.length - 1; i >= 0; i--) {
+		if (wynik[i].rodzaj !== 'praca') continue;
+		wynik[i] = { ...wynik[i], koniec: wynik[i].koniec + ms };
+		break;
+	}
+	return wynik;
+}
+
 function bezPracyZKonca(odcinki: Odcinek[], ms: number): Odcinek[] {
 	const wynik = [...odcinki];
 	let doZdjecia = ms;
+	let okruch = 0;
 	for (let i = wynik.length - 1; i >= 0 && doZdjecia > 0; i--) {
 		const o = wynik[i];
 		if (o.rodzaj !== 'praca') continue;
-		const dlugosc = o.koniec - o.start;
-		if (dlugosc <= doZdjecia) wynik.splice(i, 1);
+		const zostaje = o.koniec - o.start - doZdjecia;
+		if (zostaje < NAJKROTSZY_ODCINEK_MS) wynik.splice(i, 1);
 		else wynik[i] = { ...o, koniec: o.koniec - doZdjecia };
-		doZdjecia -= Math.min(dlugosc, doZdjecia);
+		okruch = Math.max(0, zostaje);
+		doZdjecia = Math.max(0, -zostaje);
 	}
-	return wynik;
+	return okruch > 0 && okruch < NAJKROTSZY_ODCINEK_MS ? zDluzszaOstatniaPraca(wynik, okruch) : wynik;
+}
+
+function zPracaDopisana(odcinki: Odcinek[], ms: number, teraz: number): Odcinek[] {
+	if (ms < NAJKROTSZY_ODCINEK_MS) return zDluzszaOstatniaPraca(odcinki, ms);
+	return [...odcinki, { rodzaj: 'praca', minuty: Math.ceil(ms / MINUTA), start: teraz - ms, koniec: teraz }];
 }
 
 export function poprawBlok(stan: Stan, blok: number, zostaloMin: number, teraz: number): Stan {
@@ -220,8 +237,7 @@ export function poprawBlok(stan: Stan, blok: number, zostaloMin: number, teraz: 
 	const zostalo = Math.min(PLAN.blokMin, Math.max(0, zostaloMin)) * MINUTA;
 	const roznica = (blok + 1) * blokMs - zostalo - pracaW(d.odcinki);
 	if (roznica === 0) return s;
-	const dopisana: Odcinek = { rodzaj: 'praca', minuty: Math.ceil(roznica / MINUTA), start: teraz - roznica, koniec: teraz };
-	const odcinki = roznica > 0 ? [...d.odcinki, dopisana] : bezPracyZKonca(d.odcinki, -roznica);
+	const odcinki = roznica > 0 ? zPracaDopisana(d.odcinki, roznica, teraz) : bezPracyZKonca(d.odcinki, -roznica);
 	return { ...s, dni: { ...s.dni, [klucz]: { ...d, odcinki } } };
 }
 

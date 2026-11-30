@@ -776,16 +776,18 @@ body:has(.glowny:not([hidden])) {
 	color: var(--przygaszony);
 	font-size: 0.85rem;
 }
-.korekta {
-	width: min(22rem, calc(100vw - 2rem));
-	padding: 1.25rem;
+:is(.korekta, .arkusz) {
 	border: 1px solid var(--ramka);
 	border-radius: 1.25rem;
 	background: var(--karta);
 	color: #fff;
 }
-.korekta::backdrop {
+:is(.korekta, .arkusz)::backdrop {
 	background: rgb(0 0 0 / 0.7);
+}
+.korekta {
+	width: min(22rem, calc(100vw - 2rem));
+	padding: 1.25rem;
 }
 .korekta form {
 	display: grid;
@@ -824,13 +826,6 @@ body:has(.glowny:not([hidden])) {
 	width: min(24rem, calc(100vw - 1.5rem));
 	margin: auto auto max(0.75rem, var(--inset-dolu));
 	padding: 0.5rem;
-	border: 1px solid var(--ramka);
-	border-radius: 1.25rem;
-	background: var(--karta);
-	color: #fff;
-}
-.arkusz::backdrop {
-	background: rgb(0 0 0 / 0.7);
 }
 .arkusz form {
 	display: grid;

@@ -30,7 +30,7 @@ test('menu → popraw czas bloku: blok 1 na 10 min zostało, stan przeżywa prze
 	await expect(czasy.first()).toHaveText('0:30 zostało');
 
 	await zMenu(page, 'Popraw czas bloku');
-	await okno.getByLabel('Blok').selectOption({ label: '1' });
+	await okno.getByLabel('Blok').selectOption({ label: 'Blok 1' });
 	await okno.getByLabel('Zostało (min)').fill('10');
 	await okno.getByRole('button', { name: 'Zapisz' }).click();
 	await expect(okno).toBeHidden();
@@ -68,6 +68,9 @@ test('stuknięcie paska → „Oznacz jako wykonany”: ✓ także po przeładow
 	await paski.first().click();
 	await page.getByRole('dialog', { name: 'Blok 1' }).getByRole('button', { name: 'Oznacz jako wykonany' }).click();
 	await expect(czasy).toHaveText(['✓', '1:30 zostało', '1:30 zostało']);
+	await paski.first().click();
+	await expect(page.getByRole('button', { name: 'Oznacz jako wykonany' })).toBeDisabled();
+	await page.getByRole('button', { name: 'Anuluj' }).click();
 	await page.reload();
 	await expect(czasy).toHaveText(['✓', '1:30 zostało', '1:30 zostało']);
 	await expect(page.getByText('zużyte 1 h 30 min')).toBeVisible();
