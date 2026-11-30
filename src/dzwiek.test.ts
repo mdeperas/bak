@@ -40,7 +40,7 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 			zdarzenia.push(`resume:${sesja.type}`);
 		},
 		suspend: async () => {
-			zdarzenia.push('suspend');
+			zdarzenia.push(`suspend:${sesja.type}`);
 			await Promise.resolve();
 			stan = 'suspended';
 		},
@@ -67,8 +67,7 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 	});
 	const uplyw = async () => {
 		for (const wpis of zaplanowane.splice(0)) if (!wpis.anulowane) wpis.akcja();
-		await Promise.resolve();
-		await Promise.resolve();
+		await new Promise((gotowe) => setTimeout(gotowe, 0));
 	};
 	const przerwij = () => void (stan = 'interrupted');
 	return { dzwiek, sesja, przelaczenia, typyPrzyUtworzeniu, zdarzenia, zaplanowane, uplyw, przerwij };
@@ -86,7 +85,7 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		dzwiek.odblokuj();
 		expect(typyPrzyUtworzeniu).toEqual(['ambient']);
 		await uplyw();
-		expect(zdarzenia).toEqual(['resume:ambient', 'suspend']);
+		expect(zdarzenia).toEqual(['resume:ambient', 'suspend:ambient']);
 	});
 
 	it('kolejne dotknięcia nie budzą kontekstu, chyba że iOS go przerwał', async () => {
@@ -95,7 +94,7 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		await uplyw();
 		dzwiek.odblokuj();
 		dzwiek.odblokuj();
-		expect(zdarzenia).toEqual(['resume:ambient', 'suspend']);
+		expect(zdarzenia).toEqual(['resume:ambient', 'suspend:ambient']);
 		przerwij();
 		dzwiek.odblokuj();
 		expect(zdarzenia.at(-1)).toBe('resume:ambient');
@@ -135,7 +134,7 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(przelaczenia).toEqual(['transient', 'ambient']);
 	});
 
-	it('uśpienie nie przychodzi przed końcem sygnału i powrót na ambient idzie razem z nim', async () => {
+	it('uśpienie nie przychodzi przed końcem sygnału, a na ambient wraca dopiero uśpiony kontekst', async () => {
 		const { dzwiek, sesja, zdarzenia, zaplanowane, uplyw } = uklad();
 		dzwiek.odblokuj();
 		await uplyw();
@@ -144,8 +143,8 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(zywe).toHaveLength(1);
 		expect(zywe[0]!.ms).toBeGreaterThan(1240);
 		await uplyw();
+		expect(zdarzenia.at(-1)).toBe('suspend:transient');
 		expect(sesja.type).toBe('ambient');
-		expect(zdarzenia.at(-1)).toBe('suspend');
 	});
 
 	it('dotknięcie po sygnale zostawia sesję w ambient', async () => {
@@ -167,7 +166,7 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(zdarzenia[0]).toBe('resume:transient');
 		expect(zaplanowane.at(-1)!.ms).toBeGreaterThanOrEqual(1240 + 1000);
 		await uplyw();
-		expect(zdarzenia.at(-1)).toBe('suspend');
+		expect(zdarzenia.at(-1)).toBe('suspend:transient');
 	});
 
 	it('sygnał w trakcie usypiania i tak budzi kontekst', () => {
@@ -175,7 +174,17 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		dzwiek.odblokuj();
 		zaplanowane.splice(0)[0]!.akcja();
 		dzwiek.zagraj('praca');
-		expect(zdarzenia.slice(1, 3)).toEqual(['suspend', 'resume:transient']);
+		expect(zdarzenia.slice(1, 3)).toEqual(['suspend:ambient', 'resume:transient']);
+	});
+
+	it('spóźniony koniec usypiania nie przełącza nowego sygnału na ambient', async () => {
+		const { dzwiek, sesja, zaplanowane } = uklad();
+		dzwiek.odblokuj();
+		dzwiek.zagraj('odliczanie');
+		zaplanowane.filter((z) => !z.anulowane)[0]!.akcja();
+		dzwiek.zagraj('praca');
+		await new Promise((gotowe) => setTimeout(gotowe, 0));
+		expect(sesja.type).toBe('transient');
 	});
 
 	it('kolejny sygnał odwołuje wcześniejsze uśpienie', () => {
@@ -195,7 +204,7 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		dzwiek.odblokuj();
 		expect(dzwiek.zagraj('przerwa')).toBe(true);
 		await uplyw();
-		expect(zdarzenia.at(-1)).toBe('suspend');
+		expect(zdarzenia.at(-1)).toBe('suspend:auto');
 	});
 
 	it('przeglądarka bez Web Audio nie gra i nie wybucha', () => {

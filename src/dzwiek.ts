@@ -30,6 +30,8 @@ export type TrybSesji = 'transient' | 'ambient' | 'playback';
 
 export const trybSygnalu: TrybSesji = 'transient';
 
+const trybSpoczynku: TrybSesji = 'ambient';
+
 type Ton = [hz: number, sekundy: number, opoznienie: number];
 
 const tony: Record<Sygnal, Ton[]> = {
@@ -43,34 +45,42 @@ const ciszaPrzedUspieniemMs = 2000;
 
 const dlugoscMs = (sygnal: Sygnal) => Math.max(...tony[sygnal].map(([, sekundy, opoznienie]) => (sekundy + opoznienie) * 1000));
 
-export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie, trybSygnalu: tryb = trybSygnalu }: GraniceDzwieku): Dzwiek {
+export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie, trybSygnalu: trybPrzySygnale = trybSygnalu }: GraniceDzwieku): Dzwiek {
 	let audio: Kontekst | undefined;
 	let anulujUspienie = () => {};
-	const ustawTryb = (tryb: TrybSesji) => {
-		if (sesja && sesja.type !== tryb) sesja.type = tryb;
+	const ustawTryb = (nowy: TrybSesji) => {
+		if (sesja && sesja.type !== nowy) sesja.type = nowy;
 	};
-	const uspij = (kontekst: Kontekst) => {
-		ustawTryb('ambient');
-		void kontekst.suspend().catch(() => {});
+	const uspij = (kontekst: Kontekst, wciazAktualne: () => boolean) => {
+		void kontekst
+			.suspend()
+			.catch(() => {})
+			.then(() => {
+				if (wciazAktualne()) ustawTryb(trybSpoczynku);
+			});
 	};
-	const obudz = (kontekst: Kontekst, tryb: TrybSesji, naMs: number) => {
+	const obudz = (kontekst: Kontekst, naCzas: TrybSesji, naMs: number) => {
 		anulujUspienie();
-		ustawTryb(tryb);
+		ustawTryb(naCzas);
 		void kontekst.resume().catch(() => {});
-		anulujUspienie = poCzasie(naMs + ciszaPrzedUspieniemMs, () => uspij(kontekst));
+		let aktualne = true;
+		const anulujCzas = poCzasie(naMs + ciszaPrzedUspieniemMs, () => uspij(kontekst, () => aktualne));
+		anulujUspienie = () => {
+			aktualne = false;
+			anulujCzas();
+		};
 	};
-	ustawTryb('ambient');
+	ustawTryb(trybSpoczynku);
 	return {
 		odblokuj() {
 			if (!utworzKontekst) return;
 			if (audio && audio.state !== 'interrupted') return;
-			ustawTryb('ambient');
 			audio ??= utworzKontekst();
-			obudz(audio, 'ambient', 0);
+			obudz(audio, trybSpoczynku, 0);
 		},
 		zagraj(sygnal) {
 			if (!audio) return false;
-			obudz(audio, tryb, dlugoscMs(sygnal));
+			obudz(audio, trybPrzySygnale, dlugoscMs(sygnal));
 			for (const [hz, sekundy, opoznienie] of tony[sygnal]) {
 				const t = audio.currentTime + opoznienie;
 				const oscylator = audio.createOscillator();
