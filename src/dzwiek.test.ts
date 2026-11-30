@@ -14,7 +14,17 @@ function wezel() {
 }
 
 function uklad({ zSesja = true, zKontekstem = true } = {}) {
-	const sesja: SesjaAudio = { type: 'auto' };
+	const przelaczenia: string[] = [];
+	let typ = 'auto';
+	const sesja: SesjaAudio = {
+		get type() {
+			return typ;
+		},
+		set type(nowy) {
+			typ = nowy;
+			przelaczenia.push(nowy);
+		}
+	};
 	const typyPrzyUtworzeniu: string[] = [];
 	const zdarzenia: string[] = [];
 	const zaplanowane: { ms: number; akcja: () => void; anulowane: boolean }[] = [];
@@ -48,6 +58,7 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 					return kontekst;
 				}
 			: undefined,
+		trybSygnalu: 'transient',
 		poCzasie: (ms, akcja) => {
 			const wpis = { ms, akcja, anulowane: false };
 			zaplanowane.push(wpis);
@@ -60,7 +71,7 @@ function uklad({ zSesja = true, zKontekstem = true } = {}) {
 		await Promise.resolve();
 	};
 	const przerwij = () => void (stan = 'interrupted');
-	return { dzwiek, sesja, typyPrzyUtworzeniu, zdarzenia, zaplanowane, uplyw, przerwij };
+	return { dzwiek, sesja, przelaczenia, typyPrzyUtworzeniu, zdarzenia, zaplanowane, uplyw, przerwij };
 }
 
 describe('dźwięk współgrający z innymi apkami', () => {
@@ -90,12 +101,61 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(zdarzenia.at(-1)).toBe('resume:ambient');
 	});
 
-	it('cudza zmiana trybu nie przetrwa sygnału: gra w ambient', () => {
+	it('sygnał gra w trybie transient, a po ciszy za nim sesja wraca na ambient', async () => {
+		const { dzwiek, sesja, zdarzenia, uplyw } = uklad();
+		dzwiek.odblokuj();
+		await uplyw();
+		expect(sesja.type).toBe('ambient');
+		expect(dzwiek.zagraj('praca')).toBe(true);
+		expect(zdarzenia.filter((z) => z.startsWith('ton:'))).toEqual(['ton:transient', 'ton:transient', 'ton:transient']);
+		expect(zdarzenia.filter((z) => z.startsWith('resume:')).at(-1)).toBe('resume:transient');
+		await uplyw();
+		expect(sesja.type).toBe('ambient');
+	});
+
+	it('cudza zmiana trybu nie przetrwa sygnału', () => {
 		const { dzwiek, sesja, zdarzenia } = uklad();
 		dzwiek.odblokuj();
 		sesja.type = 'playback';
-		expect(dzwiek.zagraj('praca')).toBe(true);
-		expect(zdarzenia.filter((z) => z.startsWith('ton:'))).toEqual(['ton:ambient', 'ton:ambient', 'ton:ambient']);
+		dzwiek.zagraj('praca');
+		expect(zdarzenia.filter((z) => z.startsWith('ton:'))).toEqual(['ton:transient', 'ton:transient', 'ton:transient']);
+	});
+
+	it('tyknięcia 3-2-1 i koniec etapu to jedna seria: jedno przełączenie tam i z powrotem', async () => {
+		const { dzwiek, przelaczenia, zaplanowane, uplyw } = uklad();
+		dzwiek.odblokuj();
+		await uplyw();
+		przelaczenia.length = 0;
+		for (const sygnal of ['odliczanie', 'odliczanie', 'odliczanie', 'praca'] as const) {
+			dzwiek.zagraj(sygnal);
+			expect(zaplanowane.filter((z) => !z.anulowane).every((z) => z.ms > 1000)).toBe(true);
+		}
+		expect(przelaczenia).toEqual(['transient']);
+		await uplyw();
+		expect(przelaczenia).toEqual(['transient', 'ambient']);
+	});
+
+	it('uśpienie nie przychodzi przed końcem sygnału i powrót na ambient idzie razem z nim', async () => {
+		const { dzwiek, sesja, zdarzenia, zaplanowane, uplyw } = uklad();
+		dzwiek.odblokuj();
+		await uplyw();
+		dzwiek.zagraj('praca');
+		const zywe = zaplanowane.filter((z) => !z.anulowane);
+		expect(zywe).toHaveLength(1);
+		expect(zywe[0]!.ms).toBeGreaterThan(1240);
+		await uplyw();
+		expect(sesja.type).toBe('ambient');
+		expect(zdarzenia.at(-1)).toBe('suspend');
+	});
+
+	it('dotknięcie po sygnale zostawia sesję w ambient', async () => {
+		const { dzwiek, sesja, uplyw, przerwij } = uklad();
+		dzwiek.odblokuj();
+		dzwiek.zagraj('ostrzezenie');
+		await uplyw();
+		przerwij();
+		dzwiek.odblokuj();
+		expect(sesja.type).toBe('ambient');
 	});
 
 	it('sygnał budzi kontekst i usypia go dopiero po ciszy za ostatnim tonem', async () => {
@@ -104,7 +164,7 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		await uplyw();
 		zdarzenia.length = 0;
 		dzwiek.zagraj('praca');
-		expect(zdarzenia[0]).toBe('resume:ambient');
+		expect(zdarzenia[0]).toBe('resume:transient');
 		expect(zaplanowane.at(-1)!.ms).toBeGreaterThanOrEqual(1240 + 1000);
 		await uplyw();
 		expect(zdarzenia.at(-1)).toBe('suspend');
@@ -115,7 +175,7 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		dzwiek.odblokuj();
 		zaplanowane.splice(0)[0]!.akcja();
 		dzwiek.zagraj('praca');
-		expect(zdarzenia.slice(1, 3)).toEqual(['suspend', 'resume:ambient']);
+		expect(zdarzenia.slice(1, 3)).toEqual(['suspend', 'resume:transient']);
 	});
 
 	it('kolejny sygnał odwołuje wcześniejsze uśpienie', () => {
@@ -130,10 +190,12 @@ describe('dźwięk współgrający z innymi apkami', () => {
 		expect(uklad().dzwiek.zagraj('praca')).toBe(false);
 	});
 
-	it('przeglądarka bez Audio Session API dalej gra', () => {
-		const { dzwiek } = uklad({ zSesja: false });
+	it('przeglądarka bez Audio Session API dalej gra', async () => {
+		const { dzwiek, zdarzenia, uplyw } = uklad({ zSesja: false });
 		dzwiek.odblokuj();
 		expect(dzwiek.zagraj('przerwa')).toBe(true);
+		await uplyw();
+		expect(zdarzenia.at(-1)).toBe('suspend');
 	});
 
 	it('przeglądarka bez Web Audio nie gra i nie wybucha', () => {

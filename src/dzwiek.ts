@@ -23,7 +23,12 @@ export interface GraniceDzwieku {
 	sesja: SesjaAudio | undefined;
 	utworzKontekst: (() => Kontekst) | undefined;
 	poCzasie(ms: number, akcja: () => void): () => void;
+	trybSygnalu?: TrybSesji;
 }
+
+export type TrybSesji = 'transient' | 'ambient' | 'playback';
+
+export const trybSygnalu: TrybSesji = 'transient';
 
 type Ton = [hz: number, sekundy: number, opoznienie: number];
 
@@ -38,30 +43,34 @@ const ciszaPrzedUspieniemMs = 2000;
 
 const dlugoscMs = (sygnal: Sygnal) => Math.max(...tony[sygnal].map(([, sekundy, opoznienie]) => (sekundy + opoznienie) * 1000));
 
-export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie }: GraniceDzwieku): Dzwiek {
+export function dzwiekWspolgrajacy({ sesja, utworzKontekst, poCzasie, trybSygnalu: tryb = trybSygnalu }: GraniceDzwieku): Dzwiek {
 	let audio: Kontekst | undefined;
 	let anulujUspienie = () => {};
-	const mieszajZInnymi = () => {
-		if (sesja) sesja.type = 'ambient';
+	const ustawTryb = (tryb: TrybSesji) => {
+		if (sesja && sesja.type !== tryb) sesja.type = tryb;
 	};
-	const obudz = (kontekst: Kontekst, naMs: number) => {
+	const uspij = (kontekst: Kontekst) => {
+		ustawTryb('ambient');
+		void kontekst.suspend().catch(() => {});
+	};
+	const obudz = (kontekst: Kontekst, tryb: TrybSesji, naMs: number) => {
 		anulujUspienie();
+		ustawTryb(tryb);
 		void kontekst.resume().catch(() => {});
-		anulujUspienie = poCzasie(naMs + ciszaPrzedUspieniemMs, () => void kontekst.suspend().catch(() => {}));
+		anulujUspienie = poCzasie(naMs + ciszaPrzedUspieniemMs, () => uspij(kontekst));
 	};
-	mieszajZInnymi();
+	ustawTryb('ambient');
 	return {
 		odblokuj() {
 			if (!utworzKontekst) return;
 			if (audio && audio.state !== 'interrupted') return;
-			mieszajZInnymi();
+			ustawTryb('ambient');
 			audio ??= utworzKontekst();
-			obudz(audio, 0);
+			obudz(audio, 'ambient', 0);
 		},
 		zagraj(sygnal) {
 			if (!audio) return false;
-			mieszajZInnymi();
-			obudz(audio, dlugoscMs(sygnal));
+			obudz(audio, tryb, dlugoscMs(sygnal));
 			for (const [hz, sekundy, opoznienie] of tony[sygnal]) {
 				const t = audio.currentTime + opoznienie;
 				const oscylator = audio.createOscillator();
