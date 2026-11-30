@@ -1,9 +1,4 @@
-import type { Sygnal } from './sygnaly';
-
-export interface Dzwiek {
-	odblokuj(): void;
-	zagraj(sygnal: Sygnal): boolean;
-}
+import { dzwiekWspolgrajacy, type Dzwiek, type SesjaAudio } from './dzwiek';
 
 export interface BlokadaEkranu {
 	trzymaj(): Promise<void>;
@@ -45,47 +40,16 @@ declare global {
 	}
 }
 
-type Ton = [hz: number, sekundy: number, opoznienie: number];
-
-const tony: Record<Sygnal, Ton[]> = {
-	praca: [[784, 0.4, 0], [659, 0.4, 0.22], [523, 0.8, 0.44]],
-	przerwa: [[523, 0.35, 0], [659, 0.35, 0.2], [784, 0.7, 0.4]],
-	ostrzezenie: [[1175, 0.18, 0], [1175, 0.18, 0.3], [1175, 0.18, 0.6]],
-	odliczanie: [[990, 0.12, 0]]
-};
-
 function webAudio(): Dzwiek {
-	let audio: AudioContext | undefined;
-	const wznow = () => {
-		if (audio && audio.state !== 'running') void audio.resume().catch(() => {});
-	};
-	return {
-		odblokuj() {
-			const Kontekst = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-			if (!Kontekst) return;
-			const sesjaAudio = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-			if (sesjaAudio) sesjaAudio.type = 'playback';
-			audio ??= new Kontekst();
-			wznow();
-		},
-		zagraj(sygnal) {
-			if (!audio) return false;
-			wznow();
-			for (const [hz, sekundy, opoznienie] of tony[sygnal]) {
-				const t = audio.currentTime + opoznienie;
-				const oscylator = audio.createOscillator();
-				const glosnosc = audio.createGain();
-				oscylator.frequency.value = hz;
-				glosnosc.gain.setValueAtTime(0.0001, t);
-				glosnosc.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
-				glosnosc.gain.exponentialRampToValueAtTime(0.0001, t + sekundy);
-				oscylator.connect(glosnosc).connect(audio.destination);
-				oscylator.start(t);
-				oscylator.stop(t + sekundy + 0.05);
-			}
-			return true;
+	const Kontekst = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+	return dzwiekWspolgrajacy({
+		sesja: (navigator as unknown as { audioSession?: SesjaAudio }).audioSession,
+		utworzKontekst: Kontekst && (() => new Kontekst()),
+		poCzasie: (ms, akcja) => {
+			const id = setTimeout(akcja, ms);
+			return () => clearTimeout(id);
 		}
-	};
+	});
 }
 
 function blokadaWakeLock(): BlokadaEkranu {
