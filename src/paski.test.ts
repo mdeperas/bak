@@ -65,6 +65,18 @@ describe('paski baku', () => {
 		expect(przelacz(przelacz('zostalo'))).toBe('zostalo');
 	});
 
+	it('zakończony blok z godzinami pokazuje „9:05–10:35” w obu licznikach, bez godzin zostaje ✓', () => {
+		const bloki = widokDnia(zacznij(pustyStan(), 'praca', 30, o(9, 5)), o(10, 50)).bloki;
+		const godziny = ['9:05–10:35', '10:35–12:05'];
+		for (const licznik of ['zostalo', 'zuzyte'] as const) {
+			const p = paski(bloki, licznik, godziny);
+			expect([p[0].liczba, p[0].slowo]).toEqual(['9:05–10:35', '']);
+			expect(p[0].etykieta).toBe('Blok 1: zrobiony, 9:05–10:35');
+			expect(p[1].liczba).not.toBe('10:35–12:05');
+		}
+		expect(paski(bloki, 'zostalo', [undefined])[0].liczba).toBe('✓');
+	});
+
 	it('aktywny jest jeden pasek: pierwszy niezużyty blok, także w przerwie i przed startem; po zużyciu wszystkich żaden', () => {
 		const aktywne = (s: ReturnType<typeof pustyStan>, teraz: number) => paski(widokDnia(s, teraz).bloki).map((x) => x.aktywny);
 		expect(aktywne(pustyStan(), o(8))).toEqual([true, false, false]);

@@ -47,7 +47,7 @@ test('menu → popraw czas bloku: blok 1 na 10 min zostało, stan przeżywa prze
 	await expect(page.getByText('Suma tygodnia: 1 h 20 min')).toBeVisible();
 });
 
-test('stuknięcie paska → „Oznacz jako wykonany”: ✓ także po przeładowaniu; „Popraw czas…” z wybranym blokiem', async ({ page }) => {
+test('stuknięcie paska → „Oznacz jako wykonany”: godziny także po przeładowaniu; „Popraw czas…” z wybranym blokiem', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	const czasy = page.locator('.czas-paska');
@@ -67,11 +67,13 @@ test('stuknięcie paska → „Oznacz jako wykonany”: ✓ także po przeładow
 
 	await paski.first().click();
 	await page.getByRole('dialog', { name: 'Blok 1' }).getByRole('button', { name: 'Oznacz jako wykonany' }).click();
-	await expect(czasy).toHaveText(['✓', '1:30 zostało', '1:30 zostało']);
+	await expect(czasy).toHaveText(['8:00–8:40', '1:30 zostało', '1:30 zostało']);
 	await paski.first().click();
-	await expect(page.getByRole('button', { name: 'Oznacz jako wykonany' })).toBeDisabled();
-	await page.getByRole('button', { name: 'Anuluj' }).click();
+	const szczegoly = page.getByRole('dialog', { name: 'Blok 1' });
+	await expect(szczegoly.getByRole('button', { name: 'Oznacz jako wykonany' })).toHaveCount(0);
+	await expect(szczegoly.getByRole('listitem')).toHaveText(['8:00–8:40 Praca 40 min', 'korekta Praca 50 min']);
+	await szczegoly.getByRole('button', { name: 'Zamknij' }).click();
 	await page.reload();
-	await expect(czasy).toHaveText(['✓', '1:30 zostało', '1:30 zostało']);
+	await expect(czasy).toHaveText(['8:00–8:40', '1:30 zostało', '1:30 zostało']);
 	await expect(page.getByText('zużyte 1 h 30 min')).toBeVisible();
 });
