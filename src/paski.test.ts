@@ -64,4 +64,16 @@ describe('paski baku', () => {
 		expect(zuzyte[1].etykieta).toBe('Blok 2: w toku, 0:25 zużyte');
 		expect(przelacz(przelacz('zostalo'))).toBe('zostalo');
 	});
+
+	it('aktywny jest jeden pasek: pierwszy niezużyty blok, także w przerwie i przed startem; po zużyciu wszystkich żaden', () => {
+		const aktywne = (s: ReturnType<typeof pustyStan>, teraz: number) => paski(widokDnia(s, teraz).bloki).map((x) => x.aktywny);
+		expect(aktywne(pustyStan(), o(8))).toEqual([true, false, false]);
+		const s = zacznij(pustyStan(), 'praca', 30, o(8));
+		expect(aktywne(s, o(8, 10))).toEqual([true, false, false]);
+		expect(aktywne(s, o(9, 30))).toEqual([false, true, false]);
+		expect(aktywne(zacznij(s, 'przerwa', 10, o(9, 40)), o(9, 45))).toEqual([false, true, false]);
+		const caly = zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8) + 270 * min);
+		expect(aktywne(caly, o(13))).toEqual([false, false, false]);
+		expect(aktywne(dolej(caly, o(13)), o(13))).toEqual([false, false, false, true]);
+	});
 });
