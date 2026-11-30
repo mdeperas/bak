@@ -11,10 +11,7 @@ export interface Magazyn {
 	odloz(tekst: string): void;
 }
 
-export interface MagazynDziennika {
-	wczytaj(): string | null;
-	zapisz(tekst: string): void;
-}
+export type MagazynDziennika = Pick<Magazyn, 'wczytaj' | 'zapisz'>;
 
 export type WynikEksportu = 'zapisano' | 'anulowano' | 'blad';
 

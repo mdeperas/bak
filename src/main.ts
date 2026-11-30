@@ -305,6 +305,11 @@ function pokazZostaloBloku() {
 let wybranyBlok = 0;
 let powrotPoKorekcie: HTMLElement = przyciskMenu;
 
+function pokazDostepnoscPoprawy(okno: HTMLDialogElement) {
+	$<HTMLButtonElement>(okno, 'button[value="popraw"]').disabled = !!stan.etap;
+	$<HTMLElement>(okno, '.podpowiedz-arkusza').hidden = !stan.etap;
+}
+
 function otworzArkusz(blok: number) {
 	wybranyBlok = blok;
 	const teraz = srodowisko.teraz();
@@ -312,8 +317,7 @@ function otworzArkusz(blok: number) {
 	$<HTMLElement>(arkusz, 'h2').textContent = paski(bloki)[blok].nazwa;
 	przyciskArkusza('szczegoly').hidden = !szczegolyBlokow(stan, dziennik, teraz)[blok];
 	przyciskArkusza('wykonany').disabled = !!stan.etap || bloki[blok].stan === 'zrobiony';
-	przyciskArkusza('popraw').disabled = !!stan.etap;
-	$<HTMLElement>(arkusz, '.podpowiedz-arkusza').hidden = !stan.etap;
+	pokazDostepnoscPoprawy(arkusz);
 	przyciskArkusza('licznik').textContent = przelacznikLicznika(licznikPaskow);
 	arkusz.returnValue = '';
 	arkusz.showModal();
@@ -364,8 +368,7 @@ function otworzSzczegoly(blok: number) {
 	pole('praca').textContent = czas(szczegoly?.praca ?? 0);
 	pole('przerwy').textContent = czas(szczegoly?.przerwy ?? 0);
 	$<HTMLElement>(oknoSzczegolow, '.etapy-bloku').replaceChildren(...(szczegoly?.pozycje ?? []).map(pozycjaSzczegolow));
-	$<HTMLButtonElement>(oknoSzczegolow, 'button[value="popraw"]').disabled = !!stan.etap;
-	$<HTMLElement>(oknoSzczegolow, '.podpowiedz-arkusza').hidden = !stan.etap;
+	pokazDostepnoscPoprawy(oknoSzczegolow);
 	oknoSzczegolow.returnValue = '';
 	oknoSzczegolow.showModal();
 }
