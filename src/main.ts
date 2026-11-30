@@ -1,7 +1,7 @@
 import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { paski } from './paski';
+import { paski, przelacz, type Licznik } from './paski';
 import { start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
 import { ulamekPierscienia } from './wskaznik';
@@ -126,9 +126,15 @@ const przyciskiEtapow = (['praca', 'przerwa'] as const).flatMap((rodzaj) => {
 	return opcje;
 });
 
+let licznikPaskow: Licznik = 'zostalo';
+
 function nowyPasek() {
 	const li = document.createElement('li');
 	li.className = 'pasek-bloku';
+	const przycisk = document.createElement('span');
+	przycisk.className = 'przycisk-paska';
+	przycisk.setAttribute('role', 'button');
+	przycisk.tabIndex = 0;
 	const podpis = document.createElement('span');
 	podpis.className = 'podpis';
 	const tor = document.createElement('span');
@@ -136,12 +142,33 @@ function nowyPasek() {
 	const paliwo = document.createElement('span');
 	paliwo.className = 'paliwo';
 	tor.append(paliwo);
-	li.append(podpis, tor);
+	const czasPaska = document.createElement('span');
+	czasPaska.className = 'czas-paska';
+	czasPaska.setAttribute('aria-hidden', 'true');
+	const liczba = document.createElement('span');
+	liczba.className = 'liczba';
+	const slowo = document.createElement('span');
+	slowo.className = 'slowo';
+	czasPaska.append(liczba, slowo);
+	przycisk.append(podpis, tor, czasPaska);
+	li.append(przycisk);
 	return li;
 }
 
+function przelaczLicznikPaskow() {
+	licznikPaskow = przelacz(licznikPaskow);
+	rysuj();
+}
+
+listaPaskow.addEventListener('click', przelaczLicznikPaskow);
+listaPaskow.addEventListener('keydown', (e) => {
+	if (e.key !== 'Enter' && e.key !== ' ') return;
+	e.preventDefault();
+	przelaczLicznikPaskow();
+});
+
 function rysujPaski(bloki: Blok[]) {
-	const lista = paski(bloki);
+	const lista = paski(bloki, licznikPaskow);
 	while (listaPaskow.childElementCount > lista.length) listaPaskow.lastElementChild!.remove();
 	while (listaPaskow.childElementCount < lista.length) listaPaskow.append(nowyPasek());
 	lista.forEach((pasek, i) => {
@@ -149,8 +176,10 @@ function rysujPaski(bloki: Blok[]) {
 		li.dataset.stan = pasek.stan;
 		li.dataset.extra = String(pasek.extra);
 		li.style.setProperty('--zostalo', String(pasek.zostalo));
-		li.setAttribute('aria-label', pasek.etykieta);
+		li.querySelector('.przycisk-paska')!.setAttribute('aria-label', pasek.etykieta);
 		li.querySelector('.podpis')!.textContent = pasek.podpis;
+		li.querySelector('.liczba')!.textContent = pasek.liczba;
+		li.querySelector('.slowo')!.textContent = pasek.slowo && ` ${pasek.slowo}`;
 	});
 }
 

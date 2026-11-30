@@ -12,7 +12,7 @@ test('pauza zamraża odliczanie i bak, przeżywa zamknięcie apki, nie trafia do
 	await minie(page, 30);
 	await expect(page.getByRole('timer')).toHaveText('15:00');
 	await expect(page.getByText('zużyte 10 min')).toBeVisible();
-	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').first()).toHaveAccessibleName('Blok 1: zaczęty');
+	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').first().getByRole('button')).toHaveAccessibleName('Blok 1: zaczęty, 1:20 zostało');
 
 	await page.reload();
 	await minie(page, 5);
