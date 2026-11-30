@@ -28,6 +28,8 @@
 						<button type="button" role="menuitem" data-akcja="tydzien">Tydzień</button>
 						<button type="button" role="menuitem" class="dolewka" data-akcja="dolej">+1,5 h extra blok</button>
 						<button type="button" role="menuitem" data-akcja="cofnij" hidden>Cofnij extra blok</button>
+						<button type="button" role="menuitem" data-akcja="popraw" aria-describedby="popraw-podpowiedz">Popraw czas bloku</button>
+						<p class="podpowiedz-menu" id="popraw-podpowiedz" hidden>Najpierw zatrzymaj etap ■</p>
 						<button type="button" role="menuitem" class="reset" data-akcja="wyzeruj">Resetuj dzień</button>
 					</div>
 				</div>
@@ -74,6 +76,27 @@
 				</div>
 			</div>
 			<p class="instalacja" hidden>Instalacja: Udostępnij → Do ekranu początkowego</p>
+			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">
+				<form method="dialog">
+					<h2 id="arkusz-tytul"></h2>
+					<button type="submit" class="przycisk-arkusza" value="wykonany">Oznacz jako wykonany</button>
+					<button type="submit" class="przycisk-arkusza" value="popraw">Popraw czas…</button>
+					<p class="podpowiedz-arkusza" hidden>Najpierw zatrzymaj etap ■</p>
+					<button type="submit" class="przycisk-arkusza" value="licznik"></button>
+					<button type="submit" class="przycisk-arkusza anuluj" value="anuluj">Anuluj</button>
+				</form>
+			</dialog>
+			<dialog class="korekta" id="korekta" aria-labelledby="korekta-tytul">
+				<form method="dialog">
+					<h2 id="korekta-tytul">Popraw czas bloku</h2>
+					<label>Blok <select name="blok"></select></label>
+					<label>Zostało (min) <input name="zostalo" type="number" inputmode="numeric" min="0" max="90" step="1" required /></label>
+					<div class="korekta-przyciski">
+						<button type="submit" class="maly" value="anuluj" formnovalidate>Anuluj</button>
+						<button type="submit" class="maly zatwierdz" value="zapisz">Zapisz</button>
+					</div>
+				</form>
+			</dialog>
 		</main>
 
 		<main id="tydzien" class="ekran tydzien" hidden aria-labelledby="tydzien-tytul">

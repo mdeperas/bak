@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -296,6 +296,77 @@ describe('bak', () => {
 			expect(dekoduj(JSON.stringify(s))).toEqual(s);
 			expect(dekoduj('{"wersja":1,"dni":{},"etap":{"rodzaj":"praca","minuty":5,"start":1,"zasygnalizowany":false,"pauzaOd":"x"}}')).toBeUndefined();
 			expect(dekoduj('{"wersja":1,"dni":{"2026-11-30":{"odcinki":[],"dolewki":0,"pauzy":[{"start":1}]}}}')).toBeUndefined();
+		});
+	});
+
+	describe('poprawBlok', () => {
+		const zostaloBlokow = (s: Stan, teraz: number) => widokDnia(s, teraz).bloki.map((b) => Math.round((1 - b.wypelnienie) * 90));
+
+		it('blok 1 ustawiony na 10 min: dopisuje brakującą pracę kończącą się teraz', () => {
+			const s = poprawBlok(praca(pustyStan(), o(8), 60), 0, 10, o(10));
+			expect(widokDnia(s, o(10)).zuzyte).toBe(80 * min);
+			expect(zostaloBlokow(s, o(10))).toEqual([10, 90, 90]);
+			expect(s.dni[kluczDnia(o(8))].odcinki.at(-1)).toEqual({ rodzaj: 'praca', minuty: 20, start: o(9, 40), koniec: o(10) });
+			expect(dekoduj(JSON.stringify(s))).toEqual(s);
+		});
+
+		it('zmniejszenie zużycia przycina najpóźniejszą pracę, przerwy zostają', () => {
+			let s = praca(pustyStan(), o(8), 30);
+			s = zatrzymaj(zacznij(s, 'przerwa', 5, o(8, 30)), o(8, 35));
+			s = praca(s, o(8, 35), 30);
+			const po = poprawBlok(s, 0, 70, o(10));
+			expect(widokDnia(po, o(10)).zuzyte).toBe(20 * min);
+			expect(po.dni[kluczDnia(o(8))].odcinki.map((x) => [x.rodzaj, (x.koniec - x.start) / min])).toEqual([
+				['praca', 20],
+				['przerwa', 5]
+			]);
+		});
+
+		it('zwiększenie i zmniejszenie zostało w tym samym bloku', () => {
+			const s = praca(pustyStan(), o(8), 85);
+			expect(zostaloBlokow(poprawBlok(s, 0, 10, o(10)), o(10))[0]).toBe(10);
+			expect(zostaloBlokow(poprawBlok(s, 0, 30, o(10)), o(10))[0]).toBe(30);
+		});
+
+		it('blok pusty: 90 min zostało w bloku 2 to pełny blok 1 i nic dalej', () => {
+			const s = poprawBlok(praca(pustyStan(), o(8), 120), 1, 90, o(11));
+			expect(zostaloBlokow(s, o(11))).toEqual([0, 90, 90]);
+			expect(widokDnia(poprawBlok(pustyStan(), 0, 90, o(8)), o(8)).zuzyte).toBe(0);
+		});
+
+		it('blok pełny: 0 min zostało w bloku 1 zamyka go, blok 2 zostaje pusty', () => {
+			const s = poprawBlok(praca(pustyStan(), o(8), 40), 0, 0, o(10));
+			expect(zostaloBlokow(s, o(10))).toEqual([0, 90, 90]);
+			expect(widokDnia(s, o(10)).bloki[0].stan).toBe('zrobiony');
+		});
+
+		it('extra blok, minuty spoza 0–90 przycięte, Tydzień liczy poprawiony czas', () => {
+			const s = poprawBlok(dolej(praca(pustyStan(), o(8), 30), o(9)), 3, 120, o(9));
+			expect(widokDnia(s, o(9)).zuzyte).toBe(270 * min);
+			expect(tydzien(poprawBlok(s, 0, -5, o(9)), o(9), 0).find((d) => d.klucz === kluczDnia(o(9)))!.praca).toBe(90 * min);
+		});
+
+		it('bez odcinków krótszych niż 1 s: okruch sekund dolicza do ostatniej pracy', () => {
+			const dlugosc = (s: Stan) => s.dni[kluczDnia(o(8))].odcinki.map((x) => x.koniec - x.start);
+			const s = zatrzymaj(zacznij(praca(pustyStan(), o(8), 30), 'praca', 30, o(8, 40)), o(8, 40) + 49 * min + 59_700);
+			const wiecej = poprawBlok(s, 0, 10, o(10));
+			expect(widokDnia(wiecej, o(10)).zuzyte).toBe(80 * min);
+			expect(dlugosc(wiecej)).toEqual([30 * min, 50 * min]);
+			let r = zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 30) - 500);
+			r = zatrzymaj(zacznij(r, 'praca', 30, o(8, 31)), o(8, 31) + 1000);
+			r = praca(r, o(8, 35), 10);
+			const mniej = poprawBlok(r, 0, 60, o(10));
+			expect(widokDnia(mniej, o(10)).zuzyte).toBe(30 * min);
+			expect(dlugosc(mniej)).toEqual([30 * min]);
+		});
+
+		it('w trakcie etapu albo pauzy nic nie zmienia, ostatni wybór zostaje', () => {
+			const trwa = zacznij(praca(pustyStan(), o(8), 30), 'praca', 25, o(9));
+			expect(poprawBlok(trwa, 0, 10, o(9, 5))).toEqual(normalizuj(trwa, o(9, 5)));
+			const pauza = wstrzymaj(trwa, o(9, 5));
+			expect(poprawBlok(pauza, 0, 10, o(9, 10))).toEqual(pauza);
+			const po = poprawBlok(zatrzymaj(trwa, o(9, 10)), 0, 10, o(9, 20));
+			expect(po.ostatni).toEqual({ rodzaj: 'praca', minuty: 25 });
 		});
 	});
 });

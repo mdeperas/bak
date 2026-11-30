@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dolej, pustyStan, widokDnia, zacznij, zatrzymaj } from './bak';
-import { czasBloku, paski, przelacz } from './paski';
+import { aktywnyBlok, czasBloku, paski, przelacz, przelacznikLicznika } from './paski';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0) => new Date(2026, 10, 30, godzina, minuta).getTime();
@@ -75,5 +75,13 @@ describe('paski baku', () => {
 		const caly = zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8) + 270 * min);
 		expect(aktywne(caly, o(13))).toEqual([false, false, false]);
 		expect(aktywne(dolej(caly, o(13)), o(13))).toEqual([false, false, false, true]);
+	});
+
+	it('arkusz bloku: nazwa paska, aktywny blok i napis przełącznika licznika', () => {
+		const w = widokDnia(dolej(zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(9, 40)), o(9, 40)), o(9, 40));
+		expect(paski(w.bloki).map((x) => x.nazwa)).toEqual(['Blok 1', 'Blok 2', 'Blok 3', 'Extra blok 4']);
+		expect(aktywnyBlok(w.bloki)).toBe(1);
+		expect(przelacznikLicznika('zostalo')).toBe('Pokaż zużyte');
+		expect(przelacznikLicznika('zuzyte')).toBe('Pokaż zostało');
 	});
 });

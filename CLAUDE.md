@@ -3,7 +3,7 @@
 PWA na iPhone'a: dzienny „bak” 4,5 h czystej pracy (3 bloki × 90 min, każdy jako pasek w swoim kolorze), ręczne etapy:
 „Praca” rozwija 20/25/30, „Przerwa” 5/10 (wybór od razu startuje), transport ▶ ⏸ ■ jak w magnetowidzie (▶ wznawia pauzę albo powtarza
 ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), „+1,5 h extra blok” (rezerwa 90 min jako pomarańczowy pasek „extra”),
-„Cofnij extra blok” (dopóki ostatni nie zaczął się zużywać), „Resetuj dzień”. Wzór techniczny i wizualny: PWA minutnika
+„Cofnij extra blok” (dopóki ostatni nie zaczął się zużywać), „Popraw czas bloku”, „Resetuj dzień”. Wzór techniczny i wizualny: PWA minutnika
 (`/Volumes/Main Drive Nowy/Repositories/minutnik/web`, tam nic nie zmieniamy).
 
 ## Środowisko
@@ -30,13 +30,19 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   - Pauza (`wstrzymaj`/`wznow`): zamyka bieżący odcinek, etap zostaje z `pauzaOd`; odliczanie i bak stoją, po wznowieniu nowy odcinek,
     czas pauzy w `wstrzymane`, przedział w `dni[…].pauzy`. Pauza nie jest przerwą: odcinki pracy rozdzielone tylko pauzą liczą się jak
     jeden, a czas pauzy nie wlicza się do dużej przerwy. Stop albo nowy etap w pauzie kończy pauzowany etap.
+  - Korekta bloku (`poprawBlok`): „blok k, zostało X min” = praca dnia równa k−1 pełnym blokom + (90 − X) min (bloki są narastające, więc
+    wcześniejsze stają się pełne, dalsze puste). Bez nowego pola w zapisie: brakującą pracę dopisuje jako odcinek pracy kończący się teraz,
+    nadmiar przycina z najpóźniejszych odcinków pracy (przerwy i pauzy zostają); okruch < 1 s dolicza do ostatniej pracy. Tylko dzisiaj
+    i tylko bez etapu (także bez pauzy). Dopisana praca, która przekracza granicę bloku, liczy się jak blok skończony teraz (duża przerwa od teraz).
+    „Oznacz jako wykonany” jest szare na bloku już zrobionym, bo skasowałoby pracę z dalszych bloków.
 - `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem pracy (raz na etap, flaga `ostrzezony`; spóźnione o > 2 s = bez dźwięku, sam komunikat
   „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 (między dwoma tikami, jak w minutniku), ostatnia minuta (bursztyn, puls).
 - `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`). Test: `src/sterowanie.test.ts`.
 - `src/paski.ts`: paski bloków (podpis „1”/„2”/„3”/„extra”, ile zostało, stan, etykieta dostępności, czas bloku „1:05 zostało” / „0:25 zużyte”,
   zostało w górę do minuty, zużyte w dół; zużyty blok w „zostało” to „✓”; `aktywny` = pierwszy niezużyty blok, jego pasek jest wyższy).
-  Czas leży wewnątrz paska (biały, z ciemną obwódką `text-shadow`, czytelny na wypełnieniu i na pustym torze); zmiana wysokości łagodna, bez animacji przy `prefers-reduced-motion`. Stuknięcie w listę pasków przełącza licznik wszystkich; przełącznik tylko w pamięci,
-  nie w `bak.stan`. Na niskim ekranie też czas ze słowem w pasku, podpis nad nim; `src/wskaznik.ts`: ułamek pierścienia.
+  Czas leży wewnątrz paska (biały, z ciemną obwódką `text-shadow`, czytelny na wypełnieniu i na pustym torze); zmiana wysokości łagodna, bez animacji przy `prefers-reduced-motion`. Stuknięcie paska otwiera arkusz bloku: „Oznacz jako wykonany” (korekta do 0 min), „Popraw czas…”
+  (okno korekty z tym blokiem), „Pokaż zużyte”/„Pokaż zostało” (licznik wszystkich pasków, tylko w pamięci, nie w `bak.stan`), „Anuluj”;
+  w trakcie etapu dwie pierwsze wyszarzone z podpowiedzią „Najpierw zatrzymaj etap ■”. Na niskim ekranie też czas ze słowem w pasku, podpis nad nim; `src/wskaznik.ts`: ułamek pierścienia.
 - Stan: `localStorage` `bak.stan` (`{ wersja: 1, dni, etap?, ostatni? }`, etap jako znacznik startu, opcjonalnie `pauzaOd`, `wstrzymane`, `ostrzezony`). Nieczytelny zapis jest odkładany pod
   `bak.stan.nieczytelny.<ms>`, nie kasowany. Klucz i ścieżka `/bak/` bez zmian, bo inaczej iPhone zgubi historię.
 - Widok (`src/main.ts`) cienki: tik co 250 ms i przy powrocie do apki; sygnał raz na koniec etapu (flaga `zasygnalizowany` w stanie).
@@ -73,11 +79,14 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W6 „Praca” → 20 → po 15 min krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”; w ostatnich 3 s trzy tyknięcia, potem sygnał końca.
 - W7 ⏸ → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry i bak bez zmian; ▶ liczy dalej.
 - W8 Start z ikony: „Bak”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
-- W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
+- W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Popraw czas bloku”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
 - W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: przygaszone, gdy nie działają;
   po ■ ▶ zaczyna ten sam etap od nowa.
 - W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej.
   „Praca” → 20 bez dotykania telefonu: alarm 5 min i sygnał końca etapu słychać mimo wyciszenia; YouTube może się wtedy zatrzymać — tak ma być.
 - W12 Paski: w każdym, na kolorze i na pustym torze, czas „1:30 zostało” (zużyty blok „✓”), czytelny bez przybliżania;
-  pasek bloku w toku (albo następnego do zrobienia) wyraźnie wyższy, po przejściu do kolejnego bloku wysokość zmienia się płynnie, po zużyciu wszystkich żaden nie jest wyższy; z 3 extra blokami pierścień wciąż duży; stuknięcie w dowolny pasek → wszystkie „0:25 zużyte”,
-  drugie stuknięcie wraca; po zamknięciu i starcie z ikony znów „zostało”. VoiceOver czyta np. „Blok 2: w toku, 1:05 zostało, przycisk”.
+  pasek bloku w toku (albo następnego do zrobienia) wyraźnie wyższy, po przejściu do kolejnego bloku wysokość zmienia się płynnie, po zużyciu wszystkich żaden nie jest wyższy; z 3 extra blokami pierścień wciąż duży; stuknięcie w dowolny pasek → arkusz → „Pokaż zużyte” → wszystkie „0:25 zużyte”,
+  pasek → „Pokaż zostało” wraca; po zamknięciu i starcie z ikony znów „zostało”. VoiceOver czyta np. „Blok 2: w toku, 1:05 zostało, przycisk”.
+- W13 Korekta: po pracy ■, ☰ → „Popraw czas bloku” → blok 1, zostało 10 → „Zapisz” → pasek 1 „0:10 zostało”, Tydzień liczy to samo; „Anuluj”
+  nic nie zmienia. Stuknięcie paska → „Oznacz jako wykonany” → „✓”; po zamknięciu i starcie z ikony stan zostaje. W trakcie etapu pozycja
+  w menu i dwa pierwsze przyciski arkusza szare z „Najpierw zatrzymaj etap ■”. Klawiatura numeryczna przy polu minut, arkusz nad paskiem home.

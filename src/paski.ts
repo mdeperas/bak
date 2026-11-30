@@ -4,6 +4,7 @@ export type Licznik = 'zostalo' | 'zuzyte';
 
 export interface Pasek {
 	podpis: string;
+	nazwa: string;
 	etykieta: string;
 	zostalo: number;
 	stan: StanBloku;
@@ -17,21 +18,27 @@ const nazwaStanu: Record<StanBloku, string> = { zrobiony: 'zrobiony', trwa: 'w t
 const slowoLicznika: Record<Licznik, string> = { zostalo: 'zostało', zuzyte: 'zużyte' };
 
 export const przelacz = (licznik: Licznik): Licznik => (licznik === 'zostalo' ? 'zuzyte' : 'zostalo');
+export const przelacznikLicznika = (licznik: Licznik) => `Pokaż ${slowoLicznika[przelacz(licznik)]}`;
+export const aktywnyBlok = (bloki: Blok[]) => bloki.findIndex((blok) => blok.stan !== 'zrobiony');
+
+const zuzyteMinuty = (blok: Blok) => Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
+export const zostaloMinut = (blok: Blok) => PLAN.blokMin - zuzyteMinuty(blok);
 
 export function czasBloku(blok: Blok, licznik: Licznik): string {
-	const zuzyteMinuty = Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
-	return krotko((licznik === 'zuzyte' ? zuzyteMinuty : PLAN.blokMin - zuzyteMinuty) * MINUTA);
+	return krotko((licznik === 'zuzyte' ? zuzyteMinuty(blok) : zostaloMinut(blok)) * MINUTA);
 }
 
 export function paski(bloki: Blok[], licznik: Licznik = 'zostalo'): Pasek[] {
-	const aktywny = bloki.findIndex((blok) => blok.stan !== 'zrobiony');
+	const aktywny = aktywnyBlok(bloki);
 	return bloki.map((blok, i) => {
 		const czas = czasBloku(blok, licznik);
 		const slowo = slowoLicznika[licznik];
 		const odhaczony = licznik === 'zostalo' && blok.stan === 'zrobiony';
+		const nazwa = `${blok.extra ? 'Extra blok' : 'Blok'} ${i + 1}`;
 		return {
 			podpis: blok.extra ? 'extra' : String(i + 1),
-			etykieta: `${blok.extra ? 'Extra blok' : 'Blok'} ${i + 1}: ${nazwaStanu[blok.stan]}, ${czas} ${slowo}`,
+			nazwa,
+			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${czas} ${slowo}`,
 			zostalo: 1 - blok.wypelnienie,
 			stan: blok.stan,
 			extra: blok.extra,
