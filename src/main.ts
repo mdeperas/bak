@@ -5,6 +5,7 @@ import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, dlugaPrzerwa, paski, zostaloPoKorekcie, zrobioneMinuty } from './paski';
 import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
+import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
 import { przelaczRodzaj, start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
@@ -30,14 +31,18 @@ const aktualizacja = new Aktualizacja(() => srodowisko.przeladuj());
 if (stan.etap) aktualizacja.poczatekSesji();
 srodowisko.poNowejWersji(() => aktualizacja.nowaWersja());
 
-function zmien(nowy: Stan) {
+function pokazStan(nowy: Stan) {
 	const wczesniejEtap = !!stan.etap;
 	stan = nowy;
-	srodowisko.magazyn.zapisz(JSON.stringify(stan));
 	pilnujEkranu();
 	if (wczesniejEtap && !stan.etap) aktualizacja.koniecSesji();
 	if (!wczesniejEtap && stan.etap) aktualizacja.poczatekSesji();
 	rysuj();
+}
+
+function zmien(nowy: Stan) {
+	srodowisko.magazyn.zapisz(JSON.stringify(nowy));
+	pokazStan(nowy);
 }
 
 function pilnujEkranu() {
@@ -502,6 +507,126 @@ korekta.addEventListener('close', () => {
 	powrotPoKorekcie.focus();
 });
 
+const oknoPrzenoszenia = $<HTMLDialogElement>(glowny, '#przenies');
+type PolePrzenoszenia = 'tutaj' | 'wynik-kopii' | 'podglad';
+const polePrzenoszenia = (nazwa: PolePrzenoszenia) => $<HTMLElement>(oknoPrzenoszenia, `[data-pole="${nazwa}"]`);
+const przyciskPrzenoszenia = (nazwa: string) => $<HTMLButtonElement>(oknoPrzenoszenia, `[data-przenies="${nazwa}"]`);
+const tekstKopii = $<HTMLTextAreaElement>(oknoPrzenoszenia, '.tekst-kopii');
+const wklejone = $<HTMLTextAreaElement>(oknoPrzenoszenia, '.wklejone');
+let doWklejenia: Wczytane | undefined;
+
+function obecnaPaczka(): Paczka {
+	const zDziennikiem = srodowisko.dziennik.wczytaj() !== null;
+	return { stan: JSON.stringify(stan), ...(zDziennikiem ? { dziennik: JSON.stringify(dziennik) } : {}) };
+}
+
+function pokazWynik(pole: Exclude<PolePrzenoszenia, 'tutaj'>, tekst: string, rodzaj: 'ok' | 'blad' | '' = '') {
+	const e = polePrzenoszenia(pole);
+	e.textContent = tekst;
+	e.dataset.rodzaj = rodzaj;
+}
+
+function zapasDoPrzywrocenia() {
+	const zapas = srodowisko.zapas.wczytaj();
+	const wynik = zapas === null ? undefined : odczytaj(zapas);
+	return wynik?.ok ? wynik : undefined;
+}
+
+function odswiezPrzenoszenie() {
+	polePrzenoszenia('tutaj').textContent = opisDanych(stan, srodowisko.teraz());
+	przyciskPrzenoszenia('przywroc').hidden = !zapasDoPrzywrocenia();
+}
+
+function otworzPrzenoszenie() {
+	tekstKopii.hidden = true;
+	tekstKopii.value = '';
+	wklejone.value = '';
+	sprawdzWklejone();
+	pokazWynik('wynik-kopii', '');
+	odswiezPrzenoszenie();
+	oknoPrzenoszenia.showModal();
+}
+
+function sprawdzWklejone() {
+	doWklejenia = undefined;
+	przyciskPrzenoszenia('zastap').disabled = true;
+	if (wklejone.value.trim() === '') return pokazWynik('podglad', '');
+	const wynik = odczytaj(wklejone.value);
+	if (!wynik.ok) return pokazWynik('podglad', wynik.blad, 'blad');
+	doWklejenia = wynik;
+	przyciskPrzenoszenia('zastap').disabled = false;
+	pokazWynik('podglad', `Po wklejeniu: ${opisDanych(wynik.stan, srodowisko.teraz())}`, 'ok');
+}
+
+function zapiszDziennikSprawdzony(tekst: string | null) {
+	if (tekst === null) srodowisko.dziennik.usun();
+	else srodowisko.dziennik.zapisz(tekst);
+	if (srodowisko.dziennik.wczytaj() !== tekst) throw new Error('dziennik niezapisany');
+}
+
+function przyjmij({ paczka, stan: nowy }: Wczytane) {
+	const dziennikPrzed = srodowisko.dziennik.wczytaj();
+	try {
+		srodowisko.zapas.zapisz(zakoduj(obecnaPaczka()));
+		zapiszDziennikSprawdzony(paczka.dziennik ?? null);
+		srodowisko.magazyn.zapisz(paczka.stan);
+	} catch {
+		try {
+			zapiszDziennikSprawdzony(dziennikPrzed);
+		} catch {}
+		return false;
+	}
+	dziennik = dekodujDziennik(paczka.dziennik ?? null);
+	poprzedniaChwila = undefined;
+	poprzedniaMigawka = undefined;
+	pokazStan(nowy);
+	return true;
+}
+
+const akcjePrzenoszenia: Record<string, () => void> = {
+	kopiuj: () => {
+		const tekst = zakoduj(obecnaPaczka());
+		tekstKopii.hidden = true;
+		void srodowisko.schowek.kopiuj(tekst).then((udane) => {
+			if (udane) return pokazWynik('wynik-kopii', 'Skopiowano. Na drugim urządzeniu: ☰ → Przenieś dane → wklej.', 'ok');
+			pokazWynik('wynik-kopii', 'Schowek niedostępny. Zaznacz cały tekst poniżej i skopiuj.', 'blad');
+			tekstKopii.value = tekst;
+			tekstKopii.hidden = false;
+			tekstKopii.focus();
+			tekstKopii.select();
+		});
+	},
+	wklej: () => {
+		void srodowisko.schowek.wklej().then((tekst) => {
+			if (tekst === undefined) return pokazWynik('podglad', 'Nie udało się odczytać schowka. Przytrzymaj pole i wybierz „Wklej”.', 'blad');
+			wklejone.value = tekst;
+			sprawdzWklejone();
+		});
+	},
+	zastap: () => {
+		if (!doWklejenia) return;
+		if (!przyjmij(doWklejenia)) return pokazWynik('podglad', 'Nie udało się zapisać. Dane bez zmian.', 'blad');
+		wklejone.value = '';
+		sprawdzWklejone();
+		pokazWynik('podglad', 'Zastąpiono. Poprzednie dane są w zapasie.', 'ok');
+		odswiezPrzenoszenie();
+	},
+	przywroc: () => {
+		const zapas = zapasDoPrzywrocenia();
+		if (!zapas || !srodowisko.potwierdz(`Przywrócić poprzednie dane (${opisDanych(zapas.stan, srodowisko.teraz())})? Obecne trafią do zapasu.`)) return;
+		if (!przyjmij(zapas)) return pokazWynik('podglad', 'Nie udało się przywrócić. Dane bez zmian.', 'blad');
+		pokazWynik('podglad', 'Przywrócono poprzednie dane.', 'ok');
+		odswiezPrzenoszenie();
+	}
+};
+
+wklejone.addEventListener('input', sprawdzWklejone);
+oknoPrzenoszenia.addEventListener('click', (zdarzenie) => {
+	const cel = (zdarzenie.target as Element).closest<HTMLButtonElement>('[data-przenies]');
+	if (cel && !cel.disabled) akcjePrzenoszenia[cel.dataset.przenies!]?.();
+});
+oknoPrzenoszenia.addEventListener('close', () => przyciskMenu.focus());
+
 let poprzedniaChwila: Chwila | undefined;
 
 function tik() {
@@ -528,6 +653,7 @@ const akcje: Record<string, () => void> = {
 		if (srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},
 	popraw: () => otworzKorekte(),
+	przenies: () => otworzPrzenoszenie(),
 	tydzien: () => {
 		przesuniecieTygodni = 0;
 		wynikEksportu.textContent = '';

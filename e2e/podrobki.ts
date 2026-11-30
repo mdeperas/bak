@@ -110,3 +110,26 @@ export const odcinkiPaska = (page: Page, numer: number) =>
 export const CZERWONY = /rgb\(2[2-5]\d, [4-9]\d, [3-7]\d\)/;
 export const ZIELONY = /rgb\([2-6]\d, 1[89]\d, [7-9]\d\)/;
 export const JASNY = 'rgb(255, 251, 234)';
+
+export async function podrobSchowek(page: Page, poczatkowy?: string, niedostepny = false) {
+	await page.addInitScript(
+		({ poczatkowy, niedostepny }) => {
+			const schowek = { tekst: poczatkowy };
+			Object.assign(window, { __schowek: schowek });
+			window.__bakPodrobki = {
+				...window.__bakPodrobki,
+				schowek: {
+					kopiuj: async (tekst) => {
+						if (niedostepny) return false;
+						schowek.tekst = tekst;
+						return true;
+					},
+					wklej: async () => (niedostepny ? undefined : schowek.tekst)
+				}
+			};
+		},
+		{ poczatkowy, niedostepny }
+	);
+}
+
+export const schowek = (page: Page) => page.evaluate(() => (window as unknown as { __schowek: { tekst?: string } }).__schowek.tekst);

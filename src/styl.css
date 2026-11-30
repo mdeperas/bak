@@ -1154,6 +1154,46 @@ body:has(.glowny:not([hidden])) {
 	background: var(--akcent);
 	color: #0b1a1e;
 }
+.przenies form {
+	gap: 0.7rem;
+}
+.przenies .maly {
+	justify-self: stretch;
+}
+.przenies .zatwierdz:disabled {
+	background: var(--wylaczony-tlo);
+	color: var(--wylaczony-ikona);
+	border-style: dashed;
+}
+.opis-przenoszenia,
+.wynik-przenoszenia {
+	margin: 0;
+	color: var(--tekst-drugi);
+	font-size: 0.9rem;
+	overflow-wrap: anywhere;
+}
+.wynik-przenoszenia:empty {
+	display: none;
+}
+.wynik-przenoszenia[data-rodzaj='ok'] {
+	color: var(--przerwa-napis);
+}
+.wynik-przenoszenia[data-rodzaj='blad'] {
+	color: var(--praca-napis);
+}
+.przenies textarea {
+	min-height: 4.5rem;
+	padding: 0.6rem 0.8rem;
+	border: 1px solid var(--ramka);
+	border-radius: 0.7rem;
+	background: #000;
+	color: #fff;
+	font: inherit;
+	font-size: max(16px, 1rem);
+	font-weight: 400;
+	resize: vertical;
+	overflow-wrap: anywhere;
+}
 .arkusz {
 	width: min(24rem, calc(100vw - 1.5rem));
 	margin: auto auto max(0.75rem, var(--inset-dolu));
