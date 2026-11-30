@@ -92,6 +92,7 @@ body:has(.glowny:not([hidden])) {
 	line-height: 1;
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
+	white-space: nowrap;
 	background: linear-gradient(180deg, #fbfbf8, #a9ada7 55%, #e9ebe6);
 	-webkit-background-clip: text;
 	background-clip: text;
