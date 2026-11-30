@@ -37,6 +37,9 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
     „Oznacz jako wykonany” jest szare na bloku już zrobionym, bo skasowałoby pracę z dalszych bloków.
 - `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem pracy (raz na etap, flaga `ostrzezony`; spóźnione o > 2 s = bez dźwięku, sam komunikat
   „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 (między dwoma tikami, jak w minutniku), ostatnia minuta (bursztyn, puls).
+- `src/zdarzenia.ts`: zdarzenia do mikroanimacji z porównania dwóch kolejnych rysowań (start etapu, koniec etapu = wejście w „po czasie”,
+  bloki, które właśnie się zapełniły); pierwsze rysowanie niczego nie animuje. Widok dokłada klasy `zdarzenie-*`, CSS animuje tylko przy
+  `prefers-reduced-motion: no-preference`. Test: `src/zdarzenia.test.ts`, `e2e/animacje.spec.ts`.
 - `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`). Test: `src/sterowanie.test.ts`.
 - `src/paski.ts`: paski bloków (podpis „1”/„2”/„3”/„extra”, ile zostało, stan, etykieta dostępności, czas bloku „1:05 zostało” / „0:25 zużyte”,
   zostało w górę do minuty, zużyte w dół; zakończony blok jest zielony (`--zakonczony`) i w obu licznikach pokazuje godziny „9:05–10:50”, „✓” tylko gdy start znany wyłącznie z korekty; `aktywny` = pierwszy niezużyty blok, jego pasek jest wyższy).
@@ -86,7 +89,8 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W7 ⏸ → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry i bak bez zmian; ▶ liczy dalej.
 - W8 Start z ikony: „Bak”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
 - W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Popraw czas bloku”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
-- W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: przygaszone, gdy nie działają;
+- W10 „Praca” → 20/25/30 nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10. ▶ ⏸ ■: aktywne jak jasne klawisze magnetowidu
+  (▶ turkusowy), nieaktywne „wciśnięte” z przerywanym konturem i szarą ikoną, wyraźnie widoczne także w słońcu (`e2e/kontrast.spec.ts`: ≥ 3:1);
   po ■ ▶ zaczyna ten sam etap od nowa.
 - W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Bak, stukanie, start etapu → YouTube gra dalej.
   „Praca” → 20 bez dotykania telefonu: alarm 5 min i sygnał końca etapu słychać mimo wyciszenia; YouTube może się wtedy zatrzymać — tak ma być.
@@ -99,3 +103,6 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W14 Godziny bloków: praca → ⏸ → ▶ → przerwa → praca, aż blok się zapełni → pasek zielony z „HH:MM–HH:MM”, biały napis czytelny, zieleń inna niż szałwiowa
   „Przerwa”. Stuknięcie → „Blok 1”: start, koniec, praca 1 h 30 min, przerwy i pauzy, lista etapów z godzinami i „⏸ Pauza”; „Zamknij” wraca do paska.
   Pasek w toku → arkusz z „Szczegóły”. Po „Oznacz jako wykonany” dopisana praca w szczegółach jako „korekta” bez godzin. Po zamknięciu i starcie z ikony to samo.
+- W15 Mikroanimacje: wybór „Praca 20” → pierścień lekko „wskakuje”; koniec etapu → pierścień podskakuje razem z sygnałem; blok się zapełnia →
+  jego pasek błyska na zielono. Ustawienia → Dostępność → Ruch → „Ogranicz ruch” → żadnej z nich (i bez pulsu ostatniej minuty).
+  Paski i „zostało” w jednej karcie, komunikat (np. „Zostało 5 min”) w bursztynowej pigułce nad przyciskami.

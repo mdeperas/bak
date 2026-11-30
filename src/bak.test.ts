@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaTekst, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, nadwyzkaMinuty, nadwyzkaTekst, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, zegar, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -194,6 +194,7 @@ describe('bak', () => {
 		expect(zegar(61_500)).toBe('1:02');
 		expect(nadwyzkaTekst(1000)).toBe('+1 min');
 		expect(nadwyzkaTekst(7 * min)).toBe('+7 min');
+		expect(nadwyzkaMinuty(7 * min)).toBe('+7');
 		expect(krotko(225 * min + 59_000)).toBe('3:45');
 		expect(krotko(0)).toBe('0:00');
 	});

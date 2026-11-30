@@ -391,7 +391,8 @@ export function zegar(ms: number): string {
 	return `${Math.floor(sekundy / 60)}:${String(sekundy % 60).padStart(2, '0')}`;
 }
 
-export const nadwyzkaTekst = (ms: number) => `+${Math.max(1, Math.floor(ms / MINUTA))} min`;
+export const nadwyzkaMinuty = (ms: number) => `+${Math.max(1, Math.floor(ms / MINUTA))}`;
+export const nadwyzkaTekst = (ms: number) => `${nadwyzkaMinuty(ms)} min`;
 
 const liczba = (w: unknown): w is number => typeof w === 'number' && Number.isFinite(w);
 const rodzaj = (w: unknown): w is Rodzaj => w === 'praca' || w === 'przerwa';

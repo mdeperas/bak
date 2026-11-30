@@ -1,4 +1,4 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaTekst, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, nadwyzkaMinuty, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zegar, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
@@ -7,6 +7,7 @@ import { aktywnyBlok, paski, przelacz, przelacznikLicznika, zostaloMinut, type L
 import { start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, tykniecie, type Chwila } from './sygnaly';
 import { ulamekPierscienia } from './wskaznik';
+import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
 const glowny = document.querySelector<HTMLElement>('#glowny')!;
@@ -44,6 +45,7 @@ function pilnujEkranu() {
 }
 
 const postep = $<SVGCircleElement>(glowny, '.postep');
+const pierscien = $<HTMLElement>(glowny, '.pierscien');
 const cyfry = $<HTMLElement>(glowny, '.cyfry');
 const nazwa = $<HTMLElement>(glowny, '.nazwa');
 const listaPaskow = $<HTMLOListElement>(glowny, '.paski');
@@ -206,6 +208,36 @@ function rysujPaski(bloki: Blok[], teraz: number) {
 	});
 }
 
+const klasyZdarzen = ['zdarzenie-start', 'zdarzenie-koniec', 'zdarzenie-blok'];
+let poprzedniaMigawka: Migawka | undefined;
+
+const zdejmijZdarzenia = (element: Element) => element.classList.remove(...klasyZdarzen);
+const wymusPrzeliczenieStylu = (element: Element) => void (element as HTMLElement).offsetWidth;
+
+function zagraj(element: Element | undefined, klasa: string) {
+	if (!element) return;
+	zdejmijZdarzenia(element);
+	wymusPrzeliczenieStylu(element);
+	element.classList.add(klasa);
+}
+
+glowny.addEventListener('animationend', (zdarzenie) => zdejmijZdarzenia(zdarzenie.target as Element));
+
+function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
+	const obecna = migawka(etap?.start, poCzasie, bloki.map((b) => b.stan));
+	const z = zdarzenia(poprzedniaMigawka, obecna);
+	poprzedniaMigawka = obecna;
+	if (z.start) zagraj(pierscien, 'zdarzenie-start');
+	if (z.koniec) zagraj(pierscien, 'zdarzenie-koniec');
+	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
+}
+
+const jednostkaNadwyzki = Object.assign(document.createElement('small'), { textContent: 'min' });
+
+function pokazNadwyzke(ms: number) {
+	cyfry.replaceChildren(`${nadwyzkaMinuty(ms)} `, jednostkaNadwyzki);
+}
+
 function rysujGlowny(teraz: number) {
 	const w = widokDnia(stan, teraz);
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
@@ -222,8 +254,9 @@ function rysujGlowny(teraz: number) {
 	}
 
 	const etap = w.etap;
+	const poCzasie = !!etap && etap.nadwyzka > 0;
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
-	glowny.dataset.poCzasie = String(!!etap && etap.nadwyzka > 0);
+	glowny.dataset.poCzasie = String(poCzasie);
 	glowny.dataset.pauza = String(!!etap?.pauza);
 	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
 	if (!etap) {
@@ -231,8 +264,8 @@ function rysujGlowny(teraz: number) {
 		nazwa.textContent = 'Wybierz etap';
 		postep.setAttribute('stroke-dashoffset', '1');
 	} else {
-		const poCzasie = etap.nadwyzka > 0;
-		cyfry.textContent = poCzasie ? nadwyzkaTekst(etap.nadwyzka) : zegar(etap.zostalo);
+		if (poCzasie) pokazNadwyzke(etap.nadwyzka);
+		else cyfry.textContent = zegar(etap.zostalo);
 		nazwa.textContent = etap.pauza ? 'Pauza' : `${nazwaRodzaju[etap.rodzaj]} ${etap.minuty}${poCzasie ? ' · po czasie' : ''}`;
 		postep.setAttribute('stroke-dashoffset', String(poCzasie ? 0 : 1 - ulamekPierscienia(etap.uplynelo, etap.minuty * MINUTA)));
 	}
@@ -247,6 +280,7 @@ function rysujGlowny(teraz: number) {
 	podpowiedzPoprawy.hidden = !stan.etap;
 
 	komunikat.textContent = w.komunikat ?? '';
+	animujZdarzenia(stan.etap, poCzasie, w.bloki);
 }
 
 function rysujTydzien(teraz: number) {
