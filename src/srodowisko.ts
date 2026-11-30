@@ -1,8 +1,8 @@
-import type { Rodzaj } from './bak';
+import type { Sygnal } from './sygnaly';
 
 export interface Dzwiek {
 	odblokuj(): void;
-	zagraj(koniec: Rodzaj): boolean;
+	zagraj(sygnal: Sygnal): boolean;
 }
 
 export interface BlokadaEkranu {
@@ -47,9 +47,11 @@ declare global {
 
 type Ton = [hz: number, sekundy: number, opoznienie: number];
 
-const tony: Record<Rodzaj, Ton[]> = {
+const tony: Record<Sygnal, Ton[]> = {
 	praca: [[784, 0.4, 0], [659, 0.4, 0.22], [523, 0.8, 0.44]],
-	przerwa: [[523, 0.35, 0], [659, 0.35, 0.2], [784, 0.7, 0.4]]
+	przerwa: [[523, 0.35, 0], [659, 0.35, 0.2], [784, 0.7, 0.4]],
+	ostrzezenie: [[1175, 0.18, 0], [1175, 0.18, 0.3], [1175, 0.18, 0.6]],
+	odliczanie: [[990, 0.12, 0]]
 };
 
 function webAudio(): Dzwiek {
@@ -66,10 +68,10 @@ function webAudio(): Dzwiek {
 			audio ??= new Kontekst();
 			wznow();
 		},
-		zagraj(koniec) {
+		zagraj(sygnal) {
 			if (!audio) return false;
 			wznow();
-			for (const [hz, sekundy, opoznienie] of tony[koniec]) {
+			for (const [hz, sekundy, opoznienie] of tony[sygnal]) {
 				const t = audio.currentTime + opoznienie;
 				const oscylator = audio.createOscillator();
 				const glosnosc = audio.createGain();
