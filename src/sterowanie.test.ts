@@ -50,6 +50,21 @@ describe('Praca, Przerwa, Stop', () => {
 		expect(przerwa.dni[kluczDnia(o(8))].pauzy).toEqual([{ start: o(8, 10), koniec: o(8, 20) }]);
 	});
 
+	it('zapis sprzed zapamiętywania wyboru: długość z najpóźniejszego odcinka tego rodzaju', () => {
+		let s = zacznij(pustyStan(), 'praca', 25, o(8, 0, 29));
+		s = zacznij(s, 'przerwa', 10, o(8, 25, 29));
+		s = zatrzymaj(s, o(8, 35, 29));
+		const { ostatni: _, ...stary } = s;
+		expect(stuknij(stary, 'praca', o(9)).etap).toMatchObject({ rodzaj: 'praca', minuty: 25, start: o(9) });
+		expect(stuknij(stary, 'przerwa', o(9)).etap).toMatchObject({ rodzaj: 'przerwa', minuty: 10, start: o(9) });
+	});
+
+	it('etap krótszy niż sekunda nie trafia do historii, ale zostaje ostatnim wyborem', () => {
+		const s = zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8) + 300);
+		expect(s.dni).toEqual({});
+		expect(stuknij(s, 'praca', o(8, 1)).etap).toMatchObject({ rodzaj: 'praca', minuty: 30 });
+	});
+
 	it('nieczytelny ostatni wybór odrzuca zapis', () => {
 		expect(dekoduj('{"wersja":1,"dni":{},"ostatni":{"rodzaj":"spanie","minuty":5}}')).toBeUndefined();
 		expect(dekoduj('{"wersja":1,"dni":{},"ostatni":null}')).toBeUndefined();

@@ -106,6 +106,10 @@ const rozwijane: Record<Rozwijane, Rozwijany> = {
 	przerwa: rozwijany('.wybor[data-rodzaj="przerwa"]')
 };
 let rozwiniete: Rozwijane | undefined;
+const dlugosciNaPrzyciskach: Record<Rodzaj, HTMLElement> = {
+	praca: $<HTMLElement>(rozwijane.praca.przycisk, '.dlugosc'),
+	przerwa: $<HTMLElement>(rozwijane.przerwa.przycisk, '.dlugosc')
+};
 
 const pozycjeMenu = () => [...listaMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([hidden])')];
 
@@ -127,8 +131,10 @@ function zwinIWrocDo() {
 
 for (const [klucz, { przycisk, obszar }] of Object.entries(rozwijane) as [Rozwijane, Rozwijany][]) {
 	przycisk.addEventListener('click', () => {
-		const wynik = klucz === 'menu' ? WYBIERZ_DLUGOSC : stuknijRodzaj(stan, klucz, srodowisko.teraz());
-		if (wynik === WYBIERZ_DLUGOSC) return rozwin(rozwiniete === klucz ? undefined : klucz);
+		const przelaczRozwiniecie = () => rozwin(rozwiniete === klucz ? undefined : klucz);
+		if (klucz === 'menu') return przelaczRozwiniecie();
+		const wynik = stuknijRodzaj(stan, klucz, srodowisko.teraz());
+		if (wynik === WYBIERZ_DLUGOSC) return przelaczRozwiniecie();
 		rozwin();
 		zmien(wynik);
 	});
@@ -418,7 +424,7 @@ function rysujGlowny(teraz: number) {
 		const { przycisk } = rozwijane[rodzaj];
 		przycisk.dataset.trwa = String(etap?.rodzaj === rodzaj);
 		przycisk.dataset.wybor = String(etap?.rodzaj === rodzaj && !etap.pauza);
-		$<HTMLElement>(przycisk, '.dlugosc').textContent = krotkaDlugosc(wyborRodzaju(stan, rodzaj).minuty);
+		dlugosciNaPrzyciskach[rodzaj].textContent = krotkaDlugosc(wyborRodzaju(stan, rodzaj).minuty);
 	}
 	stop.disabled = !etap;
 	cofnij.hidden = !w.moznaCofnacDolewke;
