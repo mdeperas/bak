@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { etap, minie, odcinkiPaska, opisyPaskow, podrobGranice, przycisk, udajPaskiTelefonu, ZIELONY } from './podrobki';
+import { etap, minie, odcinkiPaska, opisyPaskow, podrobGranice, przycisk, udajPaskiTelefonu, wstrzymajZapisem, ZIELONY } from './podrobki';
 
 const paski = (page: Page) => page.getByRole('list', { name: 'Bloki' }).getByRole('button');
 const czasy = opisyPaskow;
@@ -15,9 +15,9 @@ const pole = (okno: Locator, nazwa: keyof typeof pola) => okno.locator(`[data-po
 async function dzienZPauzaIPrzerwa(page: Page) {
 	await etap(page, 'Praca', 30);
 	await minie(page, 20);
-	await przycisk(page, 'Pauza').click();
+	await wstrzymajZapisem(page);
 	await minie(page, 5);
-	await przycisk(page, 'Start').click();
+	await przycisk(page, 'Praca').click();
 	await minie(page, 40);
 	await etap(page, 'Przerwa', 10);
 	await minie(page, 10);

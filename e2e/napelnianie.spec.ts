@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { blok, CZERWONY, etap, minie, odcinkiPaska, podrobGranice, przycisk, sumaPracy, sumaPrzerw, udajPaskiTelefonu, ZIELONY, zMenu } from './podrobki';
+import { blok, CZERWONY, etap, minie, odcinkiPaska, podrobGranice, przycisk, sumaPracy, sumaPrzerw, udajPaskiTelefonu, wstrzymajZapisem, ZIELONY, zMenu } from './podrobki';
 
 const zrzuty = process.env.BAK_QA;
 const zrzut = async (page: Page, nazwa: string) => void (zrzuty && (await page.screenshot({ path: `${zrzuty}/${nazwa}.png` })));
@@ -39,7 +39,6 @@ test('sumy dnia rosną na żywo z licznikiem etapu: Praca na czerwono, Przerwy n
 	await expect(suma(page, 'przerwa')).toHaveCSS('border-left-color', ZIELONY);
 	await expect(sumaPracy(page)).toHaveCSS('font-family', /DSEG7/);
 	await etap(page, 'Praca', 25);
-	await expect(przycisk(page, 'Start')).toHaveAttribute('data-rodzaj', 'praca');
 	await minie(page, 7);
 	await expect(sumaPracy(page)).toHaveText('0:07');
 	await expect(suma(page, 'praca')).toHaveAttribute('data-trwa', 'true');
@@ -56,10 +55,10 @@ test('sumy dnia rosną na żywo z licznikiem etapu: Praca na czerwono, Przerwy n
 	const odcinki = await odcinkiPaska(page, 1);
 	expect(odcinki.map((o) => o.rodzaj)).toEqual(['praca', 'przerwa']);
 	expect(odcinki[1].kolor).toMatch(ZIELONY);
-	await przycisk(page, 'Pauza').click();
+	await wstrzymajZapisem(page);
 	await expect(suma(page, 'przerwa')).toHaveAttribute('data-trwa', 'false');
 	await przycisk(page, 'Stop').click();
-	await expect(przycisk(page, 'Start')).toHaveAttribute('data-rodzaj', 'przerwa');
+	await expect(przycisk(page, 'Stop')).toBeDisabled();
 	await zrzut(page, 'napelnianie-sumy');
 });
 

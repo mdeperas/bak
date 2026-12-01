@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { celDnia, etap, minie, podrobGranice, przycisk, sumaPracy, sumaPrzerw, udajPaskiTelefonu, zMenu } from './podrobki';
+import { celDnia, etap, minie, podrobGranice, przycisk, sumaPracy, sumaPrzerw, udajPaskiTelefonu, wstrzymajZapisem, zMenu } from './podrobki';
 
 const sesja = (page: Page) => page.locator('.sesja');
 
@@ -58,7 +58,7 @@ test('extra blok w rogu ma podpis „extra”, a 3 extra bloki mieszczą się be
 	await expect(sesja(page)).toHaveText('Praca extra 0:10 / 1:30');
 	await expect(sumaPracy(page)).toHaveText('4:40');
 	await expect(celDnia(page)).toHaveText('/ 9:00');
-	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien', '.transport']) await wEkranie(page, selektor);
+	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien', '.sterowanie']) await wEkranie(page, selektor);
 	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 });
 
@@ -78,11 +78,11 @@ test('w pracy prawy górny róg zegara odlicza do końca bloku, w pauzie stoi, w
 		parseFloat(await page.getByRole('timer').evaluate((e) => getComputedStyle(e).fontSize)) / 3
 	);
 
-	await przycisk(page, 'Pauza').click();
+	await wstrzymajZapisem(page);
 	const wPauzie = await doKonca.textContent();
 	await minie(page, 5);
 	await expect(doKonca).toHaveText(wPauzie!);
-	await przycisk(page, 'Start').click();
+	await przycisk(page, 'Praca').click();
 
 	await etap(page, 'Przerwa', 5);
 	await expect(doKonca).toBeHidden();
