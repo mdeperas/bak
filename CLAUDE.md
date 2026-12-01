@@ -102,7 +102,7 @@ rozwija 20/25/30/Freestyle albo 5/10/Freestyle, a wybór startuje etap od nowa. 
   Przed zastąpieniem obecne dane idą do `bak.stan.zapas` (też tekst `RYTM1:`); „Przywróć poprzednie” zamienia je miejscami. Schowek przez `Srodowisko.schowek`
   (podróbka `podrobSchowek`), bez schowka tekst do ręcznego zaznaczenia. E2E: `e2e/przenoszenie.spec.ts` (kontekst A → czysty B).
   „Wyślij do apki Rytm pracy” (ukryte, gdy `window.rytmNatywna === true`, które ustawia `bak-ios`) otwiera `linkDoApki`: `rytmpracy://przenies#RYTM1:…` (dane w fragmencie, bez kompresji)
-  przez `Srodowisko.otworzAdres` (podróbka `podrobOtwieranie`); strona nie zeszła w tło w 3 s → „Apka Rytm pracy się nie otworzyła…”. `bak-ios` przekazuje fragment do
+  przez `Srodowisko.otworzAdres` (podróbka `podrobOtwieranie`); zejście strony w tło → „Wysłano…”, bez niego po 3 s (`Srodowisko.poCzasie`) „Apka Rytm pracy się nie otworzyła?…” (iOS najpierw pyta „Otworzyć w…?”). `bak-ios` przekazuje fragment do
   `window.rytmPrzenies(tekst)`: otwiera „Przenieś dane” z tekstem w polu, ta sama walidacja i podgląd, zapis dopiero po „Zastąp dane na tym urządzeniu”. E2E: `e2e/wyslij.spec.ts`.
 - Stan: `localStorage` `bak.stan` (`{ wersja: 1, dni, etap?, ostatni? }`, etap jako znacznik startu, opcjonalnie `pauzaOd`, `wstrzymane`, `ostrzezony`). Nieczytelny zapis jest odkładany pod
   `bak.stan.nieczytelny.<ms>`, nie kasowany. Klucz i ścieżka `/bak/` bez zmian, bo inaczej iPhone zgubi historię.

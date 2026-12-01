@@ -54,7 +54,7 @@ declare global {
 	}
 }
 
-export const LINK_DO_APKI = 'rytmpracy://przenies#';
+const LINK_DO_APKI = 'rytmpracy://przenies#';
 
 export function linkDoApki(paczka: Paczka): string {
 	return LINK_DO_APKI + zakoduj(paczka);

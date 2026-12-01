@@ -58,11 +58,10 @@ test('poza apką: „Wyślij do apki” otwiera rytmpracy://przenies# z danymi w
 	expect(paczka).toEqual({ stan: STAN });
 	await expect(okno(page)).toContainText('Otwieram apkę Rytm pracy…');
 	await page.clock.runFor(3_000);
-	await expect(okno(page)).toContainText('Apka Rytm pracy się nie otworzyła. Zainstaluj ją albo użyj „Kopiuj dane”.');
+	await expect(okno(page)).toContainText('Apka Rytm pracy się nie otworzyła? Zainstaluj ją albo użyj „Kopiuj dane”.');
 
 	await wyslij(page).click();
 	await udajZejscieWTlo(page);
-	await page.clock.runFor(3_000);
 	await expect(okno(page)).toContainText('Wysłano. W apce stuknij „Zastąp dane na tym urządzeniu”.');
 	expect(await otwarte(page)).toHaveLength(2);
 });

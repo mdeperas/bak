@@ -27,6 +27,7 @@ export type WynikEksportu = 'zapisano' | 'anulowano' | 'blad';
 export interface Srodowisko {
 	teraz(): number;
 	co(ms: number, akcja: () => void): void;
+	poCzasie(ms: number, akcja: () => void): () => void;
 	poZmianieWidocznosci(akcja: () => void): void;
 	poDotyku(akcja: () => void): void;
 	przeladuj(): void;
@@ -221,6 +222,10 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 	return {
 		teraz: () => Date.now(),
 		co: (ms, akcja) => void setInterval(akcja, ms),
+		poCzasie: (ms, akcja) => {
+			const zegar = setTimeout(akcja, ms);
+			return () => clearTimeout(zegar);
+		},
 		poZmianieWidocznosci: (akcja) => document.addEventListener('visibilitychange', akcja),
 		widoczna: () => document.visibilityState === 'visible',
 		poDotyku: (akcja) => document.addEventListener('pointerdown', akcja, { passive: true }),

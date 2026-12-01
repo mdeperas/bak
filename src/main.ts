@@ -667,29 +667,37 @@ function przyjmij({ paczka, stan: nowy }: Wczytane) {
 }
 
 const CZEKANIE_NA_APKE_MS = 3000;
-let czekanieNaApke: ReturnType<typeof setTimeout> | undefined;
-let apkaPrzejela = false;
+const WYSLANO = 'Wysłano. W apce stuknij „Zastąp dane na tym urządzeniu”.';
+let wysylanieTrwa = false;
+let anulujCzekanie = () => {};
 srodowisko.poZmianieWidocznosci(() => {
-	if (!srodowisko.widoczna()) apkaPrzejela = true;
+	if (srodowisko.widoczna() || !wysylanieTrwa) return;
+	wysylanieTrwa = false;
+	anulujCzekanie();
+	pokazWynik('wynik-kopii', WYSLANO, 'ok');
 });
 
 function wyslijDoApki() {
-	apkaPrzejela = false;
+	wysylanieTrwa = true;
 	pokazWynik('wynik-kopii', 'Otwieram apkę Rytm pracy…');
 	srodowisko.otworzAdres(linkDoApki(obecnaPaczka()));
-	clearTimeout(czekanieNaApke);
-	czekanieNaApke = setTimeout(() => {
-		if (apkaPrzejela) pokazWynik('wynik-kopii', 'Wysłano. W apce stuknij „Zastąp dane na tym urządzeniu”.', 'ok');
-		else pokazWynik('wynik-kopii', 'Apka Rytm pracy się nie otworzyła. Zainstaluj ją albo użyj „Kopiuj dane”.', 'blad');
-	}, CZEKANIE_NA_APKE_MS);
+	anulujCzekanie();
+	anulujCzekanie = srodowisko.poCzasie(CZEKANIE_NA_APKE_MS, () =>
+		pokazWynik('wynik-kopii', 'Apka Rytm pracy się nie otworzyła? Zainstaluj ją albo użyj „Kopiuj dane”.', 'blad')
+	);
 }
 
 window.rytmPrzenies = (tekst) => {
 	if (typeof tekst !== 'string') return false;
 	if (!oknoPrzenoszenia.open) otworzPrzenoszenie();
-	wklejone.value = tekst.length > MAKS_ZNAKOW ? '' : tekst;
+	if (tekst.length > MAKS_ZNAKOW) {
+		wklejone.value = '';
+		sprawdzWklejone();
+		pokazWynik('podglad', BLEDY.zaDlugi, 'blad');
+		return false;
+	}
+	wklejone.value = tekst;
 	sprawdzWklejone();
-	if (tekst.length > MAKS_ZNAKOW) pokazWynik('podglad', BLEDY.zaDlugi, 'blad');
 	return doWklejenia !== undefined;
 };
 
