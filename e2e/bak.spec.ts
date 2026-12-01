@@ -115,6 +115,9 @@ test('paski napełniają się od lewej: praca na czerwono, przerwa na zielono, e
 	await minie(page, 10);
 	await etap(page, 'Praca', 30);
 	await minie(page, 60);
+	await expect(blok(page, 1)).toHaveAttribute('data-stan', 'trwa');
+	await expect(page.locator('.do-konca-bloku')).toHaveText('blok pełny');
+	await etap(page, 'Przerwa', 10);
 	const pierwszy = await odcinkiPaska(page, 1);
 	expect(pierwszy.map((o) => o.rodzaj)).toEqual(['praca', 'przerwa', 'praca']);
 	expect(pierwszy[0].kolor).toMatch(CZERWONY);
@@ -127,14 +130,11 @@ test('paski napełniają się od lewej: praca na czerwono, przerwa na zielono, e
 	expect(pierwszy[2].szerokosc).toBeCloseTo(60 / 110, 2);
 	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zrobiony, 8:00–9:40');
 	await expect(blok(page, 1).locator('.opis-paska')).toHaveText('✓ 8:00–9:40');
-	await expect(blok(page, 2)).toHaveAttribute('data-stan', 'trwa');
-
-	await etap(page, 'Przerwa', 10);
-	const wDrugim = await napelnienie(page, 2);
+	await expect(blok(page, 2)).toHaveAttribute('data-stan', 'czeka');
 	await minie(page, 5);
-	expect(await napelnienie(page, 2)).toBeCloseTo(wDrugim, 3);
+	expect(await napelnienie(page, 2)).toBe(0);
 	await expect(blok(page, 1).getByRole('img')).toHaveAccessibleName('Długa przerwa po bloku 1: 0:05, plan 20–30 min');
-	await expect(pasek(page, 2)).toHaveAccessibleName(/^Blok 2: zaczęty, praca 0:0\d z 1:30$/);
+	await expect(pasek(page, 2)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:30');
 });
 
 test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, reset czyści dzień po potwierdzeniu', async ({ page }) => {
@@ -151,11 +151,16 @@ test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, reset czy�
 	await expect(celDnia(page)).toHaveText('/ 7:30');
 	await expect(page.locator('.pasek-bloku[data-extra="true"]')).toHaveCount(2);
 	await expect(blok(page, 5)).toBeVisible();
-	await etap(page, 'Praca', 30);
-	await minie(page, 359);
+	for (let i = 0; i < 4; i++) {
+		await etap(page, 'Praca', 30);
+		await minie(page, 90);
+	}
 	await przycisk(page, 'Menu').click();
 	await expect(pozycjaMenu(page, 'Cofnij extra blok')).toBeVisible();
-	await minie(page, 2);
+	await page.keyboard.press('Escape');
+	await etap(page, 'Praca', 30);
+	await minie(page, 1);
+	await przycisk(page, 'Menu').click();
 	await expect(pozycjaMenu(page, 'Cofnij extra blok')).toBeHidden();
 	await page.keyboard.press('Escape');
 	await przycisk(page, 'Stop').click();

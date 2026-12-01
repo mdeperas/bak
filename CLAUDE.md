@@ -31,31 +31,42 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 
 ## Model
 
-- Plan (3 bloki, 90 min, duża przerwa 20, praca 20/25/30, przerwy 5/10, dolewka 90) to stała `PLAN` w `src/bak.ts`; ekranu ustawień nie ma.
+- Plan (3 bloki, 90 min, duża przerwa 20, praca 20/25/30, przerwy 5/10, dolewka 90, najmniejszy blok 10 min) to stała `PLAN` w `src/bak.ts`; ekranu ustawień nie ma.
 - `src/bak.ts`: czysta logika (stan, etapy, bak, bloki, komunikaty, tydzień, dekodowanie zapisu), czas w ms z zewnątrz. Test: `src/bak.test.ts`.
-  - Praca dnia rośnie tylko w pracy (także w nadwyżce po czasie etapu). Blok = 90 min pracy łącznie; „w toku” tylko w trakcie pracy,
+  - Praca dnia rośnie tylko w pracy (także w nadwyżce po czasie etapu). „W toku” tylko w trakcie pracy,
     po Stop i w przerwie niepełny blok jest „zaczęty”. Odcinki krótsze niż 1 s nie trafiają do historii.
-  - Duża przerwa: po odcinku pracy, który przekroczył granicę bloku, przerwa < 20 min do następnej pracy daje ostrzeżenie, nie blokuje.
+  - Bloki i ich pojemności liczy jedna czysta funkcja `podzialDnia` (z samych odcinków i pauz dnia, test `src/podzial.test.ts`); korzystają z niej
+    `widokDnia`, `koniecBloku`, oś, szczegóły i korekta. Etap pracy = odcinki rozdzielone tylko pauzą (albo przerwą < 1 s); cały etap trafia do jednego bloku. Wyjątek: odcinek z korekty (`minuty` spoza 0/20/25/30, także jeden długi odcinek ze starego zapisu)
+    wypełnia kolejne bloki do ich pojemności bez nadwyżki (`czesci` dzielą go między bloki). Nowy etap rozpoczęty prosto z pauzy liczy się jak ciąg dalszy pauzowanego (zapis ich nie odróżnia).
+    Blok zamyka się na końcu etapu, w którym jego praca osiągnęła albo przekroczyła pojemność (etap w toku nigdy go nie zamyka:
+    „1:40 / 1:30”, „blok pełny”). Nadwyżka zostaje w tym bloku, a z dalszych niezamkniętych bloków planu odejmuje się ją po równo
+    w pełnych minutach (zaokrąglenie nadwyżki do minuty, wcześniejszy blok oddaje minutę więcej), na bieżących pojemnościach, nie niżej
+    niż 10 min. Reszta, której nie da się zabrać, i nadwyżka ostatniego bloku planu albo extra bloku to `nadwyzkaDnia`
+    (w „Dziś” „/ 4:30 · +0:50”, `celDnia` w `src/paski.ts`; zaokrąglenie w górę nie zmniejsza nadwyżki dnia). Extra bloki zawsze 90, nie oddają i nie biorą. Praca po zamknięciu wszystkich bloków otwiera kolejny „extra”.
+    Plan dnia zrobiony = wszystkie zaplanowane bloki zamknięte. `bak-ios` liczy dalej po staremu (90 narastająco) i rozjeżdża się po pierwszej nadwyżce.
+  - Duża przerwa: po etapie pracy, który zamknął blok, przerwa < 20 min do następnej pracy daje ostrzeżenie, nie blokuje.
   - Dzień = lokalna data startu etapu; etap trwający o północy kończy się o północy. „Resetuj dzień” (menu ☰, z potwierdzeniem) czyści tylko dzisiaj.
   - Pauza (`wstrzymaj`/`wznow`): zamyka bieżący odcinek, etap zostaje z `pauzaOd`; odliczanie i bak stoją, po wznowieniu nowy odcinek,
     czas pauzy w `wstrzymane`, przedział w `dni[…].pauzy`. Pauza nie jest przerwą: odcinki pracy rozdzielone tylko pauzą liczą się jak
     jeden, a czas pauzy nie wlicza się do dużej przerwy. Stop albo nowy etap w pauzie kończy pauzowany etap.
-  - Korekta bloku (`poprawBlok`; okno pyta „Praca w bloku (min)”, widok przelicza na zostało = 90 − praca): „blok k, zostało X min” = praca dnia równa k−1 pełnym blokom + (90 − X) min (bloki są narastające, więc
-    wcześniejsze stają się pełne, dalsze puste). Bez nowego pola w zapisie: brakującą pracę dopisuje jako odcinek pracy kończący się teraz,
+  - Korekta bloku (`poprawBlok(stan, blok, pracaMs, teraz)`; okno pyta „Praca w bloku (min)”, zakres 0–pojemność, a dla zamkniętego bloku z nadwyżką do jego pracy):
+    wcześniejsze niezamknięte bloki dopełnia do ich pojemności, blok k ustawia na podaną pracę, dalsze stają się puste. Bez nowego pola w zapisie:
+    brakującą pracę dopisuje osobnymi odcinkami (po jednym na blok, ostatni kończy się teraz), więc każdy wcześniejszy blok zamyka się dokładnie na pojemności,
     nadmiar przycina z najpóźniejszych odcinków pracy (przerwy i pauzy zostają); okruch < 1 s dolicza do ostatniej pracy. Tylko dzisiaj
-    i tylko bez etapu (także bez pauzy). Dopisana praca, która przekracza granicę bloku, liczy się jak blok skończony teraz (duża przerwa od teraz).
+    i tylko bez etapu (także bez pauzy). Dopisana praca, która zamyka blok, liczy się jak blok skończony w chwili korekty (duża przerwa od teraz).
     „Oznacz jako wykonany” jest szare na bloku już zrobionym, bo skasowałoby pracę z dalszych bloków.
 - `src/os.ts`: oś dnia z samego `bak.stan` (`osDnia`, `osDzisiaj`): odcinki pracy i przerwy po kolei, każdy proporcjonalnie do czasu,
-  na osi bloku długości max(110 min szablonu, rzeczywistość); pauzy i bezczynność nie zajmują miejsca. Praca narasta jak w bloku
-  (odcinek na granicy 90 min dzieli się), przerwy po pracy, która przekroczyła granicę bloku (aż do następnej pracy), idą do „długiej
-  przerwy” po tym bloku (oś max(30 min, czas)). Sumy dnia: praca i przerwy. `trwa` ma tylko ostatni kawałek bieżącego etapu. Test: `src/os.test.ts`.
+  na osi bloku długości max(szablon bloku, rzeczywistość); pauzy i bezczynność nie zajmują miejsca. Praca idzie do bloku z `podzialDnia`
+  (bez dzielenia odcinków), przerwy po etapie, który zamknął blok (aż do następnej pracy), idą do „długiej
+  przerwy” po tym bloku (oś max(30 min, czas)). Szablon bloku (`szablonBloku`) to 30|10|30|10|30 przeskalowane proporcjonalnie do pojemności
+  (85 min → 105,9 min), a tor paska ma szerokość min(1, długość osi / 110 min) — blok z mniejszą pojemnością jest krótszy, podziałki w tych samych proporcjach. Sumy dnia: praca i przerwy. `trwa` ma tylko ostatni kawałek bieżącego etapu. Test: `src/os.test.ts`.
 - `src/stoper.ts`: czysty odczyt licznika etapu (`odczyt`): upływ od 0:00 w górę, próg = cel albo przypomnienie Freestyle (25 min pracy,
   10 min przerwy), nadwyżka po celu („+M:SS”), ułamek pierścienia i faza (`trwa`, `ostatniaMinuta`, `przekroczony`, `przypomniany`). Test: `src/stoper.test.ts`.
   - Freestyle w zapisie to `minuty: 0` (w `etap`, `ostatni` i odcinkach) — bez nowego pola, stara wersja apki czyta to jak etap 0 min.
   - Kolor etapu: praca czerwona (`--praca`), przerwa zielona (`--przerwa`) — pierścień, cyfry, sumatory, odcinki, przyciski, ▶ (kolor etapu,
     który wznowi). Po celu licznik nie staje: pierścień i „+M:SS” jasne (`--jasny`) i migają (bez migania przy `prefers-reduced-motion`),
     cyfry zostają w kolorze etapu; praca dalej się dolicza. Freestyle: pierścień zapełnia się względem 25/10 min, potem stoi pełny na bursztynowo, bez jasnej obwódki i bez 3-2-1.
-- `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem bloku 90 min, tylko w pracy (raz na blok: flaga `ostrzezony` wraca na `false`, gdy do końca bloku znów jest > 5 min — `'uzbroj'`; spóźnione o > 2 s = bez dźwięku,
+- `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem bieżącego bloku (wg jego pojemności), tylko w pracy (raz na blok: flaga `ostrzezony` wraca na `false`, gdy do końca bloku znów jest > 5 min — `'uzbroj'`; spóźnione o > 2 s = bez dźwięku,
   sam komunikat „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 przed celem (między dwoma tikami, jak w minutniku), ostatnia minuta przed celem
   (bursztyn, puls), sygnał celu (`praca`/`przerwa`) albo jeden cichy ton `przypomnienie` w Freestyle (`sygnalKonca`).
 - `src/zdarzenia.ts`: zdarzenia do mikroanimacji z porównania dwóch kolejnych rysowań (start etapu, koniec etapu = wejście w „po czasie”,
@@ -63,17 +74,17 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   `prefers-reduced-motion: no-preference`. Test: `src/zdarzenia.test.ts`, `e2e/animacje.spec.ts`.
 - `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`, także Freestyle);
   `przelaczRodzaj`: drugi rodzaj w trakcie etapu (także w pauzie) startuje ostatnią długość tego rodzaju z historii, bez historii pierwszą z planu (20 / 5). Test: `src/sterowanie.test.ts`.
-- `src/paski.ts`: opis pasków (podpis „1”/„2”/„3”/„extra”, stan, etykieta dostępności „Blok 2: w toku, praca 0:45 z 1:30”, obok paska praca
+- `src/paski.ts`: opis pasków (podpis „1”/„2”/„3”/„extra”, stan, etykieta dostępności „Blok 2: w toku, praca 0:45 z 1:25” (cel = pojemność bloku), obok paska praca
   zrobiona w bloku „0:45” w dół do minuty, zakończony blok „✓ 9:05–10:50” — sama „✓ 1:30”, gdy start znany tylko z korekty; `aktywny` = pierwszy
-  niezrobiony blok, jego pasek jest wyższy; `sesja` = blok do rogu: aktywny, a po całym dniu ostatni, z pracą w bloku i podpisem) i długiej przerwy (`dlugaPrzerwa`: czas albo „20–30 min”, od 20 min `wystarczy`; pusta i nie najbliższa
+  niezrobiony blok, jego pasek jest wyższy; `sesja` = blok do rogu: aktywny, a po całym dniu ostatni, z pracą w bloku, jego pojemnością i podpisem) i długiej przerwy (`dlugaPrzerwa`: czas albo „20–30 min”, od 20 min `wystarczy`; pusta i nie najbliższa
   jest zwinięta do cienkiej kreski; po ostatnim bloku widać ją tylko, gdy trwała). Pusty pasek pokazuje sloty szablonu (praca: ciągły czerwony kontur,
   przerwa: przerywany zielony), a ciemne podziałki na 30/40/70/80 min leżą nad wypełnieniem, więc granice widać też wtedy, gdy praca trwała dłużej niż slot.
+  Kolumny podpisu, toru i opisu są wspólne dla wszystkich pasków (`subgrid`, szerokość wg najdłuższego napisu), podpis „extra” mniejszy — „✓ 11:00–12:30” i „extra” nie wchodzą na tor.
   Stuknięcie zakończonego paska otwiera „Blok N” ze szczegółami (start, koniec, praca, przerwy i pauzy, lista etapów i pauz z godzinami, „Popraw czas…”, „Zamknij”);
-  niezakończonego — arkusz bloku (z „Szczegóły”, gdy blok ma już pracę): „Oznacz jako wykonany” (korekta do 90 min), „Popraw czas…”
+  niezakończonego — arkusz bloku (z „Szczegóły”, gdy blok ma już pracę): „Oznacz jako wykonany” (korekta do pojemności bloku), „Popraw czas…”
   (okno korekty z tym blokiem), „Anuluj”; w trakcie etapu dwie pierwsze wyszarzone z podpowiedzią „Najpierw zatrzymaj etap ■”.
-- `src/szczegoly.ts`: szczegóły bloków z samego `bak.stan` (odcinki i pauzy mają godziny): praca narasta w kolejności zapisu, odcinek na granicy
-  90 min dzieli się między bloki; przerwa albo pauza należy do bloku od jego pierwszej pracy do pierwszej pracy następnego (duża przerwa — do bloku, który się skończył). Start = pierwsza praca nie z korekty, koniec = moment
-  wypełnienia 90 min (dla pracy dopisanej korektą — chwila korekty). Test: `src/szczegoly.test.ts`.
+- `src/szczegoly.ts`: szczegóły bloków z samego `bak.stan` (odcinki i pauzy mają godziny): praca narasta w kolejności zapisu, odcinki pracy w blokach z `podzialDnia`; przerwa albo pauza należy do bloku od jego pierwszej pracy do pierwszej pracy następnego (duża przerwa — do bloku, który się skończył). Start = pierwsza praca nie z korekty, koniec = koniec
+  etapu, który zamknął blok (dla pracy dopisanej korektą — koniec dopisanego odcinka). Test: `src/szczegoly.test.ts`.
 - `src/dziennik.ts`: `localStorage` `bak.dziennik` (`{ wersja: 1, dni: { [dzień]: { dopisane, skrocone } } }`, starty odcinków pracy zmienionych korektą),
   zapisywany tylko przy korekcie, osobno od `bak.stan`; brak albo uszkodzenie = szczegóły bez znaczków „korekta”. Korekty sprzed jego wdrożenia (30.11.2026) wyglądają jak zwykła praca.
 - `src/przenoszenie.ts`: „Przenieś dane” (menu ☰) między skrótem PWA, Safari i `bak-ios`, które mają osobne `localStorage`. Tekst `RYTM1:` + base64(UTF-8 JSON
@@ -90,9 +101,9 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   `e2e/uklad.spec.ts` pilnuje 150–230 px wysokości i cyfr ≥ 44 px, większych o 30% od każdego innego napisu.
   Napisy rogu i „Dziś” mają ≥ 4,5:1 na tle karty (`e2e/kontrast.spec.ts`).
   W pracy prawy górny róg zegara (na niskim ekranie prawy dolny) ma mały napis „do końca bloku 43:10” z `koniecBloku` (`src/bak.ts`):
-  do pełnych 90 min bieżącego bloku, w pauzie stoi przygaszony, w przerwie i bez etapu go nie ma; etap, który przekroczył granicę bloku,
-  pokazuje bursztynowe „blok pełny” (nowy etap pracy liczy już następny blok).
-- `src/akceptacja.ts`: „Akceptuję” po celu (przycisk pod „+M:SS” zamiast nazwy etapu, albo stuknięcie w zegar): miganie staje, licznik i „+M:SS” lecą dalej statycznie,
+  do pojemności bieżącego bloku, w pauzie stoi przygaszony, w przerwie i bez etapu go nie ma; etap, który doszedł do pojemności bloku,
+  pokazuje bursztynowe „blok pełny” do swojego końca (nowy etap pracy liczy już następny, pomniejszony blok).
+- `src/akceptacja.ts`: „Akceptuję” po celu (przycisk pod „+M:SS” zamiast nazwy etapu, cel dotyku ≥ 44 pt przez `::after`, albo stuknięcie w zegar): miganie staje, licznik i „+M:SS” lecą dalej statycznie,
   obwódka zostaje jasna, ale bez migania i z mniejszą poświatą. Dotyczy tylko etapu o tym samym `start`; zapis w osobnym kluczu `localStorage` `bak.akceptacja`
   (sam start etapu jako liczba, brak albo śmieci = brak akceptacji), `bak.stan` bez zmian. Test: `src/akceptacja.test.ts`, `e2e/akceptacja.spec.ts`.
   Niski ekran (≤ 640 px): paski niższe, puste długie przerwy jako kreska, sumatory w jednej linii, bez nagłówka „Dziś”, zegar min. 6rem, pusty komunikat znika, bez podpowiedzi
@@ -139,7 +150,8 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W12 Paski: pusty pasek ma widoczne pięć slotów (praca 30, przerwa 10, praca 30, przerwa 10, praca 30); praca wypełnia go od lewej na czerwono,
   przerwa na zielono, w kolejności; praca dłuższa niż 30 min wchodzi czerwienią na zielony slot, a ciemna podziałka zostaje widoczna. Obok paska
   „0:45” (praca w bloku), zrobiony blok „✓ 9:05–10:50”, wszystko czytelne bez przybliżania. Pasek bloku w toku wyraźnie wyższy, z jasną krawędzią
-  bieżącego etapu; z 3 extra blokami (podpis „extra”, wygląd zwykły) pierścień wciąż duży i nic się nie przewija. VoiceOver czyta np. „Blok 2: w toku, praca 1:05 z 1:30, przycisk”.
+  bieżącego etapu; z 3 extra blokami (podpis „extra”, wygląd zwykły) pierścień wciąż duży i nic się nie przewija; „✓ 11:00–12:30” obok paska
+  w całości, a „extra” (także przy aktywnym, wyższym pasku) nie wchodzi na pasek. VoiceOver czyta np. „Blok 2: w toku, praca 1:05 z 1:30, przycisk”.
 - W13 Korekta: po pracy ■, ☰ → „Popraw czas bloku” → blok 1, praca w bloku 80 → „Zapisz” → obok paska 1 „1:20”, suma „Praca” i Tydzień liczą to samo; „Anuluj”
   nic nie zmienia. Stuknięcie paska → „Oznacz jako wykonany” → „✓”; po zamknięciu i starcie z ikony stan zostaje. W trakcie etapu pozycja
   w menu i dwa pierwsze przyciski arkusza szare z „Najpierw zatrzymaj etap ■”. Klawiatura numeryczna przy polu minut, arkusz nad paskiem home.
@@ -159,10 +171,14 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   zgodne z Safari → „Zastąp dane na tym urządzeniu” → sumy, paski, etap w toku i Tydzień (także poprzedni) jak w Safari; po zamknięciu i starcie z ikony to samo.
   Wklejenie „abc” → czerwony błąd, dane bez zmian. „Przywróć poprzednie” wraca do stanu sprzed wklejenia.
 - W19 Róg i „Dziś”: „Praca” → 30 → po 47 min w lewym górnym rogu „Praca 1 0:47 / 1:30”, w kolumnie „Dziś” praca „0:47 / 4:30” i „Przerwy”;
-  po zapełnieniu bloku róg przechodzi na „Praca 2 0:00 / 1:30”, a „Dziś” liczy dalej. Z extra blokiem w toku róg ma podpis „extra”.
+  po 90 min róg zostaje na bloku 1 aż do końca etapu, a „Dziś” liczy dalej. Z extra blokiem w toku róg ma podpis „extra”.
   Zegar etapu mniejszy niż połowa ekranu, ale jego cyfry wciąż największe i czytelne z odległości ręki; róg czytelny jednym spojrzeniem.
 - W20 Do końca bloku: „Praca” → 30 → w prawym górnym rogu okna zegara mały szary napis „do końca bloku 89:59”, odlicza co sekundę, nie myli się
-  z dużymi cyframi; ⏸ → wartość stoi; „Przerwa” → napis znika; praca aż do przekroczenia 90 min bloku → bursztynowe „blok pełny”.
+  z dużymi cyframi; ⏸ → wartość stoi; „Przerwa” → napis znika; praca aż do przekroczenia 90 min bloku → bursztynowe „blok pełny” do końca etapu.
 - W21 Akceptacja: „Praca” → 20 → po celu miga obwódka i „+M:SS”, pod nimi „Akceptuję” → stuknięcie → miganie staje, licznik i „+M:SS” lecą dalej,
   obwódka jasna i spokojna (inna niż czerwona przed celem); zamknięcie i start z ikony → dalej bez migania. Nowy etap po celu znowu miga;
-  stuknięcie w sam zegar też akceptuje.
+  stuknięcie w sam zegar też akceptuje; kciuk trafia „Akceptuję” także tuż nad i pod napisem.
+- W22 Nadwyżka bloku: „Praca” → 30 → praca do 1:40 → róg „Praca 1 1:40 / 1:30”, w zegarze „blok pełny”, pasek 2 pusty → ■ → obok paska 1
+  „✓ …”, róg „Praca 2 0:00 / 1:25”, paski 2 i 3 nieco krótsze (VoiceOver: „Blok 2: czeka, praca 0:00 z 1:25”), „Dziś” dalej „/ 4:30”;
+  „Praca” → „do końca bloku 84:59”, „Zostało 5 min” przy 80 min w bloku 2; ☰ → „Popraw czas bloku” → blok 2 → pole minut najwyżej 85.
+  Jedna długa praca 5 h → bloki 2 i 3 po 0:10, w „Dziś” „/ 4:30 · +0:50”.

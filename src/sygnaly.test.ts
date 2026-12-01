@@ -28,14 +28,18 @@ describe('sygnały etapu', () => {
 		expect(ostrzezenie(dalej, o(9, 25))).toBe('zagraj');
 	});
 
-	it('ostrzega przed końcem każdego bloku w jednym długim etapie, także po fladze ze starej wersji', () => {
+	it('flaga ze starej wersji się uzbraja; długi etap po końcu bloku nie ostrzega drugi raz, następny blok ostrzega przy swojej pojemności', () => {
 		let praca = ostrzezony(zacznij(pustyStan(), 'praca', 0, o(8)));
 		expect(ostrzezenie(praca, o(8, 10))).toBe('uzbroj');
 		praca = ostrzezony(praca, false);
 		expect(ostrzezenie(praca, o(8, 10))).toBeUndefined();
 		praca = ostrzezony(praca);
-		expect(ostrzezenie(praca, o(9, 31))).toBe('uzbroj');
-		expect(ostrzezenie(ostrzezony(praca, false), o(10, 55))).toBe('zagraj');
+		expect(ostrzezenie(praca, o(9, 31))).toBeUndefined();
+		expect(ostrzezenie(praca, o(10, 55))).toBeUndefined();
+		const nastepny = zacznij(zatrzymaj(praca, o(9, 40)), 'praca', 0, o(10));
+		expect(ostrzezenie(nastepny, o(11, 19) + 59 * s)).toBeUndefined();
+		expect(ostrzezenie(nastepny, o(11, 20))).toBe('zagraj');
+		expect(widokDnia(nastepny, o(11, 21)).komunikat).toBe('Zostało 5 min');
 	});
 
 	it('„Blok zrobiony” ma pierwszeństwo przed „Zostało 5 min”', () => {

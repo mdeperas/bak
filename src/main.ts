@@ -1,10 +1,10 @@
-import { cofnijDolewke, czas, dekoduj, koniecBloku, MINUTA, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
+import { cofnijDolewke, czas, dekoduj, koniecBloku, MINUTA, najwiecejWBloku, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujAkceptacje, moznaZaakceptowac, zaakceptowany } from './akceptacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { aktywnyBlok, dlugaPrzerwa, paski, sesja, zostaloPoKorekcie, zrobioneMinuty } from './paski';
+import { aktywnyBlok, celDnia, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
 import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
 import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
 import { przelaczRodzaj, start, transport } from './sterowanie';
@@ -234,7 +234,8 @@ function dopasujLiczbe(rodzic: Element, liczba: number, nowy: () => Element) {
 function rysujOs(tor: Element, os: OsBloku) {
 	const sloty = tor.querySelector('.sloty')!.children;
 	const podzialki = tor.querySelector('.podzialki')!.children;
-	SZABLON.forEach((slot, i) => {
+	(tor as HTMLElement).style.setProperty('--szerokosc-osi', String(os.szerokosc));
+	os.sloty.forEach((slot, i) => {
 		rozmiesc(sloty[i] as HTMLElement, slot.od, slot.do - slot.od, os.dlugosc);
 		if (i > 0) (podzialki[i - 1] as HTMLElement).style.left = procent(slot.od, os.dlugosc);
 	});
@@ -265,7 +266,7 @@ function rysujDlugaPrzerwe(e: HTMLElement, przerwa: DlugaPrzerwa, poBloku: numbe
 function rysujPaski(bloki: Blok[], teraz: number) {
 	const szczegoly = szczegolyBlokow(stan, dziennik, teraz);
 	const lista = paski(bloki, bloki.map((_, i) => zakresBloku(szczegoly[i])));
-	const os = osDzisiaj(stan, teraz, bloki.length);
+	const os = osDzisiaj(stan, teraz);
 	dopasujLiczbe(listaPaskow, lista.length, nowyPasek);
 	lista.forEach((pasek, i) => {
 		const li = listaPaskow.children[i] as HTMLLIElement;
@@ -305,7 +306,7 @@ function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
 }
 
-const celDnia = $<HTMLElement>(glowny, '.cel-dnia');
+const poleCeluDnia = $<HTMLElement>(glowny, '.cel-dnia');
 const rodzajSumy = { praca: 'praca', przerwy: 'przerwa' } as const;
 
 function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['etap']) {
@@ -366,7 +367,7 @@ function rysujGlowny(teraz: number) {
 	pokazKoniecBloku(teraz);
 	pokazSume('praca', os.praca, etap);
 	pokazSume('przerwy', os.przerwy, etap);
-	celDnia.textContent = `/ ${krotko(w.pojemnosc)}`;
+	poleCeluDnia.textContent = celDnia(w.pojemnosc, w.nadwyzkaDnia);
 	const poCzasie = etap?.faza === 'przekroczony';
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
 	glowny.dataset.poCzasie = String(poCzasie);
@@ -459,7 +460,9 @@ function rysuj() {
 let blokiDoPoprawy: Blok[] = [];
 
 function pokazZrobioneBloku() {
-	poleZrobione.value = String(zrobioneMinuty(blokiDoPoprawy[Number(wyborBloku.value)]));
+	const blok = blokiDoPoprawy[Number(wyborBloku.value)];
+	poleZrobione.max = String(Math.floor(najwiecejWBloku(blok) / MINUTA));
+	poleZrobione.value = String(zrobioneMinuty(blok));
 }
 
 let wybranyBlok = 0;
@@ -485,15 +488,15 @@ function otworzArkusz(blok: number) {
 arkusz.addEventListener('close', () => {
 	const pasek = paskiDoArkusza()[wybranyBlok];
 	const wybor = arkusz.returnValue;
-	if (wybor === 'wykonany') popraw(wybranyBlok, 0);
+	if (wybor === 'wykonany') popraw(wybranyBlok, widokDnia(stan, srodowisko.teraz()).bloki[wybranyBlok].pojemnosc);
 	if (wybor === 'popraw') return otworzKorekte(wybranyBlok, pasek);
 	if (wybor === 'szczegoly') return otworzSzczegoly(wybranyBlok);
 	pasek?.focus();
 });
 
-function popraw(blok: number, zostaloMin: number) {
+function popraw(blok: number, praca: number) {
 	const teraz = srodowisko.teraz();
-	const nowy = poprawBlok(stan, blok, zostaloMin, teraz);
+	const nowy = poprawBlok(stan, blok, praca, teraz);
 	if (nowy === stan) return;
 	dziennik = zKorekta(dziennik, stan, nowy, teraz);
 	srodowisko.dziennik.zapisz(JSON.stringify(dziennik));
@@ -551,7 +554,7 @@ function otworzKorekte(blok?: number, powrot: HTMLElement = przyciskMenu) {
 
 wyborBloku.addEventListener('change', pokazZrobioneBloku);
 korekta.addEventListener('close', () => {
-	if (korekta.returnValue === 'zapisz') popraw(Number(wyborBloku.value), zostaloPoKorekcie(poleZrobione.valueAsNumber));
+	if (korekta.returnValue === 'zapisz') popraw(Number(wyborBloku.value), poleZrobione.valueAsNumber * MINUTA);
 	powrotPoKorekcie.focus();
 });
 

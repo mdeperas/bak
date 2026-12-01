@@ -34,12 +34,12 @@ test('róg pokazuje pracę bieżącego bloku, a suma dnia rośnie osobno w wiers
 	await expect(sesja(page).locator('[data-sesja]')).toHaveText('0:48');
 
 	await minie(page, 52);
-	await expect(sesja(page)).toHaveText('Praca 2 0:10 / 1:30');
+	await expect(sesja(page)).toHaveText('Praca 1 1:40 / 1:30');
 	await expect(sumaPracy(page)).toHaveText('1:40');
 
 	await etap(page, 'Przerwa', 10);
 	await minie(page, 5);
-	await expect(sesja(page)).toHaveText('Praca 2 0:10 / 1:30');
+	await expect(sesja(page)).toHaveText('Praca 2 0:00 / 1:25');
 	await expect(sesja(page)).toHaveAttribute('data-trwa', 'false');
 	await expect(sumaPrzerw(page)).toHaveText('0:05');
 	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien']) await wEkranie(page, selektor);
@@ -49,8 +49,12 @@ test('róg pokazuje pracę bieżącego bloku, a suma dnia rośnie osobno w wiers
 test('extra blok w rogu ma podpis „extra”, a 3 extra bloki mieszczą się bez przewijania', async ({ page }) => {
 	await telefon(page);
 	for (let i = 0; i < 3; i++) await zMenu(page, '+1,5 h extra blok');
+	for (let i = 0; i < 3; i++) {
+		await etap(page, 'Praca', 30);
+		await minie(page, 90);
+	}
 	await etap(page, 'Praca', 30);
-	await minie(page, 280);
+	await minie(page, 10);
 	await expect(sesja(page)).toHaveText('Praca extra 0:10 / 1:30');
 	await expect(sumaPracy(page)).toHaveText('4:40');
 	await expect(celDnia(page)).toHaveText('/ 9:00');

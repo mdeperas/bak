@@ -80,7 +80,7 @@ test('po bloku 90 min długa przerwa między paskami napełnia się na zielono i
 	const torBloku = (await blok(page, 1).locator('.tor').boundingBox())!;
 	expect(tor.y).toBeGreaterThan(torBloku.y + torBloku.height);
 	expect(tor.y + tor.height).toBeLessThan((await blok(page, 2).locator('.tor').boundingBox())!.y);
-	expect((await odcinkiPaska(page, 2)).map((o) => o.rodzaj)).toEqual(['praca']);
+	expect(await odcinkiPaska(page, 2)).toEqual([]);
 	await expect(sumaPrzerw(page)).toHaveText('0:12');
 	await zrzut(page, 'napelnianie-dluga-przerwa');
 	await minie(page, 9);
@@ -89,7 +89,7 @@ test('po bloku 90 min długa przerwa między paskami napełnia się na zielono i
 	await minie(page, 1);
 	await expect(przerwa).toHaveAttribute('data-trwa', 'false');
 	await expect(przerwa.locator('.opis-przerwy')).toHaveText('0:21');
-	expect((await odcinkiPaska(page, 2)).map((o) => o.rodzaj)).toEqual(['praca', 'praca']);
+	expect((await odcinkiPaska(page, 2)).map((o) => o.rodzaj)).toEqual(['praca']);
 });
 
 test('Tydzień: praca na czerwono, przerwy na zielono', async ({ page }) => {

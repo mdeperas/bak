@@ -24,14 +24,15 @@ describe('szczegóły bloków', () => {
 		expect(opis(s)).toEqual([{ zakres: '9:05–10:35', praca: 90, przerwy: 0, pozycje: ['praca 9:05–10:35'] }]);
 	});
 
-	it('granica bloku w środku etapu dzieli etap między bloki, przerwy idą do bloku, w którym się zaczęły', () => {
+	it('etap, który przekroczył 90 min, zostaje cały w bloku i kończy go; przerwy idą do bloku, w którym się zaczęły', () => {
 		let s = praca(pustyStan(), o(8), 60);
 		s = zatrzymaj(zacznij(s, 'przerwa', 10, o(9)), o(9, 10));
 		s = praca(s, o(9, 10), 50);
-		s = zatrzymaj(zacznij(s, 'przerwa', 5, o(10)), o(10, 5));
+		s = zatrzymaj(zacznij(s, 'przerwa', 25, o(10)), o(10, 25));
+		s = praca(s, o(10, 25), 20);
 		const [pierwszy, drugi] = opis(s);
-		expect(pierwszy).toEqual({ zakres: '8:00–9:40', praca: 90, przerwy: 10, pozycje: ['praca 8:00–9:00', 'przerwa 9:00–9:10', 'praca 9:10–9:40'] });
-		expect(drugi).toEqual({ zakres: undefined, praca: 20, przerwy: 5, pozycje: ['praca 9:40–10:00', 'przerwa 10:00–10:05'] });
+		expect(pierwszy).toEqual({ zakres: '8:00–10:00', praca: 110, przerwy: 35, pozycje: ['praca 8:00–9:00', 'przerwa 9:00–9:10', 'praca 9:10–10:00', 'przerwa 10:00–10:25'] });
+		expect(drugi).toEqual({ zakres: undefined, praca: 20, przerwy: 0, pozycje: ['praca 10:25–10:45'] });
 	});
 
 	it('przerwa między blokami należy do bloku, który się skończył, a nie znika', () => {
@@ -66,20 +67,27 @@ describe('szczegóły bloków', () => {
 
 	it('praca dopisana korektą jest oznaczona i nie udaje startu bloku, skrócona też', () => {
 		const przed = praca(pustyStan(), o(8), 60);
-		const po = poprawBlok(przed, 0, 0, o(10));
+		const po = poprawBlok(przed, 0, 90 * min, o(10));
 		const dziennik = zKorekta(pustyDziennik(), przed, po, o(10));
 		expect(opis(po, dziennik)).toEqual([{ zakres: '8:00–10:00', praca: 90, przerwy: 0, pozycje: ['praca 8:00–9:00', 'praca 9:30–10:00 dopisana'] }]);
 
-		const tylkoKorekta = poprawBlok(pustyStan(), 0, 0, o(10));
+		const tylkoKorekta = poprawBlok(pustyStan(), 0, 90 * min, o(10));
 		expect(opis(tylkoKorekta, zKorekta(pustyDziennik(), pustyStan(), tylkoKorekta, o(10)))[0].zakres).toBeUndefined();
 
-		const skrocony = poprawBlok(po, 0, 70, o(11));
+		const dwaBloki = poprawBlok(przed, 1, 20 * min, o(10));
+		const dziennikDwoch = zKorekta(pustyDziennik(), przed, dwaBloki, o(10));
+		expect(opis(dwaBloki, dziennikDwoch).map((b) => [b.zakres, b.praca, b.pozycje])).toEqual([
+			['8:00–9:40', 90, ['praca 8:00–9:00', 'praca 9:10–9:40 dopisana']],
+			[undefined, 20, ['praca 9:40–10:00 dopisana']]
+		]);
+
+		const skrocony = poprawBlok(po, 0, 20 * min, o(11));
 		const poSkroceniu = zKorekta(dziennik, po, skrocony, o(11));
 		expect(opis(skrocony, poSkroceniu)[0].pozycje).toEqual(['praca 8:00–8:20 skrocona']);
 	});
 
 	it('bez dziennika praca z korekty wygląda jak zwykła, nic się nie wysypuje', () => {
-		const po = poprawBlok(praca(pustyStan(), o(8), 60), 0, 0, o(10));
+		const po = poprawBlok(praca(pustyStan(), o(8), 60), 0, 90 * min, o(10));
 		expect(opis(po, dekodujDziennik(null))[0]).toMatchObject({ zakres: '8:00–10:00', pozycje: ['praca 8:00–9:00', 'praca 9:30–10:00'] });
 	});
 
@@ -97,10 +105,10 @@ describe('szczegóły bloków', () => {
 	it('dziennik zapomina dni, których nie ma już w stanie, i starty usuniętej pracy', () => {
 		const wczoraj = { dopisane: [1], skrocone: [] };
 		const przed = praca(pustyStan(), o(8), 30);
-		const dopisany = poprawBlok(przed, 0, 0, o(10));
+		const dopisany = poprawBlok(przed, 0, 90 * min, o(10));
 		const d = zKorekta({ wersja: 1, dni: { '2026-11-29': wczoraj } }, przed, dopisany, o(10));
 		expect(Object.keys(d.dni)).toEqual(['2026-11-30']);
-		const wycofany = poprawBlok(dopisany, 0, 60, o(11));
+		const wycofany = poprawBlok(dopisany, 0, 30 * min, o(11));
 		expect(zKorekta(d, dopisany, wycofany, o(11)).dni).toEqual({});
 	});
 });

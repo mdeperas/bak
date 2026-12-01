@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { etap, minie, podrobGranice } from './podrobki';
+import { etap, minie, podrobGranice, przycisk } from './podrobki';
 
 async function nagrywajAnimacje(page: Page) {
 	await page.addInitScript(() => {
@@ -35,6 +35,9 @@ for (const ruch of ['no-preference', 'reduce'] as const) {
 		expect(await animacje(page)).toEqual([`zdarzenie-koniec:${gdy('koniec-etapu')}`]);
 
 		await minie(page, 60);
+		await expect(page.locator('.pasek-bloku').first()).toHaveAttribute('data-stan', 'trwa');
+		expect(await animacje(page)).toEqual([]);
+		await przycisk(page, 'Stop').click();
 		await expect(page.locator('.pasek-bloku').first()).toHaveAttribute('data-stan', 'zrobiony');
 		expect(await animacje(page)).toEqual([`zdarzenie-blok:${gdy('blok-zrobiony')}`]);
 	});
