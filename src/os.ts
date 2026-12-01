@@ -1,4 +1,4 @@
-import { bezPauz, blokMs, kluczDnia, MINUTA, NAJKROTSZY_ODCINEK_MS, normalizuj, odcinkiDnia, pauzyDnia, wPauzie, type Odcinek, type Przedzial, type Rodzaj, type Stan } from './bak';
+import { blokMs, kluczDnia, MINUTA, normalizuj, odcinkiDnia, podzialDzisiaj, wPauzie, type Odcinek, type PodzialDnia, type Rodzaj, type Stan } from './bak';
 
 export interface Slot {
 	rodzaj: Rodzaj;
@@ -12,6 +12,7 @@ export interface Segment extends Slot {
 
 export interface OsBloku {
 	segmenty: Segment[];
+	sloty: Slot[];
 	dlugosc: number;
 	praca: number;
 	przerwy: number;
@@ -42,7 +43,16 @@ export const SZABLON: Slot[] = (['praca', 'przerwa', 'praca', 'przerwa', 'praca'
 }, []);
 export const szablonMs = SZABLON.at(-1)!.do;
 
-const pustaOs = (): OsBloku => ({ segmenty: [], dlugosc: szablonMs, praca: 0, przerwy: 0 });
+export function szablonBloku(pojemnosc: number): Slot[] {
+	const skala = pojemnosc / blokMs;
+	return SZABLON.map((slot) => ({ rodzaj: slot.rodzaj, od: slot.od * skala, do: slot.do * skala }));
+}
+
+function pustaOs(pojemnosc: number): OsBloku {
+	const sloty = szablonBloku(pojemnosc);
+	return { segmenty: [], sloty, dlugosc: sloty.at(-1)!.do, praca: 0, przerwy: 0 };
+}
+
 const pustaPrzerwa = (): DlugaPrzerwa => ({ ms: 0, dlugosc: dlugaPrzerwaMaxMs, trwa: false });
 
 function dopisz(os: OsBloku, rodzaj: Rodzaj, ms: number, trwa: boolean) {
@@ -50,59 +60,42 @@ function dopisz(os: OsBloku, rodzaj: Rodzaj, ms: number, trwa: boolean) {
 	os.segmenty.push({ rodzaj, od, do: od + ms, trwa });
 	if (rodzaj === 'praca') os.praca += ms;
 	else os.przerwy += ms;
-	os.dlugosc = Math.max(szablonMs, od + ms);
+	os.dlugosc = Math.max(os.sloty.at(-1)!.do, od + ms);
 }
 
-export function osDnia(odcinki: Odcinek[], liczbaBlokow: number, ostatniTrwa: boolean, pauzy: Przedzial[] = []): OsDnia {
-	const bloki: OsBloku[] = [];
-	const dlugiePrzerwy: DlugaPrzerwa[] = [];
-	const blok = (i: number) => (bloki[i] ??= pustaOs());
+export function osDnia(odcinki: Odcinek[], podzial: PodzialDnia, ostatniTrwa: boolean): OsDnia {
+	const bloki = podzial.bloki.map((b) => pustaOs(b.pojemnosc));
+	const dlugiePrzerwy = bloki.map(pustaPrzerwa);
+	const ostatniOdcinekBloku = new Map(podzial.blokOdcinka.flatMap((blok, i) => (blok === undefined ? [] : [[blok, i] as const])));
 	let praca = 0;
 	let przerwy = 0;
-	let skonczoneBloki = 0;
-	let poGranicy = false;
+	let biezacy = 0;
+	let poBloku: number | undefined;
 	odcinki.forEach((o, i) => {
 		const trwa = ostatniTrwa && i === odcinki.length - 1;
 		const ms = o.koniec - o.start;
 		if (o.rodzaj === 'przerwa') {
 			przerwy += ms;
-			if (poGranicy) {
-				const przerwa = (dlugiePrzerwy[skonczoneBloki - 1] ??= pustaPrzerwa());
-				przerwa.ms += ms;
-				przerwa.dlugosc = Math.max(dlugaPrzerwaMaxMs, przerwa.ms);
-				przerwa.trwa ||= trwa;
-			} else dopisz(blok(Math.floor(praca / blokMs)), 'przerwa', ms, trwa);
+			if (poBloku === undefined) return dopisz(bloki[biezacy], 'przerwa', ms, trwa);
+			const przerwa = dlugiePrzerwy[poBloku];
+			przerwa.ms += ms;
+			przerwa.dlugosc = Math.max(dlugaPrzerwaMaxMs, przerwa.ms);
+			przerwa.trwa ||= trwa;
 			return;
 		}
-		const poprzednia = odcinki[i - 1];
-		const poPauzie = poprzednia?.rodzaj === 'praca' && o.start > poprzednia.koniec && bezPauz(poprzednia.koniec, o.start, pauzy) < NAJKROTSZY_ODCINEK_MS;
-		if (!poPauzie) poGranicy = false;
-		for (let zostalo = ms; zostalo > 0; ) {
-			const numer = Math.floor(praca / blokMs);
-			const czesc = Math.min(zostalo, (numer + 1) * blokMs - praca);
-			dopisz(blok(numer), 'praca', czesc, trwa && czesc === zostalo);
-			praca += czesc;
-			zostalo -= czesc;
-		}
-		const skonczone = Math.floor(praca / blokMs);
-		if (skonczone > skonczoneBloki) {
-			skonczoneBloki = skonczone;
-			poGranicy = true;
-		}
+		const blok = podzial.blokOdcinka[i]!;
+		dopisz(bloki[blok], 'praca', ms, trwa);
+		praca += ms;
+		poBloku = podzial.bloki[blok].zamkniety && ostatniOdcinekBloku.get(blok) === i ? blok : undefined;
+		biezacy = blok;
 	});
-	const liczba = Math.max(liczbaBlokow, bloki.length);
-	return {
-		bloki: Array.from({ length: liczba }, (_, i) => bloki[i] ?? pustaOs()),
-		dlugiePrzerwy: Array.from({ length: liczba }, (_, i) => dlugiePrzerwy[i] ?? pustaPrzerwa()),
-		praca,
-		przerwy
-	};
+	return { bloki, dlugiePrzerwy, praca, przerwy };
 }
 
-export function osDzisiaj(surowy: Stan, teraz: number, liczbaBlokow: number): OsDnia {
+export function osDzisiaj(surowy: Stan, teraz: number): OsDnia {
 	const stan = normalizuj(surowy, teraz);
 	const klucz = kluczDnia(teraz);
 	const etap = stan.etap;
 	const trwa = !!etap && !wPauzie(etap) && kluczDnia(etap.liczonyOd ?? etap.start) === klucz;
-	return osDnia(odcinkiDnia(stan, klucz, teraz), liczbaBlokow, trwa, pauzyDnia(stan, klucz, teraz));
+	return osDnia(odcinkiDnia(stan, klucz, teraz), podzialDzisiaj(stan, klucz, teraz), trwa);
 }

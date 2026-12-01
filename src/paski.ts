@@ -1,4 +1,4 @@
-import { blokMs, MINUTA, PLAN, krotko, type Blok, type StanBloku } from './bak';
+import { MINUTA, krotko, type Blok, type StanBloku } from './bak';
 import { DLUGA_PRZERWA_MAX, DLUGA_PRZERWA_MIN, type DlugaPrzerwa } from './os';
 
 export interface Pasek {
@@ -22,12 +22,10 @@ export interface WidokDlugiejPrzerwy {
 }
 
 const nazwaStanu: Record<StanBloku, string> = { zrobiony: 'zrobiony', trwa: 'w toku', zaczety: 'zaczęty', czeka: 'czeka' };
-const CALY_BLOK = krotko(blokMs);
 const ZAKRES_DLUGIEJ = `${DLUGA_PRZERWA_MIN}–${DLUGA_PRZERWA_MAX} min`;
 
 export const aktywnyBlok = (bloki: Blok[]) => bloki.findIndex((blok) => blok.stan !== 'zrobiony');
 
-const pracaBloku = (blok: Blok) => Math.round(blok.wypelnienie * blokMs);
 const podpisBloku = (blok: Blok, i: number) => (blok.extra ? 'extra' : String(i + 1));
 
 export interface Sesja {
@@ -43,15 +41,13 @@ export function sesja(bloki: Blok[]): Sesja {
 	const blok = bloki[numer];
 	return {
 		podpis: podpisBloku(blok, numer),
-		praca: pracaBloku(blok),
-		cel: blokMs,
+		praca: blok.praca,
+		cel: blok.pojemnosc,
 		trwa: blok.stan === 'trwa'
 	};
 }
 
-export const zrobioneMinuty = (blok: Blok) => Math.floor(pracaBloku(blok) / MINUTA);
-
-export const zostaloPoKorekcie = (pracaMin: number) => PLAN.blokMin - pracaMin;
+export const zrobioneMinuty = (blok: Blok) => Math.floor(blok.praca / MINUTA);
 
 export function paski(bloki: Blok[], godziny: (string | undefined)[] = []): Pasek[] {
 	const aktywny = aktywnyBlok(bloki);
@@ -62,7 +58,7 @@ export function paski(bloki: Blok[], godziny: (string | undefined)[] = []): Pase
 		return {
 			podpis: podpisBloku(blok, i),
 			nazwa,
-			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${zakres ?? `praca ${zrobione} z ${CALY_BLOK}`}`,
+			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${zakres ?? `praca ${zrobione} z ${krotko(blok.pojemnosc)}`}`,
 			stan: blok.stan,
 			extra: blok.extra,
 			aktywny: i === aktywny,

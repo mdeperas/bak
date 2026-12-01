@@ -36,10 +36,14 @@ test('obok paska ile pracy zrobione w bloku, zrobiony blok ✓ z godzinami; arku
 	await etap(page, 'Praca', 30);
 	await minie(page, 95);
 	await zMenu(page, '+1,5 h extra blok');
-	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:30', '0:05', '0:00', '0:00']);
-	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: w toku, praca 0:05 z 1:30');
+	await expect(opisyPaskow(page)).toHaveText(['1:35', '0:00', '0:00', '0:00']);
+	await etap(page, 'Praca', 30);
+	await minie(page, 5);
+	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:35', '0:05', '0:00', '0:00']);
+	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: w toku, praca 0:05 z 1:27');
+	await expect(paski(page).nth(3)).toHaveAccessibleName('Extra blok 4: czeka, praca 0:00 z 1:30');
 	await sprawdzOpisyIWysokosciPaskow(page, 4, 1);
-	const tor = (await page.locator('.pasek-bloku').nth(1).locator('.tor').boundingBox())!;
+	const tor = (await page.locator('.pasek-bloku').nth(3).locator('.tor').boundingBox())!;
 	expect(tor.width).toBeGreaterThanOrEqual(200);
 
 	await paski(page).nth(2).click();
@@ -53,7 +57,7 @@ test('obok paska ile pracy zrobione w bloku, zrobiony blok ✓ z godzinami; arku
 
 	await minie(page, 10);
 	await expect(opisyPaskow(page).nth(1)).toHaveText('0:15');
-	await expect(sumaPracy(page)).toHaveText('1:45');
+	await expect(sumaPracy(page)).toHaveText('1:50');
 
 	await paski(page).nth(3).focus();
 	await page.keyboard.press('Enter');
@@ -61,7 +65,7 @@ test('obok paska ile pracy zrobione w bloku, zrobiony blok ✓ z godzinami; arku
 	await zArkusza(page, 'Anuluj');
 
 	await page.reload();
-	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:30', '0:15', '0:00', '0:00']);
+	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:35', '0:15', '0:00', '0:00']);
 });
 
 test('iPhone 15 z ekranu początkowego: opisy przy paskach, aktywny wyższy, pierścień duży także przy 6 paskach', async ({ page }) => {
@@ -73,8 +77,8 @@ test('iPhone 15 z ekranu początkowego: opisy przy paskach, aktywny wyższy, pie
 	for (let i = 0; i < 3; i++) await zMenu(page, '+1,5 h extra blok');
 	await etap(page, 'Praca', 30);
 	await minie(page, 125);
-	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:30', '0:35', '0:00', '0:00', '0:00', '0:00']);
-	await sprawdzOpisyIWysokosciPaskow(page, 6, 1);
+	await expect(opisyPaskow(page)).toHaveText(['2:05', '0:00', '0:00', '0:00', '0:00', '0:00']);
+	await sprawdzOpisyIWysokosciPaskow(page, 6, 0);
 	const pierscien = (await page.locator('.pierscien svg').boundingBox())!;
 	expect(pierscien.width).toBeGreaterThanOrEqual(200);
 	expect(pierscien.height).toBeGreaterThanOrEqual(140);
@@ -90,7 +94,9 @@ test('niski ekran 480 px: opis przy każdym z 6 pasków, nic nie przycięte, bez
 	await page.goto('');
 	for (let i = 0; i < 3; i++) await zMenu(page, '+1,5 h extra blok');
 	await etap(page, 'Praca', 25);
-	await minie(page, 95);
+	await minie(page, 90);
+	await etap(page, 'Praca', 25);
+	await minie(page, 5);
 	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:30', '0:05', '0:00', '0:00', '0:00', '0:00'], { useInnerText: true });
 	await sprawdzOpisyIWysokosciPaskow(page, 6, 1);
 	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);

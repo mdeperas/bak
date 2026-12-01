@@ -1,4 +1,4 @@
-import { blokMs, czas, kluczDnia, MINUTA, normalizuj, odcinkiDnia, pauzyDnia, type Stan } from './bak';
+import { czas, kluczDnia, MINUTA, normalizuj, odcinkiDnia, pauzyDnia, podzialDzisiaj, type Stan } from './bak';
 import type { Dziennik } from './dziennik';
 
 export type RodzajPozycji = 'praca' | 'przerwa' | 'pauza';
@@ -29,26 +29,21 @@ export function szczegolyBlokow(surowy: Stan, dziennik: Dziennik, teraz: number)
 	const korektaOdcinka = (start: number): Korekta | undefined =>
 		korekty?.dopisane.includes(start) ? 'dopisana' : korekty?.skrocone.includes(start) ? 'skrocona' : undefined;
 	const odcinki = odcinkiDnia(stan, klucz, teraz);
+	const podzial = podzialDzisiaj(stan, klucz, teraz);
 	const bloki: SzczegolyBloku[] = [];
 	const poczatki: number[] = [];
-	let przed = 0;
-	for (const o of odcinki) {
-		if (o.rodzaj !== 'praca') continue;
+	odcinki.forEach((o, i) => {
+		const numer = podzial.blokOdcinka[i];
+		if (numer === undefined) return;
 		const korekta = korektaOdcinka(o.start);
-		for (let od = o.start; od < o.koniec; ) {
-			const numer = Math.floor(przed / blokMs);
-			const koniec = Math.min(o.koniec, od + (numer + 1) * blokMs - przed);
-			const pozycja: Pozycja = { rodzaj: 'praca', start: od, koniec, ...(korekta ? { korekta } : {}) };
-			poczatki[numer] ??= dopisana(pozycja) ? o.koniec : od;
-			const blok = (bloki[numer] ??= { praca: 0, przerwy: 0, pozycje: [] });
-			blok.pozycje.push(pozycja);
-			blok.praca += koniec - od;
-			if (blok.start === undefined && !dopisana(pozycja)) blok.start = od;
-			if (blok.praca >= blokMs) blok.koniec = dopisana(pozycja) ? o.koniec : koniec;
-			przed += koniec - od;
-			od = koniec;
-		}
-	}
+		const pozycja: Pozycja = { rodzaj: 'praca', start: o.start, koniec: o.koniec, ...(korekta ? { korekta } : {}) };
+		poczatki[numer] ??= dopisana(pozycja) ? o.koniec : o.start;
+		const blok = (bloki[numer] ??= { praca: 0, przerwy: 0, pozycje: [] });
+		blok.pozycje.push(pozycja);
+		blok.praca += o.koniec - o.start;
+		if (blok.start === undefined && !dopisana(pozycja)) blok.start = o.start;
+		if (podzial.bloki[numer].zamkniety) blok.koniec = o.koniec;
+	});
 	const reszta: Pozycja[] = [
 		...odcinki.filter((o) => o.rodzaj === 'przerwa').map((o): Pozycja => ({ rodzaj: 'przerwa', start: o.start, koniec: o.koniec })),
 		...pauzyDnia(stan, klucz, teraz).map((p): Pozycja => ({ rodzaj: 'pauza', start: p.start, koniec: p.koniec }))

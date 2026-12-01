@@ -9,7 +9,8 @@ export const PLAN = {
 	praca: [20, 25, 30],
 	przerwy: [5, 10],
 	dolewkaMin: 90,
-	ostrzezenieMin: 5
+	ostrzezenieMin: 5,
+	najmniejszyBlokMin: 10
 } as const;
 
 export const NAJKROTSZY_ODCINEK_MS = 1000;
@@ -63,6 +64,8 @@ export interface Blok {
 	stan: StanBloku;
 	extra: boolean;
 	wypelnienie: number;
+	praca: number;
+	pojemnosc: number;
 }
 
 export interface WidokEtapu extends Odczyt {
@@ -79,6 +82,7 @@ export interface WidokDnia {
 	dolewki: number;
 	rezerwa: number;
 	moznaCofnacDolewke: boolean;
+	nadwyzkaDnia: number;
 	bloki: Blok[];
 	etap?: WidokEtapu;
 	komunikat?: string;
@@ -220,20 +224,32 @@ function bezPracyZKonca(odcinki: Odcinek[], ms: number): Odcinek[] {
 	return okruch > 0 && okruch < NAJKROTSZY_ODCINEK_MS ? zDluzszaOstatniaPraca(wynik, okruch) : wynik;
 }
 
-function zPracaDopisana(odcinki: Odcinek[], ms: number, teraz: number): Odcinek[] {
-	if (ms < NAJKROTSZY_ODCINEK_MS) return zDluzszaOstatniaPraca(odcinki, ms);
-	return [...odcinki, { rodzaj: 'praca', minuty: Math.ceil(ms / MINUTA), start: teraz - ms, koniec: teraz }];
+function zPracaDopisana(odcinki: Odcinek[], kawalki: number[], teraz: number): Odcinek[] {
+	let wynik = odcinki;
+	let start = teraz - kawalki.reduce((suma, ms) => suma + ms, 0);
+	for (const ms of kawalki) {
+		wynik = ms < NAJKROTSZY_ODCINEK_MS ? zDluzszaOstatniaPraca(wynik, ms) : [...wynik, { rodzaj: 'praca', minuty: Math.ceil(ms / MINUTA), start, koniec: start + ms }];
+		start += ms;
+	}
+	return wynik;
 }
 
-export function poprawBlok(stan: Stan, blok: number, zostaloMin: number, teraz: number): Stan {
+export const najwiecejWBloku = (blok: { praca: number; pojemnosc: number }) => Math.max(blok.pojemnosc, blok.praca);
+
+export function poprawBlok(stan: Stan, blok: number, pracaMs: number, teraz: number): Stan {
 	const s = normalizuj(stan, teraz);
 	if (s.etap) return s;
 	const klucz = kluczDnia(teraz);
 	const d = dzien(s, klucz);
-	const zostalo = Math.min(PLAN.blokMin, Math.max(0, zostaloMin)) * MINUTA;
-	const roznica = (blok + 1) * blokMs - zostalo - pracaW(d.odcinki);
+	const { bloki } = podzialDnia(d.odcinki, d.pauzy ?? [], d.dolewki);
+	const cel = bloki[blok];
+	if (!cel) return s;
+	const praca = Math.min(najwiecejWBloku(cel), Math.max(0, pracaMs));
+	const wczesniejsze = bloki.slice(0, blok);
+	const roznica = wczesniejsze.reduce((suma, b) => suma + najwiecejWBloku(b), 0) + praca - pracaW(d.odcinki);
 	if (roznica === 0) return s;
-	const odcinki = roznica > 0 ? zPracaDopisana(d.odcinki, roznica, teraz) : bezPracyZKonca(d.odcinki, -roznica);
+	const kawalki = [...wczesniejsze.map((b) => (b.zamkniety ? 0 : b.pojemnosc - b.praca)), praca - cel.praca].filter((ms) => ms > 0);
+	const odcinki = roznica > 0 ? zPracaDopisana(d.odcinki, kawalki, teraz) : bezPracyZKonca(d.odcinki, -roznica);
 	return { ...s, dni: { ...s.dni, [klucz]: { ...d, odcinki } } };
 }
 
@@ -266,82 +282,134 @@ export const blokMs = PLAN.blokMin * MINUTA;
 const dolewkaMs = PLAN.dolewkaMin * MINUTA;
 const planMs = PLAN.bloki * blokMs;
 const duzaPrzerwaMs = PLAN.duzaPrzerwaMin * MINUTA;
-
-interface Praca {
-	start: number;
-	koniec: number;
-	ms: number;
-}
-
-function pracePoPauzach(odcinki: Odcinek[], pauzy: Przedzial[]): Praca[] {
-	const prace: Praca[] = [];
-	for (const o of odcinki) {
-		if (o.rodzaj !== 'praca') continue;
-		const poprzednia = prace.at(-1);
-		const tylkoPauza = poprzednia && o.start > poprzednia.koniec && bezPauz(poprzednia.koniec, o.start, pauzy) < NAJKROTSZY_ODCINEK_MS;
-		if (tylkoPauza) prace[prace.length - 1] = { start: poprzednia.start, koniec: o.koniec, ms: poprzednia.ms + o.koniec - o.start };
-		else prace.push({ start: o.start, koniec: o.koniec, ms: o.koniec - o.start });
-	}
-	return prace;
-}
-
-function ostatniaPracaZBlokiem(prace: Praca[]): Praca | undefined {
-	let przed = 0;
-	let zBlokiem = false;
-	for (const p of prace) {
-		const po = przed + p.ms;
-		zBlokiem = Math.floor(po / blokMs) > Math.floor(przed / blokMs);
-		przed = po;
-	}
-	return zBlokiem ? prace.at(-1) : undefined;
-}
+const najmniejszyBlokMs = PLAN.najmniejszyBlokMin * MINUTA;
 
 export function bezPauz(od: number, koniec: number, pauzy: Przedzial[]): number {
 	const wstrzymane = pauzy.reduce((suma, p) => suma + Math.max(0, Math.min(koniec, p.koniec) - Math.max(od, p.start)), 0);
 	return koniec - od - wstrzymane;
 }
 
+export interface BlokDnia {
+	pojemnosc: number;
+	praca: number;
+	extra: boolean;
+	zamkniety: boolean;
+}
+
+export interface EtapPracy {
+	start: number;
+	koniec: number;
+	blok: number;
+	otwarty: boolean;
+	zamknal: boolean;
+}
+
+export interface PodzialDnia {
+	bloki: BlokDnia[];
+	blokOdcinka: (number | undefined)[];
+	etapy: EtapPracy[];
+	biezacy: number;
+	nadwyzkaDnia: number;
+}
+
+const nowyBlok = (extra: boolean): BlokDnia => ({ pojemnosc: blokMs, praca: 0, extra, zamkniety: false });
+
+function etapyPracy(odcinki: Odcinek[], pauzy: Przedzial[]): number[][] {
+	const etapy: number[][] = [];
+	let poprzednia: Odcinek | undefined;
+	odcinki.forEach((o, i) => {
+		if (o.rodzaj !== 'praca') return;
+		const tylkoPauza = poprzednia && o.start > poprzednia.koniec && bezPauz(poprzednia.koniec, o.start, pauzy) < NAJKROTSZY_ODCINEK_MS;
+		if (tylkoPauza) etapy[etapy.length - 1].push(i);
+		else etapy.push([i]);
+		poprzednia = o;
+	});
+	return etapy;
+}
+
+function zabierzMinuty(minuty: number, dawcy: BlokDnia[]): number {
+	let zostalo = minuty;
+	for (let mogacy = dawcy.filter((b) => b.pojemnosc > najmniejszyBlokMs); zostalo > 0 && mogacy.length > 0; mogacy = mogacy.filter((b) => b.pojemnosc > najmniejszyBlokMs)) {
+		const porcja = Math.floor(zostalo / mogacy.length);
+		const reszta = zostalo % mogacy.length;
+		mogacy.forEach((b, i) => {
+			const bierze = Math.min(porcja + (i < reszta ? 1 : 0), (b.pojemnosc - najmniejszyBlokMs) / MINUTA);
+			b.pojemnosc -= bierze * MINUTA;
+			zostalo -= bierze;
+		});
+	}
+	return minuty - zostalo;
+}
+
+export function podzialDnia(odcinki: Odcinek[], pauzy: Przedzial[], dolewki: number, otwartyOd?: number): PodzialDnia {
+	const bloki = Array.from({ length: PLAN.bloki + dolewki }, (_, i) => nowyBlok(i >= PLAN.bloki));
+	const blokOdcinka: (number | undefined)[] = odcinki.map(() => undefined);
+	const etapy: EtapPracy[] = [];
+	let biezacy = 0;
+	let nadwyzkaDnia = 0;
+	for (const indeksy of etapyPracy(odcinki, pauzy)) {
+		const czesci = indeksy.map((i) => odcinki[i]);
+		const blok = (bloki[biezacy] ??= nowyBlok(true));
+		for (const i of indeksy) blokOdcinka[i] = biezacy;
+		blok.praca += pracaW(czesci);
+		const otwarty = otwartyOd !== undefined && czesci.at(-1)!.start >= otwartyOd;
+		const zamknal = !otwarty && blok.praca >= blok.pojemnosc;
+		etapy.push({ start: czesci[0].start, koniec: czesci.at(-1)!.koniec, blok: biezacy, otwarty, zamknal });
+		if (!zamknal) continue;
+		blok.zamkniety = true;
+		const nadwyzka = blok.praca - blok.pojemnosc;
+		const dawcy = blok.extra ? [] : bloki.slice(biezacy + 1).filter((b) => !b.extra);
+		nadwyzkaDnia += nadwyzka - zabierzMinuty(Math.round(nadwyzka / MINUTA), dawcy) * MINUTA;
+		biezacy++;
+	}
+	return { bloki, blokOdcinka, etapy, biezacy, nadwyzkaDnia: Math.max(0, nadwyzkaDnia) };
+}
+
+export function podzialDzisiaj(stan: Stan, klucz: string, teraz: number): PodzialDnia {
+	const etap = stan.etap;
+	const otwartyOd = etap?.rodzaj === 'praca' && kluczDnia(liczonyOd(etap)) === klucz ? etap.start : undefined;
+	return podzialDnia(odcinkiDnia(stan, klucz, teraz), pauzyDnia(stan, klucz, teraz), dzien(stan, klucz).dolewki, otwartyOd);
+}
+
+const biezacyBlok = (podzial: PodzialDnia) => podzial.bloki[podzial.biezacy] ?? nowyBlok(true);
 const minuty = (ms: number) => Math.ceil(ms / MINUTA);
 const ostrzezenieMs = PLAN.ostrzezenieMin * MINUTA;
-const doKoncaBloku = (zuzyte: number) => blokMs - (zuzyte % blokMs);
-
-export function zostaloBloku(surowy: Stan, teraz: number): number | undefined {
-	const stan = normalizuj(surowy, teraz);
-	if (stan.etap?.rodzaj !== 'praca') return undefined;
-	return doKoncaBloku(pracaW(odcinkiDnia(stan, kluczDnia(teraz), teraz)));
-}
 
 export interface KoniecBloku {
 	zostalo: number;
 	pelny: boolean;
 }
 
+function koniecBiezacego(podzial: PodzialDnia): KoniecBloku {
+	const blok = biezacyBlok(podzial);
+	const pelny = blok.praca >= blok.pojemnosc;
+	return { zostalo: pelny ? 0 : blok.pojemnosc - blok.praca, pelny };
+}
+
 export function koniecBloku(surowy: Stan, teraz: number): KoniecBloku | undefined {
 	const stan = normalizuj(surowy, teraz);
-	const etap = stan.etap;
-	if (etap?.rodzaj !== 'praca') return undefined;
-	const odcinki = odcinkiDnia(stan, kluczDnia(teraz), teraz);
-	const przedEtapem = pracaW(odcinki.filter((o) => o.start < etap.start));
-	const praca = pracaW(odcinki);
-	const pelny = Math.floor(praca / blokMs) > Math.floor(przedEtapem / blokMs);
-	return { zostalo: pelny ? 0 : doKoncaBloku(praca), pelny };
+	if (stan.etap?.rodzaj !== 'praca') return undefined;
+	return koniecBiezacego(podzialDzisiaj(stan, kluczDnia(teraz), teraz));
 }
+
+export const zostaloBloku = (stan: Stan, teraz: number) => koniecBloku(stan, teraz)?.zostalo;
 
 export const przedKoncemBloku = (zostalo: number | undefined): zostalo is number => zostalo !== undefined && zostalo <= ostrzezenieMs;
 
-function komunikat(etap: Etap | undefined, odcinki: Odcinek[], pauzy: Przedzial[], teraz: number, pusty: boolean): string | undefined {
-	const blok = ostatniaPracaZBlokiem(pracePoPauzach(etap ? odcinki.filter((o) => o.start < etap.start) : odcinki, pauzy));
+function komunikat(etap: Etap | undefined, podzial: PodzialDnia, pauzy: Przedzial[], teraz: number, planZrobiony: boolean): string | undefined {
+	const skonczony = podzial.etapy.at(-1)?.otwarty ? podzial.etapy.at(-2) : podzial.etapy.at(-1);
+	const blok = skonczony?.zamknal ? skonczony : undefined;
 	if (etap?.rodzaj === 'praca') {
-		const biezaca = ostatniaPracaZBlokiem(pracePoPauzach(odcinki, pauzy));
-		if (biezaca && biezaca.koniec > etap.start) return 'Blok zrobiony. Czas na dużą przerwę';
-		if (przedKoncemBloku(doKoncaBloku(pracaW(odcinki)))) return `Zostało ${PLAN.ostrzezenieMin} min`;
+		const koniec = koniecBiezacego(podzial);
+		if (koniec.pelny) return 'Blok zrobiony. Czas na dużą przerwę';
+		if (przedKoncemBloku(koniec.zostalo)) return `Zostało ${PLAN.ostrzezenieMin} min`;
 		const przerwa = blok ? bezPauz(blok.koniec, etap.start, pauzy) : Infinity;
 		if (przerwa < duzaPrzerwaMs) return `Przerwa po bloku za krótka: ${Math.floor(przerwa / MINUTA)} z ${PLAN.duzaPrzerwaMin} min`;
 	} else if (blok) {
 		const zostalo = duzaPrzerwaMs - bezPauz(blok.koniec, teraz, pauzy);
 		if (zostalo > 0) return `Duża przerwa: jeszcze ${minuty(zostalo)} min`;
 	}
-	return pusty ? 'Plan dnia zrobiony' : undefined;
+	return planZrobiony ? 'Plan dnia zrobiony' : undefined;
 }
 
 export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
@@ -356,12 +424,16 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 	const ponad = Math.max(0, zuzyte - pojemnosc);
 	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
 	const pauzy = pauzyDnia(stan, klucz, teraz);
+	const podzial = podzialDzisiaj(stan, klucz, teraz);
 	const stanNiepelnego: StanBloku = etap?.rodzaj === 'praca' && !wPauzie(etap) ? 'trwa' : 'zaczety';
-	const liczbaBlokow = Math.max(PLAN.bloki + dolewki, Math.ceil(zuzyte / blokMs));
-	const bloki: Blok[] = Array.from({ length: liczbaBlokow }, (_, i) => {
-		const wypelnienie = Math.min(1, Math.max(0, (zuzyte - i * blokMs) / blokMs));
-		return { stan: wypelnienie >= 1 ? 'zrobiony' : wypelnienie > 0 ? stanNiepelnego : 'czeka', extra: i >= PLAN.bloki, wypelnienie };
-	});
+	const bloki: Blok[] = podzial.bloki.map((b) => ({
+		stan: b.zamkniety ? 'zrobiony' : b.praca > 0 ? stanNiepelnego : 'czeka',
+		extra: b.extra,
+		wypelnienie: Math.min(1, b.praca / b.pojemnosc),
+		praca: b.praca,
+		pojemnosc: b.pojemnosc
+	}));
+	const zaplanowane = PLAN.bloki + dolewki;
 	const widokEtapu = etap && { rodzaj: etap.rodzaj, minuty: etap.minuty, pauza: wPauzie(etap), ...odczyt(etap.rodzaj, etap.minuty, uplynelo(etap, teraz), wPauzie(etap)) };
 	return {
 		pojemnosc,
@@ -370,10 +442,11 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		ponad,
 		dolewki,
 		rezerwa,
-		moznaCofnacDolewke: dolewki > 0 && zuzyte <= pojemnosc - dolewkaMs,
+		moznaCofnacDolewke: dolewki > 0 && podzial.bloki[zaplanowane - 1].praca === 0,
+		nadwyzkaDnia: podzial.nadwyzkaDnia,
 		bloki,
 		etap: widokEtapu,
-		komunikat: komunikat(etap, odcinki, pauzy, teraz, zuzyte > 0 && zostalo === 0)
+		komunikat: komunikat(etap, podzial, pauzy, teraz, podzial.biezacy >= zaplanowane)
 	};
 }
 

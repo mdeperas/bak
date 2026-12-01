@@ -40,7 +40,7 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 
 	await przycisk(page, 'Wróć').click();
 	await expect(sumaPracy(page)).toHaveText('5:00');
-	await expect(celDnia(page)).toHaveText('/ 6:00');
+	await expect(celDnia(page)).toHaveText('/ 6:00 · +0:50');
 });
 
 test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym', async ({ page }) => {

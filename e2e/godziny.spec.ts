@@ -22,7 +22,9 @@ async function dzienZPauzaIPrzerwa(page: Page) {
 	await etap(page, 'Przerwa', 10);
 	await minie(page, 10);
 	await etap(page, 'Praca', 30);
-	await minie(page, 35);
+	await minie(page, 30);
+	await etap(page, 'Praca', 30);
+	await minie(page, 5);
 }
 
 test('zakończony blok ma ✓ z „9:05–10:50” i nie jest zielony, stuknięcie pokazuje etapy i pauzę, stan przeżywa przeładowanie', async ({ page }) => {
@@ -124,9 +126,11 @@ test('uszkodzony bak.dziennik i stan sprzed wdrożenia: apka działa, detale z s
 		localStorage.setItem('bak.dziennik', '{"wersja":1,"dni":{"2026-11-30":{"dopisane":"zepsute"');
 	}, stanSprzed);
 	await page.goto('');
-	await expect(czasy(page)).toHaveText(['✓ 8:00–9:35', '0:10', '0:00']);
+	await expect(czasy(page)).toHaveText(['✓ 8:00–9:45', '0:00', '0:00']);
+	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:25');
+	await expect(page.locator('.sesja')).toHaveText('Praca 2 0:00 / 1:25');
 	await paski(page).first().click();
-	await expect(page.getByRole('dialog', { name: 'Blok 1' }).getByRole('listitem')).toHaveText(['8:00–8:10 Praca 10 min', '8:10–8:15 ⏸ Pauza 5 min', '8:15–9:35 Praca 1 h 20 min']);
+	await expect(page.getByRole('dialog', { name: 'Blok 1' }).getByRole('listitem')).toHaveText(['8:00–8:10 Praca 10 min', '8:10–8:15 ⏸ Pauza 5 min', '8:15–9:45 Praca 1 h 30 min']);
 	expect(await page.evaluate(() => localStorage.getItem('bak.stan'))).toBe(stanSprzed);
 	expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('bak.stan.nieczytelny')))).toEqual([]);
 });

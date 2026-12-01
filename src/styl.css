@@ -345,19 +345,23 @@ body:has(.glowny:not([hidden])) {
 	margin: 0;
 	padding: 0;
 	display: grid;
-	gap: 0;
+	grid-template-columns: minmax(1.7rem, max-content) minmax(0, 1fr) minmax(5.2rem, max-content);
+	gap: 0 0.3rem;
 	flex-shrink: 0;
 }
 .pasek-bloku {
 	--k: var(--praca);
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
 }
 .przycisk-paska,
 .dluga-przerwa {
 	line-height: 1;
 	display: grid;
-	grid-template-columns: 1.9rem 1fr 5.2rem;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
 	align-items: center;
-	gap: 0.35rem;
 }
 .przycisk-paska {
 	padding: 0.1rem 0;
@@ -381,6 +385,7 @@ body:has(.glowny:not([hidden])) {
 }
 .tor {
 	position: relative;
+	width: calc(var(--szerokosc-osi, 1) * 100%);
 	height: clamp(0.8rem, 2dvh, 1.15rem);
 	border-radius: 0.25rem;
 	background: #0e120f;
@@ -441,6 +446,10 @@ body:has(.glowny:not([hidden])) {
 	color: #fff;
 	font-size: 0.95rem;
 	font-weight: 800;
+}
+.paski .pasek-bloku[data-extra='true'] .podpis {
+	font-size: 0.56rem;
+	letter-spacing: -0.03em;
 }
 .pasek-bloku[data-stan='trwa'] .tor {
 	box-shadow: 0 0 0 2px var(--praca), 0 0 12px color-mix(in srgb, var(--praca) 50%, transparent);
@@ -577,6 +586,7 @@ body:has(.glowny:not([hidden])) {
 	cursor: pointer;
 }
 .akceptuj {
+	position: relative;
 	min-height: 1.7rem;
 	padding: 0 0.9rem;
 	border: 1px solid var(--jasny);
@@ -586,6 +596,15 @@ body:has(.glowny:not([hidden])) {
 	font: 800 0.68rem/1 var(--pismo);
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
+}
+.akceptuj::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: max(100%, 2.75rem);
+	height: max(100%, 2.75rem);
+	transform: translate(-50%, -50%);
 }
 .akceptuj[hidden],
 .srodek:has(.akceptuj:not([hidden])) .nazwa {
