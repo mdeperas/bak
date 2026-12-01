@@ -1,0 +1,55 @@
+import { widokDnia, type Rodzaj, type Stan } from './bak';
+import { zaakceptowany } from './akceptacja';
+import { blokSesji } from './paski';
+
+const WERSJA_WYSPY = 1;
+
+export interface EtapWyspy {
+	rodzaj: Rodzaj;
+	start: number;
+	startLicznika: number;
+	celMin: number | null;
+	pauzaOd: number | null;
+	przekroczony: boolean;
+	zaakceptowany: boolean;
+}
+
+export interface Wyspa {
+	wersja: typeof WERSJA_WYSPY;
+	teraz: number;
+	etap: EtapWyspy | null;
+	blok: { numer: number | 'extra'; pojemnoscMs: number; pracaMs: number; trwa: boolean };
+	dzien: { pracaMs: number; celMs: number };
+}
+
+declare global {
+	interface Window {
+		rytmWyspa?: () => Wyspa;
+	}
+}
+
+export function wyspa(surowy: Stan, akceptacja: number | undefined, teraz: number): Wyspa {
+	const etap = surowy.etap;
+	const dzien = widokDnia(surowy, teraz);
+	const numer = blokSesji(dzien.bloki);
+	const blok = dzien.bloki[numer];
+	const odczytEtapu = dzien.etap;
+	return {
+		wersja: WERSJA_WYSPY,
+		teraz,
+		etap:
+			etap && odczytEtapu
+				? {
+						rodzaj: etap.rodzaj,
+						start: etap.start,
+						startLicznika: etap.start + (etap.wstrzymane ?? 0),
+						celMin: odczytEtapu.freestyle ? null : etap.minuty,
+						pauzaOd: etap.pauzaOd ?? null,
+						przekroczony: odczytEtapu.faza === 'przekroczony',
+						zaakceptowany: zaakceptowany(etap, akceptacja)
+					}
+				: null,
+		blok: { numer: blok.extra ? 'extra' : numer + 1, pojemnoscMs: blok.pojemnosc, pracaMs: blok.praca, trwa: blok.stan === 'trwa' },
+		dzien: { pracaMs: dzien.zuzyte, celMs: dzien.pojemnosc }
+	};
+}

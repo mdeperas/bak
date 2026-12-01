@@ -35,9 +35,13 @@ export interface Sesja {
 	trwa: boolean;
 }
 
-export function sesja(bloki: Blok[]): Sesja {
+export function blokSesji(bloki: Blok[]): number {
 	const aktywny = aktywnyBlok(bloki);
-	const numer = aktywny === -1 ? bloki.length - 1 : aktywny;
+	return aktywny === -1 ? bloki.length - 1 : aktywny;
+}
+
+export function sesja(bloki: Blok[]): Sesja {
+	const numer = blokSesji(bloki);
 	const blok = bloki[numer];
 	return {
 		podpis: podpisBloku(blok, numer),

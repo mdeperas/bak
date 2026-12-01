@@ -43,7 +43,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
     w pełnych minutach (zaokrąglenie nadwyżki do minuty, wcześniejszy blok oddaje minutę więcej), na bieżących pojemnościach, nie niżej
     niż 10 min. Reszta, której nie da się zabrać, i nadwyżka ostatniego bloku planu albo extra bloku to `nadwyzkaDnia`
     (w „Dziś” „/ 4:30 · +0:50”, `celDnia` w `src/paski.ts`; zaokrąglenie w górę nie zmniejsza nadwyżki dnia). Extra bloki zawsze 90, nie oddają i nie biorą. Praca po zamknięciu wszystkich bloków otwiera kolejny „extra”.
-    Plan dnia zrobiony = wszystkie zaplanowane bloki zamknięte. `bak-ios` liczy dalej po staremu (90 narastająco) i rozjeżdża się po pierwszej nadwyżce.
+    Plan dnia zrobiony = wszystkie zaplanowane bloki zamknięte. `bak-ios` bierze blok z `window.rytmWyspa()` (niżej); po staremu (90 narastająco) liczy tylko przy starej wersji PWA z cache.
   - Duża przerwa: po etapie pracy, który zamknął blok, przerwa < 20 min do następnej pracy daje ostrzeżenie, nie blokuje.
   - Dzień = lokalna data startu etapu; etap trwający o północy kończy się o północy. „Resetuj dzień” (menu ☰, z potwierdzeniem) czyści tylko dzisiaj.
   - Pauza (`wstrzymaj`/`wznow`): zamyka bieżący odcinek, etap zostaje z `pauzaOd`; odliczanie i bak stoją, po wznowieniu nowy odcinek,
@@ -55,6 +55,9 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
     nadmiar przycina z najpóźniejszych odcinków pracy (przerwy i pauzy zostają); okruch < 1 s dolicza do ostatniej pracy. Tylko dzisiaj
     i tylko bez etapu (także bez pauzy). Dopisana praca, która zamyka blok, liczy się jak blok skończony w chwili korekty (duża przerwa od teraz).
     „Oznacz jako wykonany” jest szare na bloku już zrobionym, bo skasowałoby pracę z dalszych bloków.
+- `src/wyspa.ts`: `window.rytmWyspa()` (wystawia `main.ts`) dla Live Activity w `bak-ios`, read-only, bez zapisu: `{ wersja: 1, teraz, etap: null | { rodzaj, start, startLicznika (start + wstrzymane),
+  celMin (null = Freestyle), pauzaOd (null albo prawdziwy początek pauzy, także przez północ), przekroczony, zaakceptowany }, blok: { numer (1… albo 'extra'), pojemnoscMs, pracaMs, trwa },
+  dzien: { pracaMs, celMs } }`, czasy w ms epoki; blok to ten z rogu (`podzialDnia`, w toku praca może przekroczyć pojemność). Zmiana kształtu = nowa `wersja` (apka przy nieznanej wraca do parsera `bak.stan`). Test: `src/wyspa.test.ts`, `e2e/wyspa.spec.ts`.
 - `src/os.ts`: oś dnia z samego `bak.stan` (`osDnia`, `osDzisiaj`): odcinki pracy i przerwy po kolei, każdy proporcjonalnie do czasu,
   na osi bloku długości max(szablon bloku, rzeczywistość); pauzy i bezczynność nie zajmują miejsca. Praca idzie do bloku z `podzialDnia`
   (bez dzielenia odcinków), przerwy po etapie, który zamknął blok (aż do następnej pracy), idą do „długiej
