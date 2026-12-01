@@ -17,7 +17,7 @@ test('rytmWyspa() mówi to samo co róg: blok 2 po nadwyżce ma 1:25, bez zmian 
 	await minie(page, 1);
 	await etap(page, 'Praca', 25);
 	await minie(page, 47);
-	await expect(page.locator('.sesja')).toHaveText('Praca 2 0:47 / 1:25');
+	await expect(page.locator('.sesja')).toHaveText('Praca 2 0:38 / 1:25');
 
 	const zapisy = () => page.evaluate(() => [localStorage.getItem('bak.stan'), localStorage.getItem('bak.akceptacja')]);
 	const przed = await zapisy();

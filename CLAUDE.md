@@ -1,6 +1,6 @@
 # Rytm pracy (repo `bak`)
 
-PWA na iPhone'a (nazwa widoczna „Rytm pracy” od 30.11.2026; w kodzie, adresie `/bak/`, kluczach `bak.*` i cache SW zostaje „bak”): dzień 4,5 h czystej pracy (3 bloki × 90 min), który się NAPEŁNIA: w lewym górnym rogu „Praca 2 0:47 / 1:30” (praca w bieżącym bloku, czerwony,
+PWA na iPhone'a (nazwa widoczna „Rytm pracy” od 30.11.2026; w kodzie, adresie `/bak/`, kluczach `bak.*` i cache SW zostaje „bak”): dzień 4,5 h czystej pracy (3 bloki × 90 min), który się NAPEŁNIA: w lewym górnym rogu „Praca 2 0:43 / 1:30” (ile zostało z puli bieżącego bloku, po jej wyczerpaniu „+0:05 / 1:30”, czerwony,
 przy extra bloku podpis „extra”), obok drugorzędna kolumna „Dziś”: praca dnia z celem „2:18 / 4:30” i „Przerwy” (zielony), pod nimi paski bloków jako oś czasu z szablonem [praca 30][przerwa 10][praca 30][przerwa 10][praca 30]
 i „długa przerwa 20–30 min” między paskami. Praca jest wszędzie czerwona, przerwa zielona. Na dole tylko trzy duże przyciski w jednym rzędzie:
 „Praca 25” (czerwony), „Przerwa 5” (zielony), „■ Stop” (jasny klawisz). Stuknięcie Praca/Przerwa od razu startuje ostatnio użytą długość
@@ -85,7 +85,7 @@ rozwija 20/25/30/Freestyle albo 5/10/Freestyle, a wybór startuje etap od nowa. 
   (brak = jeszcze nie grał; przekroczenie poza przerwą tylko zapamiętuje). Test: `src/przerwy.test.ts`, `e2e/przerwy.spec.ts`.
 - `src/paski.ts`: opis pasków (podpis „1”/„2”/„3”/„extra”, stan, etykieta dostępności „Blok 2: w toku, praca 0:45 z 1:25” (cel = pojemność bloku), obok paska praca
   zrobiona w bloku „0:45” w dół do minuty, zakończony blok „✓ 9:05–10:50” — sama „✓ 1:30”, gdy start znany tylko z korekty; `aktywny` = pierwszy
-  niezrobiony blok, jego pasek jest wyższy; `sesja` = blok do rogu: aktywny, a po całym dniu ostatni, z pracą w bloku, jego pojemnością i podpisem) i długiej przerwy (`dlugaPrzerwa`: czas albo „20–30 min”, od 20 min `wystarczy`; pusta i nie najbliższa
+  niezrobiony blok, jego pasek jest wyższy; `sesja` = blok do rogu: aktywny, a po całym dniu ostatni, z pracą w bloku, jego pojemnością, podpisem i `zostalo` z `zostaloPuli`: pula − praca w pełnych minutach w górę, ponad pulą „+M:SS” przekroczenia w dół do minuty) i długiej przerwy (`dlugaPrzerwa`: czas albo „20–30 min”, od 20 min `wystarczy`; pusta i nie najbliższa
   jest zwinięta do cienkiej kreski; po ostatnim bloku widać ją tylko, gdy trwała). Pusty pasek pokazuje sloty szablonu (praca: ciągły czerwony kontur,
   przerwa: przerywany zielony), a ciemne podziałki na 30/40/70/80 min leżą nad wypełnieniem, więc granice widać też wtedy, gdy praca trwała dłużej niż slot.
   Kolumny podpisu, toru i opisu są wspólne dla wszystkich pasków (`subgrid`, szerokość wg najdłuższego napisu), podpis „extra” mniejszy — „✓ 11:00–12:30” i „extra” nie wchodzą na tor.
@@ -179,16 +179,16 @@ rozwija 20/25/30/Freestyle albo 5/10/Freestyle, a wybór startuje etap od nowa. 
   „Przenieś dane” → „Wklej ze schowka” (iOS pokazuje dymek „Wklej”; bez niego: przytrzymaj pole → Wklej) → „Po wklejeniu: dzień 30.11, praca …, N dni historii”
   zgodne z Safari → „Zastąp dane na tym urządzeniu” → sumy, paski, etap w toku i Tydzień (także poprzedni) jak w Safari; po zamknięciu i starcie z ikony to samo.
   Wklejenie „abc” → czerwony błąd, dane bez zmian. „Przywróć poprzednie” wraca do stanu sprzed wklejenia.
-- W19 Róg i „Dziś”: „Praca” → 30 → po 47 min w lewym górnym rogu „Praca 1 0:47 / 1:30”, w kolumnie „Dziś” praca „0:47 / 4:30” i „Przerwy”;
-  po 90 min róg zostaje na bloku 1 aż do końca etapu, a „Dziś” liczy dalej. Z extra blokiem w toku róg ma podpis „extra”.
+- W19 Róg i „Dziś”: „Praca” → 30 → po 47 min w lewym górnym rogu „Praca 1 0:43 / 1:30” (zostało), w kolumnie „Dziś” praca „0:47 / 4:30” i „Przerwy”;
+  po 90 min róg zostaje na bloku 1 aż do końca etapu („+0:05 / 1:30”), a „Dziś” liczy dalej. Z extra blokiem w toku róg ma podpis „extra”.
   Zegar etapu mniejszy niż połowa ekranu, ale jego cyfry wciąż największe i czytelne z odległości ręki; róg czytelny jednym spojrzeniem.
 - W20 Do końca bloku: „Praca” → 30 → w prawym górnym rogu okna zegara mały szary napis „do końca bloku 89:59”, odlicza co sekundę, nie myli się
   z dużymi cyframi; „Przerwa” → napis znika; praca aż do przekroczenia 90 min bloku → bursztynowe „blok pełny” do końca etapu.
 - W21 Akceptacja: „Praca” → 20 → po celu miga obwódka i „+M:SS”, pod nimi „Akceptuję” → stuknięcie → miganie staje, licznik i „+M:SS” lecą dalej,
   obwódka jasna i spokojna (inna niż czerwona przed celem); zamknięcie i start z ikony → dalej bez migania. Nowy etap po celu znowu miga;
   stuknięcie w sam zegar też akceptuje; kciuk trafia „Akceptuję” także tuż nad i pod napisem.
-- W22 Nadwyżka bloku: „Praca” → 30 → praca do 1:40 → róg „Praca 1 1:40 / 1:30”, w zegarze „blok pełny”, pasek 2 pusty → ■ → obok paska 1
-  „✓ …”, róg „Praca 2 0:00 / 1:25”, paski 2 i 3 nieco krótsze (VoiceOver: „Blok 2: czeka, praca 0:00 z 1:25”), „Dziś” dalej „/ 4:30”;
+- W22 Nadwyżka bloku: „Praca” → 30 → praca do 1:40 → róg „Praca 1 +0:10 / 1:30”, w zegarze „blok pełny”, pasek 2 pusty → ■ → obok paska 1
+  „✓ …”, róg „Praca 2 1:25 / 1:25”, paski 2 i 3 nieco krótsze (VoiceOver: „Blok 2: czeka, praca 0:00 z 1:25”), „Dziś” dalej „/ 4:30”;
   „Praca” → „do końca bloku 84:59”, „Zostało 5 min” przy 80 min w bloku 2; ☰ → „Popraw czas bloku” → blok 2 → pole minut najwyżej 85.
   Jedna długa praca 5 h → bloki 2 i 3 po 0:10, w „Dziś” „/ 4:30 · +0:50”.
 - W23 Limit przerw: w „Dziś” pod „Przerwy” szare „1:30–2:10”; przerwy razem 1:30 → zielone z ✓; ponad 2:10 w trakcie przerwy → jeden ton ostrzeżenia

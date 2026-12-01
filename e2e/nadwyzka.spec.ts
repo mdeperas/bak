@@ -16,7 +16,7 @@ test('blok 1 z 1:40: nadwyżka zostaje w nim, paski 2 i 3 mają po 1:25, a pasek
 	await telefon(page);
 	await etap(page, 'Praca', 30);
 	await minie(page, 100);
-	await expect(sesja(page)).toHaveText('Praca 1 1:40 / 1:30');
+	await expect(sesja(page)).toHaveText('Praca 1 +0:10 / 1:30');
 	await expect(page.locator('.do-konca-bloku')).toHaveText('blok pełny');
 	await expect(pasek(page, 2)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:30');
 
@@ -24,7 +24,7 @@ test('blok 1 z 1:40: nadwyżka zostaje w nim, paski 2 i 3 mają po 1:25, a pasek
 	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zrobiony, 8:00–9:40');
 	await expect(pasek(page, 2)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:25');
 	await expect(pasek(page, 3)).toHaveAccessibleName('Blok 3: czeka, praca 0:00 z 1:25');
-	await expect(sesja(page)).toHaveText('Praca 2 0:00 / 1:25');
+	await expect(sesja(page)).toHaveText('Praca 2 1:25 / 1:25');
 	await expect(sumaPracy(page)).toHaveText('1:40');
 	await expect(celDnia(page)).toHaveText('/ 4:30');
 	expect((await odcinkiPaska(page, 1)).map((o) => o.rodzaj)).toEqual(['praca']);
@@ -35,6 +35,7 @@ test('blok 1 z 1:40: nadwyżka zostaje w nim, paski 2 i 3 mają po 1:25, a pasek
 	await etap(page, 'Praca', 30);
 	await minie(page, 2);
 	await expect(page.locator('.do-konca-bloku')).toHaveText(/^do końca bloku 83:\d\d$/);
+	await expect(sesja(page)).toHaveText('Praca 2 1:23 / 1:25');
 	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:40', '0:02', '0:00']);
 	await przycisk(page, 'Stop').click();
 

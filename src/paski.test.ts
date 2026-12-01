@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dolej, pustyStan, widokDnia, wstrzymaj, zacznij, zatrzymaj } from './bak';
-import { aktywnyBlok, celDnia, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
+import { aktywnyBlok, celDnia, dlugaPrzerwa, paski, sesja, zostaloPuli, zrobioneMinuty } from './paski';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0) => new Date(2026, 10, 30, godzina, minuta).getTime();
@@ -93,6 +93,23 @@ describe('cel dnia', () => {
 	});
 });
 
+describe('zostało z puli bloku', () => {
+	it('odlicza do końca puli w pełnych minutach w górę, jak licznik', () => {
+		expect(zostaloPuli(0, 90 * min)).toBe('1:30');
+		expect(zostaloPuli(47 * min, 90 * min)).toBe('0:43');
+		expect(zostaloPuli(46 * min + 50_000, 90 * min)).toBe('0:44');
+		expect(zostaloPuli(89 * min + 59_000, 90 * min)).toBe('0:01');
+		expect(zostaloPuli(90 * min, 90 * min)).toBe('0:00');
+	});
+
+	it('liczy od pomniejszonej puli, a po jej wyczerpaniu pokazuje przekroczenie z plusem', () => {
+		expect(zostaloPuli(47 * min, 85 * min)).toBe('0:38');
+		expect(zostaloPuli(90 * min + 30_000, 90 * min)).toBe('+0:00');
+		expect(zostaloPuli(95 * min, 90 * min)).toBe('+0:05');
+		expect(zostaloPuli(150 * min, 85 * min)).toBe('+1:05');
+	});
+});
+
 describe('sesja w rogu', () => {
 	it('pusty dzień: blok 1, praca 0 z 1:30', () => {
 		expect(sesja(widokDnia(pustyStan(), o(8)).bloki)).toMatchObject({ podpis: '1', praca: 0, cel: 90 * min, trwa: false });
@@ -100,10 +117,10 @@ describe('sesja w rogu', () => {
 
 	it('pokazuje pracę bieżącego bloku, nie dnia; po 90 min zostaje w bloku do końca etapu, potem następny z mniejszym celem', () => {
 		const s = zacznij(pustyStan(), 'praca', 30, o(8));
-		expect(sesja(widokDnia(s, o(8, 47)).bloki)).toMatchObject({ podpis: '1', praca: 47 * min, cel: 90 * min, trwa: true });
-		expect(sesja(widokDnia(s, o(9, 40)).bloki)).toMatchObject({ podpis: '1', praca: 100 * min, cel: 90 * min, trwa: true });
+		expect(sesja(widokDnia(s, o(8, 47)).bloki)).toMatchObject({ podpis: '1', praca: 47 * min, cel: 90 * min, zostalo: '0:43', trwa: true });
+		expect(sesja(widokDnia(s, o(9, 40)).bloki)).toMatchObject({ podpis: '1', praca: 100 * min, cel: 90 * min, zostalo: '+0:10', trwa: true });
 		const dalej = zacznij(s, 'praca', 30, o(9, 40));
-		expect(sesja(widokDnia(dalej, o(10, 27)).bloki)).toMatchObject({ podpis: '2', praca: 47 * min, cel: 85 * min });
+		expect(sesja(widokDnia(dalej, o(10, 27)).bloki)).toMatchObject({ podpis: '2', praca: 47 * min, cel: 85 * min, zostalo: '0:38' });
 	});
 
 	it('po Stop niepełny blok zostaje bieżącym, ale nie trwa', () => {

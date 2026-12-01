@@ -128,7 +128,7 @@ test('uszkodzony bak.dziennik i stan sprzed wdrożenia: apka działa, detale z s
 	await page.goto('');
 	await expect(czasy(page)).toHaveText(['✓ 8:00–9:45', '0:00', '0:00']);
 	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:25');
-	await expect(page.locator('.sesja')).toHaveText('Praca 2 0:00 / 1:25');
+	await expect(page.locator('.sesja')).toHaveText('Praca 2 1:25 / 1:25');
 	await paski(page).first().click();
 	await expect(page.getByRole('dialog', { name: 'Blok 1' }).getByRole('listitem')).toHaveText(['8:00–8:10 Praca 10 min', '8:10–8:15 ⏸ Pauza 5 min', '8:15–9:45 Praca 1 h 30 min']);
 	expect(await page.evaluate(() => localStorage.getItem('bak.stan'))).toBe(stanSprzed);

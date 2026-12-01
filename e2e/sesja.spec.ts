@@ -19,27 +19,27 @@ async function wEkranie(page: Page, selektor: string) {
 	expect(ramka.y + ramka.height).toBeLessThanOrEqual(height);
 }
 
-test('róg pokazuje pracę bieżącego bloku, a suma dnia rośnie osobno w wierszu „Dziś”', async ({ page }) => {
+test('róg pokazuje, ile zostało z puli bieżącego bloku (po niej „+” przekroczenia), a suma dnia rośnie osobno w wierszu „Dziś”', async ({ page }) => {
 	await telefon(page);
-	await expect(sesja(page)).toHaveText('Praca 1 0:00 / 1:30');
+	await expect(sesja(page)).toHaveText('Praca 1 1:30 / 1:30');
 	await expect(page.getByRole('group', { name: 'Dziś' })).toBeVisible();
 	await expect(celDnia(page)).toHaveText('/ 4:30');
 
 	await etap(page, 'Praca', 30);
 	await minie(page, 47);
-	await expect(sesja(page)).toHaveText('Praca 1 0:47 / 1:30');
+	await expect(sesja(page)).toHaveText('Praca 1 0:43 / 1:30');
 	await expect(sesja(page)).toHaveAttribute('data-trwa', 'true');
 	await expect(sumaPracy(page)).toHaveText('0:47');
 	await minie(page, 1);
-	await expect(sesja(page).locator('[data-sesja]')).toHaveText('0:48');
+	await expect(sesja(page).locator('[data-sesja]')).toHaveText('0:42');
 
 	await minie(page, 52);
-	await expect(sesja(page)).toHaveText('Praca 1 1:40 / 1:30');
+	await expect(sesja(page)).toHaveText('Praca 1 +0:10 / 1:30');
 	await expect(sumaPracy(page)).toHaveText('1:40');
 
 	await etap(page, 'Przerwa', 10);
 	await minie(page, 5);
-	await expect(sesja(page)).toHaveText('Praca 2 0:00 / 1:25');
+	await expect(sesja(page)).toHaveText('Praca 2 1:25 / 1:25');
 	await expect(sesja(page)).toHaveAttribute('data-trwa', 'false');
 	await expect(sumaPrzerw(page)).toHaveText('0:05');
 	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien']) await wEkranie(page, selektor);
@@ -55,7 +55,7 @@ test('extra blok w rogu ma podpis „extra”, a 3 extra bloki mieszczą się be
 	}
 	await etap(page, 'Praca', 30);
 	await minie(page, 10);
-	await expect(sesja(page)).toHaveText('Praca extra 0:10 / 1:30');
+	await expect(sesja(page)).toHaveText('Praca extra 1:20 / 1:30');
 	await expect(sumaPracy(page)).toHaveText('4:40');
 	await expect(celDnia(page)).toHaveText('/ 9:00');
 	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien', '.sterowanie']) await wEkranie(page, selektor);
