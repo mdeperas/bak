@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dolej, pustyStan, widokDnia, wstrzymaj, zacznij, zatrzymaj } from './bak';
-import { aktywnyBlok, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
+import { aktywnyBlok, celDnia, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0) => new Date(2026, 10, 30, godzina, minuta).getTime();
@@ -82,6 +82,14 @@ describe('paski bloków', () => {
 		expect(dlugaPrzerwa({ ms: 0, dlugosc: 30 * min, trwa: false }, 1, false, false).zwinieta).toBe(true);
 		expect(dlugaPrzerwa({ ms: 0, dlugosc: 30 * min, trwa: false }, 2, true, false).widoczna).toBe(false);
 		expect(dlugaPrzerwa({ ms: min, dlugosc: 30 * min, trwa: true }, 2, true, false).widoczna).toBe(true);
+	});
+});
+
+describe('cel dnia', () => {
+	it('cel dnia, a nadwyżka dnia od pełnej minuty po kropce', () => {
+		expect(celDnia(270 * min, 0)).toBe('/ 4:30');
+		expect(celDnia(270 * min, 59_000)).toBe('/ 4:30');
+		expect(celDnia(360 * min, 50 * min)).toBe('/ 6:00 · +0:50');
 	});
 });
 

@@ -36,12 +36,13 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   - Praca dnia rośnie tylko w pracy (także w nadwyżce po czasie etapu). „W toku” tylko w trakcie pracy,
     po Stop i w przerwie niepełny blok jest „zaczęty”. Odcinki krótsze niż 1 s nie trafiają do historii.
   - Bloki i ich pojemności liczy jedna czysta funkcja `podzialDnia` (z samych odcinków i pauz dnia, test `src/podzial.test.ts`); korzystają z niej
-    `widokDnia`, `koniecBloku`, oś, szczegóły i korekta. Etap pracy = odcinki rozdzielone tylko pauzą (albo przerwą < 1 s); cały etap trafia do jednego bloku.
+    `widokDnia`, `koniecBloku`, oś, szczegóły i korekta. Etap pracy = odcinki rozdzielone tylko pauzą (albo przerwą < 1 s); cały etap trafia do jednego bloku. Wyjątek: odcinek z korekty (`minuty` spoza 0/20/25/30, także jeden długi odcinek ze starego zapisu)
+    wypełnia kolejne bloki do ich pojemności bez nadwyżki (`czesci` dzielą go między bloki). Nowy etap rozpoczęty prosto z pauzy liczy się jak ciąg dalszy pauzowanego (zapis ich nie odróżnia).
     Blok zamyka się na końcu etapu, w którym jego praca osiągnęła albo przekroczyła pojemność (etap w toku nigdy go nie zamyka:
     „1:40 / 1:30”, „blok pełny”). Nadwyżka zostaje w tym bloku, a z dalszych niezamkniętych bloków planu odejmuje się ją po równo
     w pełnych minutach (zaokrąglenie nadwyżki do minuty, wcześniejszy blok oddaje minutę więcej), na bieżących pojemnościach, nie niżej
     niż 10 min. Reszta, której nie da się zabrać, i nadwyżka ostatniego bloku planu albo extra bloku to `nadwyzkaDnia`
-    (w „Dziś” „/ 4:30 · +0:50”). Extra bloki zawsze 90, nie oddają i nie biorą. Praca po zamknięciu wszystkich bloków otwiera kolejny „extra”.
+    (w „Dziś” „/ 4:30 · +0:50”, `celDnia` w `src/paski.ts`; zaokrąglenie w górę nie zmniejsza nadwyżki dnia). Extra bloki zawsze 90, nie oddają i nie biorą. Praca po zamknięciu wszystkich bloków otwiera kolejny „extra”.
     Plan dnia zrobiony = wszystkie zaplanowane bloki zamknięte. `bak-ios` liczy dalej po staremu (90 narastająco) i rozjeżdża się po pierwszej nadwyżce.
   - Duża przerwa: po etapie pracy, który zamknął blok, przerwa < 20 min do następnej pracy daje ostrzeżenie, nie blokuje.
   - Dzień = lokalna data startu etapu; etap trwający o północy kończy się o północy. „Resetuj dzień” (menu ☰, z potwierdzeniem) czyści tylko dzisiaj.

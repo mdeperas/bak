@@ -47,6 +47,8 @@ export function sesja(bloki: Blok[]): Sesja {
 	};
 }
 
+export const celDnia = (pojemnosc: number, nadwyzkaDnia: number) => `/ ${krotko(pojemnosc)}${nadwyzkaDnia >= MINUTA ? ` · +${krotko(nadwyzkaDnia)}` : ''}`;
+
 export const zrobioneMinuty = (blok: Blok) => Math.floor(blok.praca / MINUTA);
 
 export function paski(bloki: Blok[], godziny: (string | undefined)[] = []): Pasek[] {

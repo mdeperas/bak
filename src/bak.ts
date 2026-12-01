@@ -304,15 +304,25 @@ export interface EtapPracy {
 	zamknal: boolean;
 }
 
+export interface CzescPracy {
+	odcinek: number;
+	blok: number;
+	start: number;
+	koniec: number;
+	zamyka: boolean;
+}
+
 export interface PodzialDnia {
 	bloki: BlokDnia[];
-	blokOdcinka: (number | undefined)[];
+	czesci: CzescPracy[];
 	etapy: EtapPracy[];
-	biezacy: number;
+	numerBiezacego: number;
 	nadwyzkaDnia: number;
 }
 
 const nowyBlok = (extra: boolean): BlokDnia => ({ pojemnosc: blokMs, praca: 0, extra, zamkniety: false });
+const dlugosciPracy = new Set<number>([...PLAN.praca, 0]);
+const zKorekty = (o: Odcinek) => !dlugosciPracy.has(o.minuty);
 
 function etapyPracy(odcinki: Odcinek[], pauzy: Przedzial[]): number[][] {
 	const etapy: number[][] = [];
@@ -329,7 +339,8 @@ function etapyPracy(odcinki: Odcinek[], pauzy: Przedzial[]): number[][] {
 
 function zabierzMinuty(minuty: number, dawcy: BlokDnia[]): number {
 	let zostalo = minuty;
-	for (let mogacy = dawcy.filter((b) => b.pojemnosc > najmniejszyBlokMs); zostalo > 0 && mogacy.length > 0; mogacy = mogacy.filter((b) => b.pojemnosc > najmniejszyBlokMs)) {
+	let mogacy = dawcy.filter((b) => b.pojemnosc > najmniejszyBlokMs);
+	while (zostalo > 0 && mogacy.length > 0) {
 		const porcja = Math.floor(zostalo / mogacy.length);
 		const reszta = zostalo % mogacy.length;
 		mogacy.forEach((b, i) => {
@@ -337,32 +348,50 @@ function zabierzMinuty(minuty: number, dawcy: BlokDnia[]): number {
 			b.pojemnosc -= bierze * MINUTA;
 			zostalo -= bierze;
 		});
+		mogacy = mogacy.filter((b) => b.pojemnosc > najmniejszyBlokMs);
 	}
 	return minuty - zostalo;
 }
 
 export function podzialDnia(odcinki: Odcinek[], pauzy: Przedzial[], dolewki: number, otwartyOd?: number): PodzialDnia {
 	const bloki = Array.from({ length: PLAN.bloki + dolewki }, (_, i) => nowyBlok(i >= PLAN.bloki));
-	const blokOdcinka: (number | undefined)[] = odcinki.map(() => undefined);
+	const czesci: CzescPracy[] = [];
 	const etapy: EtapPracy[] = [];
-	let biezacy = 0;
+	let numer = 0;
 	let nadwyzkaDnia = 0;
-	for (const indeksy of etapyPracy(odcinki, pauzy)) {
-		const czesci = indeksy.map((i) => odcinki[i]);
-		const blok = (bloki[biezacy] ??= nowyBlok(true));
-		for (const i of indeksy) blokOdcinka[i] = biezacy;
-		blok.praca += pracaW(czesci);
-		const otwarty = otwartyOd !== undefined && czesci.at(-1)!.start >= otwartyOd;
-		const zamknal = !otwarty && blok.praca >= blok.pojemnosc;
-		etapy.push({ start: czesci[0].start, koniec: czesci.at(-1)!.koniec, blok: biezacy, otwarty, zamknal });
-		if (!zamknal) continue;
+	const biezacy = () => (bloki[numer] ??= nowyBlok(true));
+	const zamknij = (blok: BlokDnia) => {
 		blok.zamkniety = true;
 		const nadwyzka = blok.praca - blok.pojemnosc;
-		const dawcy = blok.extra ? [] : bloki.slice(biezacy + 1).filter((b) => !b.extra);
-		nadwyzkaDnia += nadwyzka - zabierzMinuty(Math.round(nadwyzka / MINUTA), dawcy) * MINUTA;
-		biezacy++;
+		const dawcy = blok.extra ? [] : bloki.slice(numer + 1).filter((b) => !b.extra);
+		nadwyzkaDnia += Math.max(0, nadwyzka - zabierzMinuty(Math.round(nadwyzka / MINUTA), dawcy) * MINUTA);
+		numer++;
+	};
+	for (const indeksy of etapyPracy(odcinki, pauzy)) {
+		const ostatni = odcinki[indeksy.at(-1)!];
+		const otwarty = otwartyOd !== undefined && ostatni.start >= otwartyOd;
+		if (indeksy.length === 1 && !otwarty && zKorekty(ostatni)) {
+			for (let od = ostatni.start; od < ostatni.koniec; ) {
+				const blok = biezacy();
+				const koniec = Math.min(ostatni.koniec, od + blok.pojemnosc - blok.praca);
+				blok.praca += koniec - od;
+				const zamyka = blok.praca >= blok.pojemnosc;
+				czesci.push({ odcinek: indeksy[0], blok: numer, start: od, koniec, zamyka });
+				etapy.push({ start: od, koniec, blok: numer, otwarty: false, zamknal: zamyka });
+				if (zamyka) zamknij(blok);
+				od = koniec;
+			}
+			continue;
+		}
+		const blok = biezacy();
+		const praca = indeksy.map((i) => odcinki[i]);
+		blok.praca += pracaW(praca);
+		const zamknal = !otwarty && blok.praca >= blok.pojemnosc;
+		indeksy.forEach((i, k) => czesci.push({ odcinek: i, blok: numer, start: odcinki[i].start, koniec: odcinki[i].koniec, zamyka: zamknal && k === indeksy.length - 1 }));
+		etapy.push({ start: praca[0].start, koniec: ostatni.koniec, blok: numer, otwarty, zamknal });
+		if (zamknal) zamknij(blok);
 	}
-	return { bloki, blokOdcinka, etapy, biezacy, nadwyzkaDnia: Math.max(0, nadwyzkaDnia) };
+	return { bloki, czesci, etapy, numerBiezacego: numer, nadwyzkaDnia };
 }
 
 export function podzialDzisiaj(stan: Stan, klucz: string, teraz: number): PodzialDnia {
@@ -371,7 +400,7 @@ export function podzialDzisiaj(stan: Stan, klucz: string, teraz: number): Podzia
 	return podzialDnia(odcinkiDnia(stan, klucz, teraz), pauzyDnia(stan, klucz, teraz), dzien(stan, klucz).dolewki, otwartyOd);
 }
 
-const biezacyBlok = (podzial: PodzialDnia) => podzial.bloki[podzial.biezacy] ?? nowyBlok(true);
+const biezacyBlok = (podzial: PodzialDnia) => podzial.bloki[podzial.numerBiezacego] ?? nowyBlok(true);
 const minuty = (ms: number) => Math.ceil(ms / MINUTA);
 const ostrzezenieMs = PLAN.ostrzezenieMin * MINUTA;
 
@@ -446,7 +475,7 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		nadwyzkaDnia: podzial.nadwyzkaDnia,
 		bloki,
 		etap: widokEtapu,
-		komunikat: komunikat(etap, podzial, pauzy, teraz, podzial.biezacy >= zaplanowane)
+		komunikat: komunikat(etap, podzial, pauzy, teraz, podzial.numerBiezacego >= zaplanowane)
 	};
 }
 

@@ -61,6 +61,7 @@ describe('oś bloku', () => {
 		expect(os.bloki[1].segmenty).toEqual([]);
 		expect([os.bloki[0].praca, os.bloki[1].praca]).toEqual([100 * min, 0]);
 		expect(os.bloki[1].dlugosc).toBeCloseTo((110 * 85) / 90 * min);
+		expect([os.bloki[0].szerokosc, os.bloki[1].szerokosc]).toEqual([1, os.bloki[1].dlugosc / szablonMs]);
 	});
 
 	it('szablon bloku o mniejszej pojemności jest proporcjonalnie krótszy, podziałki w tych samych proporcjach', () => {

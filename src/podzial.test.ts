@@ -15,6 +15,7 @@ function dzien(...etapy: [Rodzaj, number][]): Odcinek[] {
 }
 
 const prace = (...minuty: number[]) => dzien(...minuty.map((m): [Rodzaj, number] => ['praca', m]));
+const blokiOdcinkow = (p: PodzialDnia) => p.czesci.map((c) => [c.odcinek, c.blok]);
 const pojemnosci = (p: PodzialDnia) => p.bloki.map((b) => b.pojemnosc / min);
 const pracaBlokow = (p: PodzialDnia) => p.bloki.map((b) => b.praca / min);
 const zamkniete = (p: PodzialDnia) => p.bloki.map((b) => b.zamkniety);
@@ -30,15 +31,15 @@ describe('pojemności bloków i przypisanie pracy', () => {
 		expect(pojemnosci(p)).toEqual([90, 90, 90]);
 		expect(pracaBlokow(p)).toEqual([90, 45, 0]);
 		expect(zamkniete(p)).toEqual([true, false, false]);
-		expect(p.blokOdcinka).toEqual([0, undefined, 0, 1]);
-		expect([p.biezacy, p.nadwyzkaDnia]).toEqual([1, 0]);
+		expect(blokiOdcinkow(p)).toEqual([[0, 0], [2, 0], [3, 1]]);
+		expect([p.numerBiezacego, p.nadwyzkaDnia]).toEqual([1, 0]);
 	});
 
 	it('nadwyżka w bloku 1 zostaje w nim i po równo zmniejsza bloki 2 i 3, dzień dalej 4:30', () => {
 		const p = podzialDnia(dzien(['praca', 60], ['przerwa', 10], ['praca', 40], ['praca', 20]), [], 0);
 		expect(pracaBlokow(p)).toEqual([100, 20, 0]);
 		expect(pojemnosci(p)).toEqual([90, 85, 85]);
-		expect(p.blokOdcinka).toEqual([0, undefined, 0, 1]);
+		expect(blokiOdcinkow(p)).toEqual([[0, 0], [2, 0], [3, 1]]);
 		expect(sumaPlanu(p) + 10).toBe(270);
 		expect(p.nadwyzkaDnia).toBe(0);
 	});
@@ -48,6 +49,29 @@ describe('pojemności bloków i przypisanie pracy', () => {
 		expect(pojemnosci(p)).toEqual([90, 86, 87]);
 		expect(sumaPlanu(p) + 7).toBe(270);
 		expect(pojemnosci(podzialDnia(prace(90 + 6.4), [], 0))).toEqual([90, 87, 87]);
+	});
+
+	it('nadwyżka w sekundach: zabiera zaokrągloną do minuty, a zaokrąglenie nie zjada nadwyżki dnia', () => {
+		const p = podzialDnia(prace(90 + 10.5 + 1 / 60, 84, 90), [], 0);
+		expect(pojemnosci(p)).toEqual([90, 84, 85]);
+		expect(p.nadwyzkaDnia).toBe(5 * min);
+		expect(podzialDnia(prace(90 + 0.4), [], 0).bloki.map((b) => b.pojemnosc / min)).toEqual([90, 90, 90]);
+	});
+
+	it('praca dopisana korektą w starym zapisie (jeden długi odcinek) wypełnia kolejne bloki bez nadwyżki', () => {
+		const stara: Odcinek[] = [
+			{ rodzaj: 'praca', minuty: 30, start: o(8), koniec: o(8, 40) },
+			{ rodzaj: 'praca', minuty: 190, start: o(13) - 190 * min, koniec: o(13) }
+		];
+		const p = podzialDnia(stara, [], 0);
+		expect([pracaBlokow(p), pojemnosci(p), zamkniete(p)]).toEqual([[90, 90, 50], [90, 90, 90], [true, true, false]]);
+		expect(p.czesci.map((c) => [c.odcinek, c.blok, (c.koniec - c.start) / min, c.zamyka])).toEqual([
+			[0, 0, 40, false],
+			[1, 0, 50, true],
+			[1, 1, 90, true],
+			[1, 2, 50, false]
+		]);
+		expect(p.nadwyzkaDnia).toBe(0);
 	});
 
 	it('nadwyżka w bloku 2 zabiera tylko z bloku 3', () => {

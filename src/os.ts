@@ -1,4 +1,4 @@
-import { blokMs, kluczDnia, MINUTA, normalizuj, odcinkiDnia, podzialDzisiaj, wPauzie, type Odcinek, type PodzialDnia, type Rodzaj, type Stan } from './bak';
+import { blokMs, kluczDnia, MINUTA, normalizuj, odcinkiDnia, podzialDzisiaj, wPauzie, type CzescPracy, type Odcinek, type PodzialDnia, type Rodzaj, type Stan } from './bak';
 
 export interface Slot {
 	rodzaj: Rodzaj;
@@ -14,6 +14,7 @@ export interface OsBloku {
 	segmenty: Segment[];
 	sloty: Slot[];
 	dlugosc: number;
+	szerokosc: number;
 	praca: number;
 	przerwy: number;
 }
@@ -50,7 +51,7 @@ export function szablonBloku(pojemnosc: number): Slot[] {
 
 function pustaOs(pojemnosc: number): OsBloku {
 	const sloty = szablonBloku(pojemnosc);
-	return { segmenty: [], sloty, dlugosc: sloty.at(-1)!.do, praca: 0, przerwy: 0 };
+	return { segmenty: [], sloty, dlugosc: sloty.at(-1)!.do, szerokosc: 0, praca: 0, przerwy: 0 };
 }
 
 const pustaPrzerwa = (): DlugaPrzerwa => ({ ms: 0, dlugosc: dlugaPrzerwaMaxMs, trwa: false });
@@ -66,7 +67,8 @@ function dopisz(os: OsBloku, rodzaj: Rodzaj, ms: number, trwa: boolean) {
 export function osDnia(odcinki: Odcinek[], podzial: PodzialDnia, ostatniTrwa: boolean): OsDnia {
 	const bloki = podzial.bloki.map((b) => pustaOs(b.pojemnosc));
 	const dlugiePrzerwy = bloki.map(pustaPrzerwa);
-	const ostatniOdcinekBloku = new Map(podzial.blokOdcinka.flatMap((blok, i) => (blok === undefined ? [] : [[blok, i] as const])));
+	const czesciOdcinkow = new Map<number, CzescPracy[]>();
+	for (const c of podzial.czesci) czesciOdcinkow.set(c.odcinek, [...(czesciOdcinkow.get(c.odcinek) ?? []), c]);
 	let praca = 0;
 	let przerwy = 0;
 	let biezacy = 0;
@@ -83,12 +85,15 @@ export function osDnia(odcinki: Odcinek[], podzial: PodzialDnia, ostatniTrwa: bo
 			przerwa.trwa ||= trwa;
 			return;
 		}
-		const blok = podzial.blokOdcinka[i]!;
-		dopisz(bloki[blok], 'praca', ms, trwa);
-		praca += ms;
-		poBloku = podzial.bloki[blok].zamkniety && ostatniOdcinekBloku.get(blok) === i ? blok : undefined;
-		biezacy = blok;
+		const czesci = czesciOdcinkow.get(i) ?? [];
+		czesci.forEach((c, k) => {
+			dopisz(bloki[c.blok], 'praca', c.koniec - c.start, trwa && k === czesci.length - 1);
+			praca += c.koniec - c.start;
+			poBloku = c.zamyka ? c.blok : undefined;
+			biezacy = c.blok;
+		});
 	});
+	for (const os of bloki) os.szerokosc = Math.min(1, os.dlugosc / szablonMs);
 	return { bloki, dlugiePrzerwy, praca, przerwy };
 }
 

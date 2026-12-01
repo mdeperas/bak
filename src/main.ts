@@ -4,7 +4,7 @@ import { dekodujAkceptacje, moznaZaakceptowac, zaakceptowany } from './akceptacj
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { aktywnyBlok, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
+import { aktywnyBlok, celDnia, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
 import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
 import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
 import { przelaczRodzaj, start, transport } from './sterowanie';
@@ -234,7 +234,7 @@ function dopasujLiczbe(rodzic: Element, liczba: number, nowy: () => Element) {
 function rysujOs(tor: Element, os: OsBloku) {
 	const sloty = tor.querySelector('.sloty')!.children;
 	const podzialki = tor.querySelector('.podzialki')!.children;
-	(tor as HTMLElement).style.setProperty('--szerokosc-osi', String(Math.min(1, os.dlugosc / szablonMs)));
+	(tor as HTMLElement).style.setProperty('--szerokosc-osi', String(os.szerokosc));
 	os.sloty.forEach((slot, i) => {
 		rozmiesc(sloty[i] as HTMLElement, slot.od, slot.do - slot.od, os.dlugosc);
 		if (i > 0) (podzialki[i - 1] as HTMLElement).style.left = procent(slot.od, os.dlugosc);
@@ -306,7 +306,7 @@ function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
 }
 
-const celDnia = $<HTMLElement>(glowny, '.cel-dnia');
+const poleCeluDnia = $<HTMLElement>(glowny, '.cel-dnia');
 const rodzajSumy = { praca: 'praca', przerwy: 'przerwa' } as const;
 
 function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['etap']) {
@@ -367,7 +367,7 @@ function rysujGlowny(teraz: number) {
 	pokazKoniecBloku(teraz);
 	pokazSume('praca', os.praca, etap);
 	pokazSume('przerwy', os.przerwy, etap);
-	celDnia.textContent = `/ ${krotko(w.pojemnosc)}${w.nadwyzkaDnia >= MINUTA ? ` · +${krotko(w.nadwyzkaDnia)}` : ''}`;
+	poleCeluDnia.textContent = celDnia(w.pojemnosc, w.nadwyzkaDnia);
 	const poCzasie = etap?.faza === 'przekroczony';
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
 	glowny.dataset.poCzasie = String(poCzasie);

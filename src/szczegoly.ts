@@ -32,18 +32,16 @@ export function szczegolyBlokow(surowy: Stan, dziennik: Dziennik, teraz: number)
 	const podzial = podzialDzisiaj(stan, klucz, teraz);
 	const bloki: SzczegolyBloku[] = [];
 	const poczatki: number[] = [];
-	odcinki.forEach((o, i) => {
-		const numer = podzial.blokOdcinka[i];
-		if (numer === undefined) return;
-		const korekta = korektaOdcinka(o.start);
-		const pozycja: Pozycja = { rodzaj: 'praca', start: o.start, koniec: o.koniec, ...(korekta ? { korekta } : {}) };
-		poczatki[numer] ??= dopisana(pozycja) ? o.koniec : o.start;
-		const blok = (bloki[numer] ??= { praca: 0, przerwy: 0, pozycje: [] });
+	for (const c of podzial.czesci) {
+		const korekta = korektaOdcinka(odcinki[c.odcinek].start);
+		const pozycja: Pozycja = { rodzaj: 'praca', start: c.start, koniec: c.koniec, ...(korekta ? { korekta } : {}) };
+		poczatki[c.blok] ??= dopisana(pozycja) ? c.koniec : c.start;
+		const blok = (bloki[c.blok] ??= { praca: 0, przerwy: 0, pozycje: [] });
 		blok.pozycje.push(pozycja);
-		blok.praca += o.koniec - o.start;
-		if (blok.start === undefined && !dopisana(pozycja)) blok.start = o.start;
-		if (podzial.bloki[numer].zamkniety) blok.koniec = o.koniec;
-	});
+		blok.praca += c.koniec - c.start;
+		if (blok.start === undefined && !dopisana(pozycja)) blok.start = c.start;
+		if (c.zamyka) blok.koniec = c.koniec;
+	}
 	const reszta: Pozycja[] = [
 		...odcinki.filter((o) => o.rodzaj === 'przerwa').map((o): Pozycja => ({ rodzaj: 'przerwa', start: o.start, koniec: o.koniec })),
 		...pauzyDnia(stan, klucz, teraz).map((p): Pozycja => ({ rodzaj: 'pauza', start: p.start, koniec: p.koniec }))
