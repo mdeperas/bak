@@ -311,6 +311,22 @@ export function zostaloBloku(surowy: Stan, teraz: number): number | undefined {
 	return doKoncaBloku(pracaW(odcinkiDnia(stan, kluczDnia(teraz), teraz)));
 }
 
+export interface KoniecBloku {
+	zostalo: number;
+	pelny: boolean;
+}
+
+export function koniecBloku(surowy: Stan, teraz: number): KoniecBloku | undefined {
+	const stan = normalizuj(surowy, teraz);
+	const etap = stan.etap;
+	if (etap?.rodzaj !== 'praca') return undefined;
+	const odcinki = odcinkiDnia(stan, kluczDnia(teraz), teraz);
+	const przedEtapem = pracaW(odcinki.filter((o) => o.start < etap.start));
+	const praca = pracaW(odcinki);
+	const pelny = Math.floor(praca / blokMs) > Math.floor(przedEtapem / blokMs);
+	return { zostalo: pelny ? 0 : doKoncaBloku(praca), pelny };
+}
+
 export const przedKoncemBloku = (zostalo: number | undefined): zostalo is number => zostalo !== undefined && zostalo <= ostrzezenieMs;
 
 function komunikat(etap: Etap | undefined, odcinki: Odcinek[], pauzy: Przedzial[], teraz: number, pusty: boolean): string | undefined {

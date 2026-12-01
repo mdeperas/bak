@@ -89,6 +89,9 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   Zegar etapu ma `max-height: 13rem` (iPhone 15: 353×215 px zamiast 353×291, cyfry dalej ~53 px), luz rozkłada się nad nim i pod nim;
   `e2e/uklad.spec.ts` pilnuje 150–230 px wysokości i cyfr ≥ 44 px, większych o 30% od każdego innego napisu.
   Napisy rogu i „Dziś” mają ≥ 4,5:1 na tle karty (`e2e/kontrast.spec.ts`).
+  W pracy prawy górny róg zegara (na niskim ekranie prawy dolny) ma mały napis „do końca bloku 43:10” z `koniecBloku` (`src/bak.ts`):
+  do pełnych 90 min bieżącego bloku, w pauzie stoi przygaszony, w przerwie i bez etapu go nie ma; etap, który przekroczył granicę bloku,
+  pokazuje bursztynowe „blok pełny” (nowy etap pracy liczy już następny blok).
   Niski ekran (≤ 640 px): paski niższe, puste długie przerwy jako kreska, sumatory w jednej linii, bez nagłówka „Dziś”, zegar min. 6rem, pusty komunikat znika, bez podpowiedzi
   instalacji — 6 pasków mieści się w 480 px bez przewijania.
   Podpowiedź instalacji tylko w Safari: chowa ją `zainstalowana()` i `@media (display-mode: standalone)`.
@@ -155,3 +158,5 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W19 Róg i „Dziś”: „Praca” → 30 → po 47 min w lewym górnym rogu „Praca 1 0:47 / 1:30”, w kolumnie „Dziś” praca „0:47 / 4:30” i „Przerwy”;
   po zapełnieniu bloku róg przechodzi na „Praca 2 0:00 / 1:30”, a „Dziś” liczy dalej. Z extra blokiem w toku róg ma podpis „extra”.
   Zegar etapu mniejszy niż połowa ekranu, ale jego cyfry wciąż największe i czytelne z odległości ręki; róg czytelny jednym spojrzeniem.
+- W20 Do końca bloku: „Praca” → 30 → w prawym górnym rogu okna zegara mały szary napis „do końca bloku 89:59”, odlicza co sekundę, nie myli się
+  z dużymi cyframi; ⏸ → wartość stoi; „Przerwa” → napis znika; praca aż do przekroczenia 90 min bloku → bursztynowe „blok pełny”.

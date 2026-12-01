@@ -1,4 +1,4 @@
-import { cofnijDolewke, czas, dekoduj, MINUTA, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
+import { cofnijDolewke, czas, dekoduj, koniecBloku, MINUTA, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
@@ -313,6 +313,20 @@ function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['e
 	wartosc.closest<HTMLElement>('.suma-dnia')!.dataset.trwa = String(etap?.rodzaj === rodzajSumy[suma] && !etap.pauza);
 }
 
+const doKonca = $<HTMLElement>(glowny, '.do-konca-bloku');
+const czasDoKonca = $<HTMLElement>(doKonca, '.czas-do-konca');
+const podpisDoKonca = $<HTMLElement>(doKonca, '.podpis-do-konca');
+const odliczanie = (ms: number) => stoper(Math.ceil(ms / 1000) * 1000);
+
+function pokazKoniecBloku(teraz: number) {
+	const koniec = koniecBloku(stan, teraz);
+	doKonca.hidden = !koniec;
+	if (!koniec) return;
+	doKonca.dataset.pelny = String(koniec.pelny);
+	podpisDoKonca.textContent = koniec.pelny ? '' : 'do końca bloku';
+	czasDoKonca.textContent = koniec.pelny ? 'blok pełny' : odliczanie(koniec.zostalo);
+}
+
 const polaSesji = {
 	ramka: $<HTMLElement>(glowny, '.sesja'),
 	numer: $<HTMLElement>(glowny, '.numer-sesji'),
@@ -335,6 +349,7 @@ function rysujGlowny(teraz: number) {
 	const os = rysujPaski(w.bloki, teraz);
 	const etap = w.etap;
 	pokazSesje(w.bloki);
+	pokazKoniecBloku(teraz);
 	pokazSume('praca', os.praca, etap);
 	pokazSume('przerwy', os.przerwy, etap);
 	celDnia.textContent = `/ ${krotko(w.pojemnosc)}`;

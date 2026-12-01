@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cofnijDolewke, czas, dekoduj, krotko, normalizuj, dolej, doSygnalu, kluczDnia, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, type Stan } from './bak';
+import { cofnijDolewke, czas, dekoduj, koniecBloku, krotko, normalizuj, dolej, doSygnalu, kluczDnia, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -379,5 +379,29 @@ describe('bak', () => {
 			const po = poprawBlok(zatrzymaj(trwa, o(9, 10)), 0, 10, o(9, 20));
 			expect(po.ostatni).toEqual({ rodzaj: 'praca', minuty: 25 });
 		});
+	});
+});
+
+describe('do końca bloku w zegarze', () => {
+	it('w pracy liczy do końca bieżącego bloku 90 min, z pracą sprzed etapu', () => {
+		const s = zacznij(praca(pustyStan(), o(8), 30), 'praca', 25, o(9));
+		expect(koniecBloku(s, o(9, 16) + 50_000)).toEqual({ zostalo: 43 * min + 10_000, pelny: false });
+	});
+
+	it('bez etapu i w przerwie nie ma czego liczyć, w pauzie wartość stoi', () => {
+		expect(koniecBloku(pustyStan(), o(8))).toBeUndefined();
+		expect(koniecBloku(zacznij(pustyStan(), 'przerwa', 5, o(8)), o(8, 2))).toBeUndefined();
+		const pauza = wstrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 20));
+		expect(koniecBloku(pauza, o(8, 50))).toEqual({ zostalo: 70 * min, pelny: false });
+		expect(koniecBloku(wznow(pauza, o(8, 50)), o(9))).toEqual({ zostalo: 60 * min, pelny: false });
+	});
+
+	it('etap, który przekroczył koniec bloku, pokazuje blok pełny; nowy etap liczy już następny blok', () => {
+		const s = zacznij(praca(pustyStan(), o(8), 80), 'praca', 30, o(9, 30));
+		expect(koniecBloku(s, o(9, 39))).toEqual({ zostalo: 1 * min, pelny: false });
+		expect(koniecBloku(s, o(9, 40))).toEqual({ zostalo: 0, pelny: true });
+		expect(koniecBloku(s, o(9, 55))).toEqual({ zostalo: 0, pelny: true });
+		const nastepny = zacznij(zatrzymaj(s, o(9, 55)), 'praca', 30, o(10, 20));
+		expect(koniecBloku(nastepny, o(10, 30))).toEqual({ zostalo: 65 * min, pelny: false });
 	});
 });

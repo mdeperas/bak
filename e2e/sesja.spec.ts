@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { celDnia, etap, minie, podrobGranice, sumaPracy, sumaPrzerw, udajPaskiTelefonu, zMenu } from './podrobki';
+import { celDnia, etap, minie, podrobGranice, przycisk, sumaPracy, sumaPrzerw, udajPaskiTelefonu, zMenu } from './podrobki';
 
 const sesja = (page: Page) => page.locator('.sesja');
 
@@ -56,4 +56,34 @@ test('extra blok w rogu ma podpis „extra”, a 3 extra bloki mieszczą się be
 	await expect(celDnia(page)).toHaveText('/ 9:00');
 	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien', '.transport']) await wEkranie(page, selektor);
 	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+});
+
+test('w pracy prawy górny róg zegara odlicza do końca bloku, w pauzie stoi, w przerwie znika, po granicy „blok pełny”', async ({ page }) => {
+	const doKonca = page.locator('.do-konca-bloku');
+	await telefon(page);
+	await expect(doKonca).toBeHidden();
+	await etap(page, 'Praca', 30);
+	await minie(page, 46);
+	await page.clock.runFor(50_000);
+	await expect(doKonca).toBeVisible();
+	await expect(doKonca).toHaveText(/^do końca bloku 43:(09|10)$/);
+	const [ramka, cyfry, pierscien] = await Promise.all(['.do-konca-bloku', '.cyfry', '.pierscien svg'].map(async (s) => (await page.locator(s).boundingBox())!));
+	expect(ramka.y + ramka.height).toBeLessThanOrEqual(cyfry.y);
+	expect(ramka.x + ramka.width).toBeLessThanOrEqual(pierscien.x + pierscien.width);
+	expect(parseFloat(await doKonca.locator('.czas-do-konca').evaluate((e) => getComputedStyle(e).fontSize))).toBeLessThan(
+		parseFloat(await page.getByRole('timer').evaluate((e) => getComputedStyle(e).fontSize)) / 3
+	);
+
+	await przycisk(page, 'Pauza').click();
+	const wPauzie = await doKonca.textContent();
+	await minie(page, 5);
+	await expect(doKonca).toHaveText(wPauzie!);
+	await przycisk(page, 'Start').click();
+
+	await etap(page, 'Przerwa', 5);
+	await expect(doKonca).toBeHidden();
+	await etap(page, 'Praca', 30);
+	await minie(page, 50);
+	await expect(doKonca).toBeVisible();
+	await expect(doKonca).toHaveText('blok pełny');
 });
