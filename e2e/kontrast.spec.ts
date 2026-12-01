@@ -81,3 +81,22 @@ test('▶ ⏸ ■ nieaktywne: kontur i ikona co najmniej 3:1, wyraźnie inne ni�
 	await zMenu(page, 'Tydzień');
 	await sprawdzNieaktywny(page.getByRole('button', { name: 'Następny tydzień' }));
 });
+
+test('róg i „Dziś”: napisy i liczby co najmniej 4,5:1 na tle karty', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await etap(page, 'Praca', 25);
+	await minie(page, 3);
+	const LCD: Rgba = [11, 16, 13, 1];
+	for (const selektor of ['.sesja .nazwa-sumy', '.numer-sesji', '[data-sesja]', '.cel-sesji', '.naglowek-dnia', '.dzien-sumy .nazwa-sumy', '.dzien-sumy .lcd', '.cel-dnia']) {
+		for (const e of await page.locator(selektor).all()) {
+			const { znak, tla } = await e.evaluate((el) => {
+				const tla: string[] = [];
+				for (let x: Element | null = el; x && !x.classList.contains('bak'); x = x.parentElement) tla.push(getComputedStyle(x).backgroundColor);
+				return { znak: getComputedStyle(el).color, tla };
+			});
+			const tlo = tla.reverse().reduce((pod, t) => naTle(kolor(t), pod), LCD);
+			expect(kontrast(naTle(kolor(znak), tlo), tlo), selektor).toBeGreaterThanOrEqual(4.5);
+		}
+	}
+});

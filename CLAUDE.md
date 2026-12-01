@@ -88,6 +88,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   w apce z ekranu początkowego (`black-translucent`); e2e udaje inset przez `--inset-gory`/`--inset-dolu` (`udajPaskiTelefonu`).
   Zegar etapu ma `max-height: 13rem` (iPhone 15: 353×215 px zamiast 353×291, cyfry dalej ~53 px), luz rozkłada się nad nim i pod nim;
   `e2e/uklad.spec.ts` pilnuje 150–230 px wysokości i cyfr ≥ 44 px, większych o 30% od każdego innego napisu.
+  Napisy rogu i „Dziś” mają ≥ 4,5:1 na tle karty (`e2e/kontrast.spec.ts`).
   Niski ekran (≤ 640 px): paski niższe, puste długie przerwy jako kreska, sumatory w jednej linii, bez nagłówka „Dziś”, zegar min. 6rem, pusty komunikat znika, bez podpowiedzi
   instalacji — 6 pasków mieści się w 480 px bez przewijania.
   Podpowiedź instalacji tylko w Safari: chowa ją `zainstalowana()` i `@media (display-mode: standalone)`.

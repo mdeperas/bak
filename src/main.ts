@@ -327,7 +327,6 @@ function pokazSesje(bloki: Blok[]) {
 	polaSesji.wartosc.dataset.duch = duchCyfr(polaSesji.wartosc.textContent);
 	polaSesji.cel.textContent = `/ ${krotko(s.cel)}`;
 	polaSesji.ramka.dataset.trwa = String(s.trwa);
-	polaSesji.ramka.dataset.extra = String(s.extra);
 }
 
 function rysujGlowny(teraz: number) {

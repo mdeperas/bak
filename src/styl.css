@@ -242,8 +242,6 @@ body:has(.glowny:not([hidden])) {
 	background: color-mix(in srgb, var(--k) 22%, transparent);
 	color: var(--jasny);
 	letter-spacing: 0.06em;
-}
-.sesja[data-extra='true'] .numer-sesji {
 	text-transform: none;
 }
 .cel-sesji {
@@ -1294,7 +1292,7 @@ body:has(.glowny:not([hidden])) {
 .arkusz h2 {
 	margin: 0.4rem 0 0.3rem;
 	color: var(--tekst-drugi);
-	font-size: 0.85rem;
+	font-size: 0.95rem;
 	text-align: center;
 }
 .przycisk-arkusza {

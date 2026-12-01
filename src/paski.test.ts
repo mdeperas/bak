@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dolej, pustyStan, widokDnia, zacznij, zatrzymaj } from './bak';
+import { dolej, pustyStan, widokDnia, wstrzymaj, zacznij, zatrzymaj } from './bak';
 import { aktywnyBlok, dlugaPrzerwa, paski, sesja, zostaloPoKorekcie, zrobioneMinuty } from './paski';
 
 const min = 60_000;
@@ -78,25 +78,32 @@ describe('paski bloków', () => {
 
 describe('sesja w rogu', () => {
 	it('pusty dzień: blok 1, praca 0 z 1:30', () => {
-		expect(sesja(widokDnia(pustyStan(), o(8)).bloki)).toMatchObject({ numer: 0, podpis: '1', praca: 0, cel: 90 * min, trwa: false });
+		expect(sesja(widokDnia(pustyStan(), o(8)).bloki)).toMatchObject({ podpis: '1', praca: 0, cel: 90 * min, trwa: false });
 	});
 
 	it('pokazuje pracę bieżącego bloku, nie dnia, i po zamknięciu bloku przechodzi na następny', () => {
 		const s = zacznij(pustyStan(), 'praca', 30, o(8));
-		expect(sesja(widokDnia(s, o(8, 47)).bloki)).toMatchObject({ numer: 0, praca: 47 * min, trwa: true });
-		expect(sesja(widokDnia(s, o(9, 30)).bloki)).toMatchObject({ numer: 1, podpis: '2', praca: 0 });
-		expect(sesja(widokDnia(s, o(10, 17)).bloki)).toMatchObject({ numer: 1, praca: 47 * min });
+		expect(sesja(widokDnia(s, o(8, 47)).bloki)).toMatchObject({ podpis: '1', praca: 47 * min, trwa: true });
+		expect(sesja(widokDnia(s, o(9, 30)).bloki)).toMatchObject({ podpis: '2', praca: 0 });
+		expect(sesja(widokDnia(s, o(10, 17)).bloki)).toMatchObject({ podpis: '2', praca: 47 * min });
 	});
 
 	it('po Stop niepełny blok zostaje bieżącym, ale nie trwa', () => {
 		const s = zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 20));
-		expect(sesja(widokDnia(s, o(9)).bloki)).toMatchObject({ numer: 0, praca: 20 * min, trwa: false });
+		expect(sesja(widokDnia(s, o(9)).bloki)).toMatchObject({ podpis: '1', praca: 20 * min, trwa: false });
 	});
 
 	it('extra blok ma podpis „extra”, a po całym dniu zostaje ostatni blok pełny', () => {
 		const s = zacznij(dolej(pustyStan(), o(8)), 'praca', 30, o(8));
-		expect(sesja(widokDnia(s, o(8) + 280 * min).bloki)).toMatchObject({ numer: 3, podpis: 'extra', praca: 10 * min, extra: true });
+		expect(sesja(widokDnia(s, o(8) + 280 * min).bloki)).toMatchObject({ podpis: 'extra', praca: 10 * min });
 		const koniec = zatrzymaj(s, o(8) + 360 * min);
-		expect(sesja(widokDnia(koniec, o(15)).bloki)).toMatchObject({ numer: 3, podpis: 'extra', praca: 90 * min, trwa: false });
+		expect(sesja(widokDnia(koniec, o(15)).bloki)).toMatchObject({ podpis: 'extra', praca: 90 * min, trwa: false });
+	});
+
+	it('w pauzie praca bloku stoi i nie trwa, a praca ponad plan bez dolewki idzie do bloku „extra”', () => {
+		const s = wstrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 30));
+		expect(sesja(widokDnia(s, o(9)).bloki)).toMatchObject({ podpis: '1', praca: 30 * min, trwa: false });
+		const ponad = zacznij(pustyStan(), 'praca', 30, o(8));
+		expect(sesja(widokDnia(ponad, o(8) + 275 * min).bloki)).toMatchObject({ podpis: 'extra', praca: 5 * min, trwa: true });
 	});
 });
