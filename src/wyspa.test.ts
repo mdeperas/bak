@@ -9,6 +9,7 @@ describe('wyspa dla Live Activity', () => {
 	it('bez etapu: etap null, blok 1 pusty, cel dnia 4:30', () => {
 		expect(wyspa(pustyStan(), undefined, o(8))).toEqual({
 			wersja: 1,
+			teraz: o(8),
 			etap: null,
 			blok: { numer: 1, pojemnoscMs: 90 * min, pracaMs: 0, trwa: false },
 			dzien: { pracaMs: 0, celMs: 270 * min }
@@ -55,6 +56,25 @@ describe('wyspa dla Live Activity', () => {
 		const w = wyspa(zacznij(s, 'praca', 30, o(14)), undefined, o(14, 10));
 		expect(w.blok).toEqual({ numer: 'extra', pojemnoscMs: 90 * min, pracaMs: 10 * min, trwa: true });
 		expect(w.dzien.celMs).toBe(360 * min);
+	});
+
+	it('praca ponad pojemność w toku: blok 1 dalej trwa z pracą większą niż pojemność', () => {
+		const w = wyspa(zacznij(pustyStan(), 'praca', 30, o(8)), undefined, o(9, 40));
+		expect(w.blok).toEqual({ numer: 1, pojemnoscMs: 90 * min, pracaMs: 100 * min, trwa: true });
+	});
+
+	it('pauza przez północ: pauzaOd to prawdziwy początek pauzy, licznik stoi na tym samym czasie', () => {
+		const s = wstrzymaj(zacznij(pustyStan(), 'praca', 30, o(23, 40)), o(23, 50));
+		const w = wyspa(s, undefined, o(23, 59) + 30 * min);
+		expect(w.etap).toMatchObject({ start: o(23, 40), startLicznika: o(23, 40), pauzaOd: o(23, 50) });
+		expect(w.blok).toMatchObject({ numer: 1, pracaMs: 0, trwa: false });
+	});
+
+	it('praca przez północ: blok i dzień liczą od północy, start etapu bez zmian', () => {
+		const w = wyspa(zacznij(pustyStan(), 'praca', 30, o(23, 50)), undefined, o(23, 59) + 11 * min);
+		expect(w.etap).toMatchObject({ start: o(23, 50), startLicznika: o(23, 50), przekroczony: false });
+		expect(w.blok.pracaMs).toBe(10 * min);
+		expect(w.dzien.pracaMs).toBe(10 * min);
 	});
 
 	it('nie zmienia stanu wejściowego', () => {
