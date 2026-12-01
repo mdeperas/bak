@@ -37,6 +37,7 @@ export interface Srodowisko {
 	dziennik: MagazynDziennika;
 	zapas: MagazynZapasu;
 	akceptacja: MagazynZapasu;
+	tonPrzerw: MagazynZapasu;
 	schowek: Schowek;
 	potwierdz(pytanie: string): boolean;
 	udostepnij(plik: File): Promise<WynikEksportu>;
@@ -128,22 +129,22 @@ const zapasLocalStorage: MagazynZapasu = {
 	zapisz: (tekst) => localStorage.setItem(kluczZapasu, tekst)
 };
 
-const kluczAkceptacji = 'bak.akceptacja';
-
-const akceptacjaLocalStorage: MagazynZapasu = {
-	wczytaj: () => {
-		try {
-			return localStorage.getItem(kluczAkceptacji);
-		} catch {
-			return null;
+function bezpiecznyKlucz(klucz: string): MagazynZapasu {
+	return {
+		wczytaj: () => {
+			try {
+				return localStorage.getItem(klucz);
+			} catch {
+				return null;
+			}
+		},
+		zapisz: (tekst) => {
+			try {
+				localStorage.setItem(klucz, tekst);
+			} catch {}
 		}
-	},
-	zapisz: (tekst) => {
-		try {
-			localStorage.setItem(kluczAkceptacji, tekst);
-		} catch {}
-	}
-};
+	};
+}
 
 const schowekPrzegladarki: Schowek = {
 	async kopiuj(tekst) {
@@ -225,7 +226,8 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		magazyn: magazynLocalStorage,
 		dziennik: dziennikLocalStorage,
 		zapas: zapasLocalStorage,
-		akceptacja: akceptacjaLocalStorage,
+		akceptacja: bezpiecznyKlucz('bak.akceptacja'),
+		tonPrzerw: bezpiecznyKlucz('bak.przerwy.ton'),
 		schowek: podrobki.schowek ?? schowekPrzegladarki,
 		potwierdz: (pytanie) => confirm(pytanie),
 		udostepnij: udostepnijLubPobierz,

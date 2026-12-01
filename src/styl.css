@@ -287,6 +287,32 @@ body:has(.glowny:not([hidden])) {
 .dzien-sumy .cel-dnia {
 	font-size: 0.72rem;
 }
+.cel-przerw {
+	display: block;
+	margin-top: 0.15rem;
+	letter-spacing: 0;
+	text-transform: none;
+	white-space: nowrap;
+}
+:is(.cel-przerw, .znak-przerw) {
+	color: var(--tekst-drugi);
+	font-size: 0.62rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.znak-przerw {
+	font-size: 0.72rem;
+}
+.znak-przerw:empty {
+	display: none;
+}
+.suma-dnia[data-limit='wZakresie'] :is(.cel-przerw, .znak-przerw) {
+	color: var(--przerwa-napis);
+}
+.suma-dnia[data-limit='powyzej'] :is(.cel-przerw, .znak-przerw),
+.suma-dnia[data-limit='powyzej'] [data-suma='przerwy'] {
+	color: var(--bursztyn);
+}
 .sesja[data-trwa='true'],
 .suma-dnia[data-trwa='true'] {
 	border-color: var(--k);
@@ -769,8 +795,10 @@ body:has(.glowny:not([hidden])) {
 	background: none;
 }
 .sterowanie {
+	position: relative;
 	margin-top: auto;
 	display: grid;
+	grid-template-columns: 1fr 1fr 0.75fr;
 	gap: 0.5rem;
 }
 .przycisk {
@@ -808,17 +836,14 @@ body:has(.glowny:not([hidden])) {
 .przycisk:disabled:active {
 	transform: none;
 }
-.etapy {
-	position: relative;
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 0.5rem;
-}
 .wybor {
 	display: contents;
 }
 .wybor > .przycisk {
-	min-height: 3.25rem;
+	display: grid;
+	place-content: center;
+	gap: 0.15rem;
+	min-height: 3.9rem;
 	border-color: transparent;
 	background: var(--metal-ciemny) padding-box, var(--metal) border-box;
 	box-shadow: 0 4px 0 #262927, 0 6px 14px rgb(0 0 0 / 0.55);
@@ -829,14 +854,19 @@ body:has(.glowny:not([hidden])) {
 .wybor > .przycisk:active {
 	box-shadow: 0 1px 0 #262927;
 }
-.wybor > .przycisk::after {
+.dlugosc {
+	font-family: var(--cyfry-lcd);
+	font-size: 0.85rem;
+	letter-spacing: 0.04em;
+	line-height: 1;
+}
+.wybor > .przycisk[data-wybor='true'] .dlugosc::after {
 	content: '';
 	display: inline-block;
-	margin-left: 0.55rem;
-	border: 0.35rem solid transparent;
+	margin-left: 0.35rem;
+	border: 0.3rem solid transparent;
 	border-bottom-color: currentColor;
-	vertical-align: 0.2rem;
-	transition: transform 0.15s ease;
+	vertical-align: 0.15rem;
 }
 .glowny[data-rodzaj='brak'] .wybor > .przycisk {
 	box-shadow: 0 4px 0 #262927, 0 0 16px color-mix(in srgb, var(--k) 35%, transparent);
@@ -849,8 +879,8 @@ body:has(.glowny:not([hidden])) {
 	background: linear-gradient(var(--k), var(--k)) padding-box, var(--metal) border-box;
 	color: #0b1a1e;
 }
-.wybor > .przycisk[aria-expanded='true']::after {
-	transform: translateY(0.35rem) rotate(180deg);
+.wybor > .przycisk[aria-expanded='true'] .dlugosc::after {
+	transform: translateY(0.3rem) rotate(180deg);
 }
 .opcje {
 	--k: var(--praca);
@@ -888,58 +918,27 @@ body:has(.glowny:not([hidden])) {
 	font-size: 0.8rem;
 	font-weight: 700;
 }
-.transport {
+.przycisk.stop {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 0.5rem;
-	margin-top: 0.35rem;
-}
-.transport .przycisk::before {
-	content: attr(data-nadruk);
-	position: absolute;
-	bottom: calc(100% + 0.2rem);
-	left: 0;
-	right: 0;
-	color: var(--nadruk);
-	font-size: 0.55rem;
-	font-weight: 800;
-	letter-spacing: 0.2em;
-	line-height: 1;
-	text-align: center;
-}
-.transport .przycisk {
-	position: relative;
-	display: grid;
-	place-items: center;
-	min-height: 3rem;
+	place-content: center;
+	justify-items: center;
+	gap: 0.15rem;
+	min-height: 3.9rem;
 	border-color: #f4f5f1;
 	background: #d3d6d0 linear-gradient(180deg, #f7f8f4, #c4c7c1 46%, #dcdfd9 54%, #a9ada7);
 	box-shadow: 0 4px 0 #5c5f68, 0 6px 14px rgb(0 0 0 / 0.55);
 	color: #111216;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	font-size: 0.75rem;
 }
-.transport .przycisk.start {
-	--k: var(--akcent);
-	--k-napis: var(--akcent-napis);
-	border-color: var(--k-napis);
-	background: var(--k) linear-gradient(180deg, var(--k-napis), var(--k));
-	box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 45%, #000), 0 6px 18px color-mix(in srgb, var(--k) 35%, transparent);
-	color: #160605;
-}
-.transport .przycisk.start[data-rodzaj='praca'] {
-	--k: var(--praca);
-	--k-napis: var(--praca-napis);
-}
-.transport .przycisk.start[data-rodzaj='przerwa'] {
-	--k: var(--przerwa);
-	--k-napis: var(--przerwa-napis);
-}
-.transport svg {
-	width: 1.6rem;
-	height: 1.6rem;
+.przycisk.stop svg {
+	width: 1.5rem;
+	height: 1.5rem;
 	fill: currentColor;
 }
-.transport .przycisk:disabled,
-.transport .przycisk:disabled:active {
+.przycisk.stop:disabled,
+.przycisk.stop:disabled:active {
 	opacity: 1;
 	border: 2px dashed var(--wylaczony-ramka);
 	background: var(--wylaczony-tlo);
@@ -1285,8 +1284,8 @@ body:has(.glowny:not([hidden])) {
 		display: none;
 	}
 	.wybor > .przycisk,
-	.transport .przycisk {
-		min-height: 2.75rem;
+	.przycisk.stop {
+		min-height: 3.25rem;
 	}
 }
 .menu-lista [aria-disabled='true'] {

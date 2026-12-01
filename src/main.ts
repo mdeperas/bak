@@ -1,4 +1,4 @@
-import { cofnijDolewke, czas, dekoduj, koniecBloku, MINUTA, najwiecejWBloku, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
+import { cofnijDolewke, czas, dekoduj, koniecBloku, MINUTA, najwiecejWBloku, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wPauzie, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujAkceptacje, moznaZaakceptowac, zaakceptowany } from './akceptacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
@@ -7,7 +7,8 @@ import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, celDnia, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
 import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
 import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
-import { przelaczRodzaj, start, transport } from './sterowanie';
+import { stuknijRodzaj, WYBIERZ_DLUGOSC, wyborRodzaju } from './sterowanie';
+import { limitPrzerw, tonPrzerw } from './przerwy';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
@@ -61,10 +62,8 @@ const dopisekNadwyzki = $<HTMLElement>(glowny, '.dopisek');
 const nazwa = $<HTMLElement>(glowny, '.nazwa');
 const listaPaskow = $<HTMLOListElement>(glowny, '.paski');
 const komunikat = $<HTMLElement>(glowny, '.komunikat');
-const przyciskStartu = $<HTMLButtonElement>(glowny, '[data-akcja="start"]');
 const stop = $<HTMLButtonElement>(glowny, '[data-akcja="stop"]');
 const cofnij = $<HTMLButtonElement>(glowny, '[data-akcja="cofnij"]');
-const pauza = $<HTMLButtonElement>(glowny, '[data-akcja="pauza"]');
 const przyciskMenu = $<HTMLButtonElement>(glowny, '#menu-przycisk');
 const listaMenu = $<HTMLElement>(glowny, '#menu-lista');
 const pozycjaPoprawy = $<HTMLButtonElement>(listaMenu, '[data-akcja="popraw"]');
@@ -85,6 +84,7 @@ const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik'
 const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: [...PLAN.praca, FREESTYLE], przerwa: [...PLAN.przerwy, FREESTYLE] };
 const opisFazy: Partial<Record<Faza, string>> = { przekroczony: ' · po czasie' };
 const nazwaDlugosci = (minuty: number) => (minuty === FREESTYLE ? 'Freestyle' : `${minuty} min`);
+const krotkaDlugosc = (minuty: number) => (minuty === FREESTYLE ? 'Free' : String(minuty));
 
 type Rozwijane = Rodzaj | 'menu';
 
@@ -106,6 +106,10 @@ const rozwijane: Record<Rozwijane, Rozwijany> = {
 	przerwa: rozwijany('.wybor[data-rodzaj="przerwa"]')
 };
 let rozwiniete: Rozwijane | undefined;
+const dlugosciNaPrzyciskach: Record<Rodzaj, HTMLElement> = {
+	praca: $<HTMLElement>(rozwijane.praca.przycisk, '.dlugosc'),
+	przerwa: $<HTMLElement>(rozwijane.przerwa.przycisk, '.dlugosc')
+};
 
 const pozycjeMenu = () => [...listaMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([hidden])')];
 
@@ -127,10 +131,12 @@ function zwinIWrocDo() {
 
 for (const [klucz, { przycisk, obszar }] of Object.entries(rozwijane) as [Rozwijane, Rozwijany][]) {
 	przycisk.addEventListener('click', () => {
-		const przelaczony = klucz === 'menu' ? undefined : przelaczRodzaj(stan, klucz, srodowisko.teraz());
-		if (!przelaczony) return rozwin(rozwiniete === klucz ? undefined : klucz);
+		const przelaczRozwiniecie = () => rozwin(rozwiniete === klucz ? undefined : klucz);
+		if (klucz === 'menu') return przelaczRozwiniecie();
+		const wynik = stuknijRodzaj(stan, klucz, srodowisko.teraz());
+		if (wynik === WYBIERZ_DLUGOSC) return przelaczRozwiniecie();
 		rozwin();
-		zmien(przelaczony);
+		zmien(wynik);
 	});
 	obszar.addEventListener('focusout', (zdarzenie) => {
 		const dokad = zdarzenie.relatedTarget as Node | null;
@@ -318,6 +324,27 @@ function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['e
 	wartosc.closest<HTMLElement>('.suma-dnia')!.dataset.trwa = String(etap?.rodzaj === rodzajSumy[suma] && !etap.pauza);
 }
 
+const poleCeluPrzerw = $<HTMLElement>(glowny, '.cel-przerw');
+const znakPrzerw = $<HTMLElement>(glowny, '.znak-przerw');
+
+function pokazLimitPrzerw(przerwyMs: number) {
+	const limit = limitPrzerw(przerwyMs);
+	poleCeluPrzerw.textContent = limit.zakres;
+	znakPrzerw.textContent = limit.znak;
+	poleCeluPrzerw.closest<HTMLElement>('.suma-dnia')!.dataset.limit = limit.stan;
+}
+
+let dzienTonuPrzerw = srodowisko.tonPrzerw.wczytaj();
+
+function pilnujLimituPrzerw(teraz: number) {
+	const etap = stan.etap;
+	const decyzja = tonPrzerw(osDzisiaj(stan, teraz).przerwy, etap?.rodzaj === 'przerwa' && !wPauzie(etap), kluczDnia(teraz), dzienTonuPrzerw);
+	if (!decyzja) return;
+	if (decyzja === 'zagraj') srodowisko.dzwiek.zagraj('ostrzezenie');
+	dzienTonuPrzerw = kluczDnia(teraz);
+	srodowisko.tonPrzerw.zapisz(dzienTonuPrzerw);
+}
+
 const przyciskAkceptacji = $<HTMLButtonElement>(glowny, '.akceptuj');
 
 function zaakceptuj() {
@@ -369,6 +396,7 @@ function rysujGlowny(teraz: number) {
 	pokazKoniecBloku(teraz);
 	pokazSume('praca', os.praca, etap);
 	pokazSume('przerwy', os.przerwy, etap);
+	pokazLimitPrzerw(os.przerwy);
 	poleCeluDnia.textContent = celDnia(w.pojemnosc, w.nadwyzkaDnia);
 	const poCzasie = etap?.faza === 'przekroczony';
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
@@ -388,16 +416,17 @@ function rysujGlowny(teraz: number) {
 	} else {
 		cyfry.textContent = stoper(etap.uplynelo);
 		const dlugosc = etap.freestyle ? ' · Freestyle' : ` ${etap.minuty}`;
-		nazwa.textContent = etap.pauza ? 'Pauza' : `${nazwaRodzaju[etap.rodzaj]}${dlugosc}${opisFazy[etap.faza] ?? ''}`;
+		nazwa.textContent = etap.pauza ? `Pauza · ${nazwaRodzaju[etap.rodzaj]} wznawia` : `${nazwaRodzaju[etap.rodzaj]}${dlugosc}${opisFazy[etap.faza] ?? ''}`;
 		postep.setAttribute('stroke-dashoffset', String(1 - etap.pierscien));
 	}
 	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
-	for (const rodzaj of ['praca', 'przerwa'] as const) rozwijane[rodzaj].przycisk.dataset.trwa = String(etap?.rodzaj === rodzaj);
-	const dostepne = transport(stan, teraz);
-	przyciskStartu.dataset.rodzaj = stan.etap?.rodzaj ?? stan.ostatni?.rodzaj ?? 'brak';
-	przyciskStartu.disabled = !dostepne.start;
-	pauza.disabled = !dostepne.pauza;
-	stop.disabled = !dostepne.stop;
+	for (const rodzaj of ['praca', 'przerwa'] as const) {
+		const { przycisk } = rozwijane[rodzaj];
+		przycisk.dataset.trwa = String(etap?.rodzaj === rodzaj);
+		przycisk.dataset.wybor = String(etap?.rodzaj === rodzaj && !etap.pauza);
+		dlugosciNaPrzyciskach[rodzaj].textContent = krotkaDlugosc(wyborRodzaju(stan, rodzaj).minuty);
+	}
+	stop.disabled = !etap;
 	cofnij.hidden = !w.moznaCofnacDolewke;
 	pozycjaPoprawy.setAttribute('aria-disabled', String(!!stan.etap));
 	podpowiedzPoprawy.hidden = !stan.etap;
@@ -689,6 +718,7 @@ function tik() {
 	const biezacaChwila = chwila(stan, teraz);
 	if (tykniecie(poprzedniaChwila, biezacaChwila)) srodowisko.dzwiek.zagraj('odliczanie');
 	poprzedniaChwila = biezacaChwila;
+	pilnujLimituPrzerw(teraz);
 	const doOstrzezenia = ostrzezenie(stan, teraz);
 	if (doOstrzezenia === 'zagraj') srodowisko.dzwiek.zagraj('ostrzezenie');
 	if (doOstrzezenia) return zmien(ostrzezony(stan, doOstrzezenia !== 'uzbroj'));
@@ -700,8 +730,6 @@ const akcje: Record<string, () => void> = {
 	stop: () => zmien(zatrzymaj(stan, srodowisko.teraz())),
 	dolej: () => zmien(dolej(stan, srodowisko.teraz())),
 	cofnij: () => zmien(cofnijDolewke(stan, srodowisko.teraz())),
-	start: () => zmien(start(stan, srodowisko.teraz())),
-	pauza: () => zmien(wstrzymaj(stan, srodowisko.teraz())),
 	wyzeruj: () => {
 		if (srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
 	},

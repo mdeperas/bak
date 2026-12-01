@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { dekoduj, wstrzymaj } from '../src/bak';
 
 export interface Nagranie {
 	sygnaly: string[];
@@ -54,10 +55,27 @@ export async function minie(page: Page, minuty: number) {
 export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
 
 export async function etap(page: Page, rodzaj: 'Praca' | 'Przerwa', minuty: number | 'Freestyle') {
+	const glowny = przycisk(page, rodzaj);
 	const opcja = przycisk(page, `${rodzaj} ${typeof minuty === 'number' ? `${minuty} min` : minuty}`);
-	await przycisk(page, rodzaj).click();
-	if (!(await opcja.isVisible())) await przycisk(page, rodzaj).click();
+	const trwa = async () => (await glowny.getAttribute('data-wybor')) === 'true';
+	if (!(await trwa())) {
+		await glowny.click();
+		if ((await trwa()) && (await glowny.locator('.dlugosc').textContent()) === (minuty === 'Freestyle' ? 'Free' : String(minuty))) return;
+	}
+	await glowny.click();
 	await opcja.click();
+}
+
+export async function wstrzymajZapisem(page: Page) {
+	const { tekst, teraz, telefon } = await page.evaluate(() => ({
+		tekst: localStorage.getItem('bak.stan'),
+		teraz: Date.now(),
+		telefon: [...document.querySelectorAll('style')].some((styl) => styl.textContent?.includes('--inset-gory'))
+	}));
+	const wstrzymany = JSON.stringify(wstrzymaj(dekoduj(tekst)!, teraz));
+	await page.evaluate((zapis) => localStorage.setItem('bak.stan', zapis), wstrzymany);
+	await page.reload();
+	if (telefon) await udajPaskiTelefonu(page);
 }
 
 export const dopisek = (page: Page) => page.locator('.dopisek');

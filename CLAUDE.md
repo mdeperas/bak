@@ -2,10 +2,11 @@
 
 PWA na iPhone'a (nazwa widoczna „Rytm pracy” od 30.11.2026; w kodzie, adresie `/bak/`, kluczach `bak.*` i cache SW zostaje „bak”): dzień 4,5 h czystej pracy (3 bloki × 90 min), który się NAPEŁNIA: w lewym górnym rogu „Praca 2 0:47 / 1:30” (praca w bieżącym bloku, czerwony,
 przy extra bloku podpis „extra”), obok drugorzędna kolumna „Dziś”: praca dnia z celem „2:18 / 4:30” i „Przerwy” (zielony), pod nimi paski bloków jako oś czasu z szablonem [praca 30][przerwa 10][praca 30][przerwa 10][praca 30]
-i „długa przerwa 20–30 min” między paskami. Praca jest wszędzie czerwona, przerwa zielona. Ręczne etapy:
-„Praca” rozwija 20/25/30/Freestyle, „Przerwa” 5/10/Freestyle (wybór od razu startuje; stuknięcie drugiego rodzaju w trakcie etapu od razu
-przełącza na jego ostatni wybór), licznik etapu zawsze liczy od 0:00 w górę, transport ▶ ⏸ ■ jak w magnetowidzie (▶ wznawia pauzę albo powtarza
-ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), „+1,5 h extra blok” (kolejny zwykły pasek z podpisem „extra”),
+i „długa przerwa 20–30 min” między paskami. Praca jest wszędzie czerwona, przerwa zielona. Na dole tylko trzy duże przyciski w jednym rzędzie:
+„Praca 25” (czerwony), „Przerwa 5” (zielony), „■ Stop” (jasny klawisz). Stuknięcie Praca/Przerwa od razu startuje ostatnio użytą długość
+tego rodzaju (bez historii 20 / 5) albo przełącza z drugiego rodzaju; stuknięcie w trwający etap tego samego rodzaju (wtedy na przycisku ▴)
+rozwija 20/25/30/Freestyle albo 5/10/Freestyle, a wybór startuje etap od nowa. Licznik etapu zawsze liczy od 0:00 w górę. W UI nie ma ▶ ani ⏸
+(od 1.12.2026); pauza zostaje tylko w logice i w zapisie (stary stan). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), „+1,5 h extra blok” (kolejny zwykły pasek z podpisem „extra”),
 „Cofnij extra blok” (dopóki ostatni nie zaczął się zużywać), „Popraw czas bloku”, „Przenieś dane”, „Resetuj dzień”. Wzór techniczny i wizualny: PWA minutnika
 (`/Volumes/Main Drive Nowy/Repositories/minutnik/web`, tam nic nie zmieniamy).
 
@@ -25,7 +26,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   `bin/generuj-ikony <ścieżka.png>` dokłada AppIcon 1024 bez przezroczystości (JPEG → `sips`) dla `bak-ios`. Tytuł, manifest i ikony pilnuje `e2e/nazwa.spec.ts`.
 - Styl „zegarek LCD z lat 80”: fonty DSEG7/DSEG14 Classic Bold (OFL 1.1, `src/fonty/` z `DSEG-LICENSE.txt`, bez CDN; Vite dokłada je do `dist/assets`,
   więc trafiają do precache). Cyfry 7-segmentowe z bladymi „wyłączonymi” segmentami (`.cyfry::before` z `data-duch`, cyfry zamienione na 8),
-  wyświetlacz w metalowej ramce (`--metal`, `--lcd`), złote nadruki (`--nadruk`, START/PAUZA/STOP z `data-nadruk`). Bez nazw marek i kopii modeli.
+  wyświetlacz w metalowej ramce (`--metal`, `--lcd`), złote nadruki (`--nadruk`). Bez nazw marek i kopii modeli.
   Pierścień etapu to segmentowy tor dookoła wyświetlacza (ścieżka SVG `pathLength="1"`, `preserveAspectRatio="none"`, przerwy rysuje `.segmenty`);
   klasy `.pierscien`/`.postep` zostały dla testów i animacji. `e2e/paski.spec.ts` pilnuje ≥ 200 px szerokości wyświetlacza i wczytanego DSEG7.
 
@@ -46,7 +47,8 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
     Plan dnia zrobiony = wszystkie zaplanowane bloki zamknięte. `bak-ios` bierze blok z `window.rytmWyspa()` (niżej); po staremu (90 narastająco) liczy tylko przy starej wersji PWA z cache.
   - Duża przerwa: po etapie pracy, który zamknął blok, przerwa < 20 min do następnej pracy daje ostrzeżenie, nie blokuje.
   - Dzień = lokalna data startu etapu; etap trwający o północy kończy się o północy. „Resetuj dzień” (menu ☰, z potwierdzeniem) czyści tylko dzisiaj.
-  - Pauza (`wstrzymaj`/`wznow`): zamyka bieżący odcinek, etap zostaje z `pauzaOd`; odliczanie i bak stoją, po wznowieniu nowy odcinek,
+  - Pauza (`wstrzymaj`/`wznow`, w UI tylko wczytana ze starego zapisu: „Pauza · Praca wznawia”, Praca/Przerwa wznawia albo zaczyna nowy, Stop kończy;
+    e2e stawia ją przez `wstrzymajZapisem` z `e2e/podrobki.ts`): zamyka bieżący odcinek, etap zostaje z `pauzaOd`; odliczanie i bak stoją, po wznowieniu nowy odcinek,
     czas pauzy w `wstrzymane`, przedział w `dni[…].pauzy`. Pauza nie jest przerwą: odcinki pracy rozdzielone tylko pauzą liczą się jak
     jeden, a czas pauzy nie wlicza się do dużej przerwy. Stop albo nowy etap w pauzie kończy pauzowany etap.
   - Korekta bloku (`poprawBlok(stan, blok, pracaMs, teraz)`; okno pyta „Praca w bloku (min)”, zakres 0–pojemność, a dla zamkniętego bloku z nadwyżką do jego pracy):
@@ -66,8 +68,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - `src/stoper.ts`: czysty odczyt licznika etapu (`odczyt`): upływ od 0:00 w górę, próg = cel albo przypomnienie Freestyle (25 min pracy,
   10 min przerwy), nadwyżka po celu („+M:SS”), ułamek pierścienia i faza (`trwa`, `ostatniaMinuta`, `przekroczony`, `przypomniany`). Test: `src/stoper.test.ts`.
   - Freestyle w zapisie to `minuty: 0` (w `etap`, `ostatni` i odcinkach) — bez nowego pola, stara wersja apki czyta to jak etap 0 min.
-  - Kolor etapu: praca czerwona (`--praca`), przerwa zielona (`--przerwa`) — pierścień, cyfry, sumatory, odcinki, przyciski, ▶ (kolor etapu,
-    który wznowi). Po celu licznik nie staje: pierścień i „+M:SS” jasne (`--jasny`) i migają (bez migania przy `prefers-reduced-motion`),
+  - Kolor etapu: praca czerwona (`--praca`), przerwa zielona (`--przerwa`) — pierścień, cyfry, sumatory, odcinki, przyciski. Po celu licznik nie staje: pierścień i „+M:SS” jasne (`--jasny`) i migają (bez migania przy `prefers-reduced-motion`),
     cyfry zostają w kolorze etapu; praca dalej się dolicza. Freestyle: pierścień zapełnia się względem 25/10 min, potem stoi pełny na bursztynowo, bez jasnej obwódki i bez 3-2-1.
 - `src/sygnaly.ts`: ostrzeżenie 5 min przed końcem bieżącego bloku (wg jego pojemności), tylko w pracy (raz na blok: flaga `ostrzezony` wraca na `false`, gdy do końca bloku znów jest > 5 min — `'uzbroj'`; spóźnione o > 2 s = bez dźwięku,
   sam komunikat „Zostało 5 min” z `widokDnia`), tyknięcia 3-2-1 przed celem (między dwoma tikami, jak w minutniku), ostatnia minuta przed celem
@@ -75,8 +76,13 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - `src/zdarzenia.ts`: zdarzenia do mikroanimacji z porównania dwóch kolejnych rysowań (start etapu, koniec etapu = wejście w „po czasie”,
   bloki, które właśnie się zapełniły); pierwsze rysowanie niczego nie animuje. Widok dokłada klasy `zdarzenie-*`, CSS animuje tylko przy
   `prefers-reduced-motion: no-preference`. Test: `src/zdarzenia.test.ts`, `e2e/animacje.spec.ts`.
-- `src/sterowanie.ts`: aktywność ▶ ⏸ ■ i akcja ▶ (wznów albo ostatni wybór `stan.ostatni`, zapisywany przez `zacznij`, także Freestyle);
-  `przelaczRodzaj`: drugi rodzaj w trakcie etapu (także w pauzie) startuje ostatnią długość tego rodzaju z historii, bez historii pierwszą z planu (20 / 5). Test: `src/sterowanie.test.ts`.
+- `src/sterowanie.ts`: `stuknijRodzaj` — bez etapu albo w etapie drugiego rodzaju (także w pauzie) startuje `wyborRodzaju` (`stan.ostatni` tego rodzaju,
+  inaczej najpóźniejszy odcinek tego rodzaju, bez historii 20 / 5; etap < 1 s nie trafia do historii, więc jego długość pamięta tylko `ostatni`);
+  w pauzie tego samego rodzaju wznawia (`wznow`); w trwającym etapie tego samego rodzaju zwraca `WYBIERZ_DLUGOSC` (widok rozwija długości). Test: `src/sterowanie.test.ts`.
+- `src/przerwy.ts`: limit przerw dnia 1:30–2:10 (`ZAKRES_PRZERW`, stały, extra bloki go nie zmieniają, choć cel pracy „/ 4:30” rośnie z nimi): `limitPrzerw` → `ponizej`
+  (sam zakres, szary), `wZakresie` (zielony, ✓), `powyzej` (bursztyn, „+M:SS”). W kolumnie „Dziś” zakres stoi pod napisem „Przerwy”, znak obok sumy.
+  `tonPrzerw`: przy przekroczeniu 2:10 w trakcie przerwy jeden ton `ostrzezenie`, raz dziennie; dzień zapisany w osobnym kluczu `localStorage` `bak.przerwy.ton`
+  (brak = jeszcze nie grał; przekroczenie poza przerwą tylko zapamiętuje). Test: `src/przerwy.test.ts`, `e2e/przerwy.spec.ts`.
 - `src/paski.ts`: opis pasków (podpis „1”/„2”/„3”/„extra”, stan, etykieta dostępności „Blok 2: w toku, praca 0:45 z 1:25” (cel = pojemność bloku), obok paska praca
   zrobiona w bloku „0:45” w dół do minuty, zakończony blok „✓ 9:05–10:50” — sama „✓ 1:30”, gdy start znany tylko z korekty; `aktywny` = pierwszy
   niezrobiony blok, jego pasek jest wyższy; `sesja` = blok do rogu: aktywny, a po całym dniu ostatni, z pracą w bloku, jego pojemnością i podpisem) i długiej przerwy (`dlugaPrzerwa`: czas albo „20–30 min”, od 20 min `wystarczy`; pusta i nie najbliższa
@@ -118,7 +124,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   teraz `playback`), uśpienie kontekstu 2 s po ostatnim tonie, dopiero potem powrót na `ambient` — tyknięcia 3-2-1 i koniec to jedna seria, jedno przełączenie.
   `AudioContext` dopiero przy dotknięciu (iOS wymaga gestu). WebKit mapuje `transient` na tę samą kategorię co `ambient` (`AmbientSound`),
   a przełącznik wyciszenia omija tylko `playback` — za cenę możliwego zatrzymania YouTube przy sygnale. Test: `src/dzwiek.test.ts`.
-- Granice: `src/srodowisko.ts` (zegar, interwał, widoczność, Web Audio, Wake Lock, `localStorage` (także `bak.akceptacja`), `confirm`, udostępnianie pliku, rejestracja SW).
+- Granice: `src/srodowisko.ts` (zegar, interwał, widoczność, Web Audio, Wake Lock, `localStorage` (także `bak.akceptacja` i `bak.przerwy.ton`), `confirm`, udostępnianie pliku, rejestracja SW).
   Podróbki e2e: `window.__bakPodrobki` tylko przez `page.addInitScript` (`e2e/podrobki.ts`: dźwięk i Wake Lock nagrywane, `podrobUdostepnianie`);
   czas przez `page.clock` Playwrighta. W widoku bez `if e2e`.
 - PWA offline: `vite.config.ts` po buildzie dopisuje `dist/sw.js` (`src/precache.ts`, cache `bak-<wersja>-<skrót>`, wersja = `git rev-parse --short HEAD`
@@ -141,13 +147,14 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W5 Tryb samolotowy, zamknięcie i start z ikony → apka działa, stan zostaje.
 - W6 „Praca” → 20 → w ostatnich 3 s przed 20:00 trzy tyknięcia, potem sygnał końca. Krótki potrójny pisk (inny niż koniec etapu) i „Zostało 5 min”
   dopiero 5 min przed końcem bloku 90 min (np. przy 85 min pracy dnia), nie przed końcem etapu.
-- W7 ⏸ → zamknięcie apki (przesunięcie w górę) → po kilku minutach start z ikony → wciąż „Pauza”, cyfry, sumy i paski bez zmian; ▶ liczy dalej.
+- W7 Stara pauza: Safari ze starym stanem w pauzie (albo „Przenieś dane” z takim stanem) → „Pauza · Praca wznawia”, cyfry stoją; „Praca” liczy dalej
+  od tego samego czasu; drugi raz z pauzą: „Przerwa” zaczyna przerwę od 0:00; „■” kończy etap.
 - W8 Start z ikony: „Rytm pracy”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
 - W9 ☰ → „Tydzień”, „+1,5 h extra blok”, „Popraw czas bloku”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu; po extra bloku jest „Cofnij extra blok”.
-- W10 „Praca” → 20/25/30/Freestyle nad przyciskiem, trafialne kciukiem; wybór startuje; „Przerwa” → 5/10/Freestyle. W trakcie pracy jedno
-  stuknięcie „Przerwa” od razu zaczyna przerwę (ostatnią długość), drugie rozwija długości. „Praca” czerwona, „Przerwa” zielona. ▶ ⏸ ■: aktywne jak jasne klawisze magnetowidu
-  (▶ w kolorze etapu, który wznowi), nieaktywne „wciśnięte” z przerywanym konturem i szarą ikoną, wyraźnie widoczne także w słońcu (`e2e/kontrast.spec.ts`: ≥ 3:1);
-  po ■ ▶ zaczyna ten sam etap od nowa.
+- W10 Na dole tylko „Praca 20”, „Przerwa 5” i „■ Stop” w jednym rzędzie, trafialne kciukiem jedną ręką. „Praca” → od razu Praca 20, na przycisku „20 ▴”;
+  drugie stuknięcie „Praca” → 20/25/30/Freestyle nad przyciskami → 30 → licznik od 0:00, przycisk „Praca 30”. „Przerwa” w trakcie pracy → od razu przerwa
+  (ostatnia długość). ■ → koniec; „Praca” → znowu 30. „Praca” czerwona, „Przerwa” zielona, Stop jak jasny klawisz magnetowidu; nieaktywny Stop „wciśnięty”
+  z przerywanym konturem i szarą ikoną, wyraźnie widoczny także w słońcu (`e2e/kontrast.spec.ts`: ≥ 3:1).
 - W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Rytmu pracy, stukanie, start etapu → YouTube gra dalej.
   „Praca” → 20 bez dotykania telefonu: alarm 5 min i sygnał końca etapu słychać mimo wyciszenia; YouTube może się wtedy zatrzymać — tak ma być.
 - W12 Paski: pusty pasek ma widoczne pięć slotów (praca 30, przerwa 10, praca 30, przerwa 10, praca 30); praca wypełnia go od lewej na czerwono,
@@ -158,17 +165,16 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
 - W13 Korekta: po pracy ■, ☰ → „Popraw czas bloku” → blok 1, praca w bloku 80 → „Zapisz” → obok paska 1 „1:20”, suma „Praca” i Tydzień liczą to samo; „Anuluj”
   nic nie zmienia. Stuknięcie paska → „Oznacz jako wykonany” → „✓”; po zamknięciu i starcie z ikony stan zostaje. W trakcie etapu pozycja
   w menu i dwa pierwsze przyciski arkusza szare z „Najpierw zatrzymaj etap ■”. Klawiatura numeryczna przy polu minut, arkusz nad paskiem home.
-- W14 Godziny bloków: praca → ⏸ → ▶ → przerwa → praca, aż blok się zapełni → pasek z czerwono-zielonym przebiegiem i jasnym konturem, obok „✓ HH:MM–HH:MM”.
-  Przerwa zaraz po bloku napełnia „długą przerwę” pod paskiem na zielono i pokazuje „0:12”; od 20 min napis jaśnieje; suma „Przerwy” rośnie razem z nią. Stuknięcie → „Blok 1”: start, koniec, praca 1 h 30 min, przerwy i pauzy, lista etapów z godzinami i „⏸ Pauza”; „Zamknij” wraca do paska.
+- W14 Godziny bloków: praca → przerwa → praca, aż blok się zapełni → pasek z czerwono-zielonym przebiegiem i jasnym konturem, obok „✓ HH:MM–HH:MM”.
+  Przerwa zaraz po bloku napełnia „długą przerwę” pod paskiem na zielono i pokazuje „0:12”; od 20 min napis jaśnieje; suma „Przerwy” rośnie razem z nią. Stuknięcie → „Blok 1”: start, koniec, praca 1 h 30 min, przerwy i pauzy, lista etapów z godzinami (i „⏸ Pauza” przy starym zapisie z pauzą); „Zamknij” wraca do paska.
   Pasek w toku → arkusz z „Szczegóły”. Po „Oznacz jako wykonany” dopisana praca w szczegółach jako „korekta” bez godzin. Po zamknięciu i starcie z ikony to samo.
 - W15 Mikroanimacje: wybór „Praca 20” → pierścień lekko „wskakuje”; koniec etapu → pierścień podskakuje razem z sygnałem; blok się zapełnia →
   jego pasek błyska jasno. Ustawienia → Dostępność → Ruch → „Ogranicz ruch” → żadnej z nich (i bez pulsu ostatniej minuty).
   Sumatory i paski w jednej karcie, komunikat (np. „Zostało 5 min”) w bursztynowej pigułce nad przyciskami.
 - W16 Freestyle: „Praca” → „Freestyle” → licznik od 0:00, pierścień zapełnia się przez 25 min; po 25 min jeden cichy ton (słychać mimo wyciszenia),
-  licznik leci dalej na bursztynowo, bez jasnej obwódki; ■ → ▶ zaczyna znów Freestyle. „Przerwa” → „Freestyle” → ton po 10 min, suma „Praca” stoi.
+  licznik leci dalej na bursztynowo, bez jasnej obwódki; ■ → „Praca” zaczyna znów Freestyle („Praca Free”). „Przerwa” → „Freestyle” → ton po 10 min, suma „Praca” stoi.
 - W17 Wygląd LCD w słońcu i w ciemności: cyfry etapu czytelne z odległości ręki, blade „ósemki” w tle widoczne, ale nie mylą się z czasem;
-  praca czerwona i przerwa zielona rozróżnialne także w słońcu, przekroczenie celu (jasna migająca obwódka) nie myli się z pracą; nadruki START/PAUZA/STOP
-  nad klawiszami; segmentowy tor dookoła wyświetlacza rośnie od góry środka zgodnie z ruchem wskazówek.
+  praca czerwona i przerwa zielona rozróżnialne także w słońcu, przekroczenie celu (jasna migająca obwódka) nie myli się z pracą; segmentowy tor dookoła wyświetlacza rośnie od góry środka zgodnie z ruchem wskazówek.
 - W18 Przenieś dane: Safari → ☰ → „Przenieś dane” → „Kopiuj dane” → „Skopiowano…” (albo tekst do zaznaczenia). Skrót z ekranu początkowego (i `bak-ios`) → ☰ →
   „Przenieś dane” → „Wklej ze schowka” (iOS pokazuje dymek „Wklej”; bez niego: przytrzymaj pole → Wklej) → „Po wklejeniu: dzień 30.11, praca …, N dni historii”
   zgodne z Safari → „Zastąp dane na tym urządzeniu” → sumy, paski, etap w toku i Tydzień (także poprzedni) jak w Safari; po zamknięciu i starcie z ikony to samo.
@@ -177,7 +183,7 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   po 90 min róg zostaje na bloku 1 aż do końca etapu, a „Dziś” liczy dalej. Z extra blokiem w toku róg ma podpis „extra”.
   Zegar etapu mniejszy niż połowa ekranu, ale jego cyfry wciąż największe i czytelne z odległości ręki; róg czytelny jednym spojrzeniem.
 - W20 Do końca bloku: „Praca” → 30 → w prawym górnym rogu okna zegara mały szary napis „do końca bloku 89:59”, odlicza co sekundę, nie myli się
-  z dużymi cyframi; ⏸ → wartość stoi; „Przerwa” → napis znika; praca aż do przekroczenia 90 min bloku → bursztynowe „blok pełny” do końca etapu.
+  z dużymi cyframi; „Przerwa” → napis znika; praca aż do przekroczenia 90 min bloku → bursztynowe „blok pełny” do końca etapu.
 - W21 Akceptacja: „Praca” → 20 → po celu miga obwódka i „+M:SS”, pod nimi „Akceptuję” → stuknięcie → miganie staje, licznik i „+M:SS” lecą dalej,
   obwódka jasna i spokojna (inna niż czerwona przed celem); zamknięcie i start z ikony → dalej bez migania. Nowy etap po celu znowu miga;
   stuknięcie w sam zegar też akceptuje; kciuk trafia „Akceptuję” także tuż nad i pod napisem.
@@ -185,3 +191,5 @@ ostatni etap). Menu ☰ w nagłówku: „Tydzień” (ekran z eksportem JSON), �
   „✓ …”, róg „Praca 2 0:00 / 1:25”, paski 2 i 3 nieco krótsze (VoiceOver: „Blok 2: czeka, praca 0:00 z 1:25”), „Dziś” dalej „/ 4:30”;
   „Praca” → „do końca bloku 84:59”, „Zostało 5 min” przy 80 min w bloku 2; ☰ → „Popraw czas bloku” → blok 2 → pole minut najwyżej 85.
   Jedna długa praca 5 h → bloki 2 i 3 po 0:10, w „Dziś” „/ 4:30 · +0:50”.
+- W23 Limit przerw: w „Dziś” pod „Przerwy” szare „1:30–2:10”; przerwy razem 1:30 → zielone z ✓; ponad 2:10 w trakcie przerwy → jeden ton ostrzeżenia
+  (słychać mimo wyciszenia), suma i „+M:SS” na bursztynowo; zamknięcie i start z ikony → tego dnia bez drugiego tonu. Wszystko czytelne bez przybliżania.

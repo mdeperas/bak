@@ -48,8 +48,8 @@
 							<span class="wartosc-sumy"><b class="lcd" data-suma="praca"></b> <span class="cel-dnia"></span></span>
 						</p>
 						<p class="suma-dnia" data-rodzaj="przerwa">
-							<span class="nazwa-sumy">Przerwy</span>
-							<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b></span>
+							<span class="nazwa-sumy">Przerwy <span class="cel-przerw"></span></span>
+							<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b> <span class="znak-przerw"></span></span>
 						</p>
 					</div>
 				</div>
@@ -72,28 +72,25 @@
 				</div>
 			</section>
 			<p class="komunikat" role="status"></p>
-			<div class="sterowanie">
-				<div class="etapy">
-					<div class="wybor" data-rodzaj="praca">
-						<button type="button" class="przycisk praca" aria-expanded="false" aria-controls="opcje-praca">Praca</button>
-						<div class="opcje" id="opcje-praca" role="group" aria-label="Praca" hidden></div>
-					</div>
-					<div class="wybor" data-rodzaj="przerwa">
-						<button type="button" class="przycisk przerwa" aria-expanded="false" aria-controls="opcje-przerwa">Przerwa</button>
-						<div class="opcje" id="opcje-przerwa" role="group" aria-label="Przerwa" hidden></div>
-					</div>
+			<div class="sterowanie" role="group" aria-label="Sterowanie">
+				<div class="wybor" data-rodzaj="praca">
+					<button type="button" class="przycisk praca" aria-label="Praca" aria-describedby="dlugosc-praca" aria-expanded="false" aria-controls="opcje-praca">
+						<span class="napis-przycisku" aria-hidden="true">Praca</span>
+						<span class="dlugosc" id="dlugosc-praca"></span>
+					</button>
+					<div class="opcje" id="opcje-praca" role="group" aria-label="Praca" hidden></div>
 				</div>
-				<div class="transport" role="group" aria-label="Odtwarzanie">
-					<button type="button" class="przycisk start" data-akcja="start" data-nadruk="START" aria-label="Start" disabled>
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+				<div class="wybor" data-rodzaj="przerwa">
+					<button type="button" class="przycisk przerwa" aria-label="Przerwa" aria-describedby="dlugosc-przerwa" aria-expanded="false" aria-controls="opcje-przerwa">
+						<span class="napis-przycisku" aria-hidden="true">Przerwa</span>
+						<span class="dlugosc" id="dlugosc-przerwa"></span>
 					</button>
-					<button type="button" class="przycisk pauza" data-akcja="pauza" data-nadruk="PAUZA" aria-label="Pauza" disabled>
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.25v15H6zM13.75 4.5H18v15h-4.25z" /></svg>
-					</button>
-					<button type="button" class="przycisk stop" data-akcja="stop" data-nadruk="STOP" aria-label="Stop" disabled>
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5h13v13h-13z" /></svg>
-					</button>
+					<div class="opcje" id="opcje-przerwa" role="group" aria-label="Przerwa" hidden></div>
 				</div>
+				<button type="button" class="przycisk stop" data-akcja="stop" aria-label="Stop" disabled>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5h13v13h-13z" /></svg>
+					<span class="napis-przycisku" aria-hidden="true">Stop</span>
+				</button>
 			</div>
 			<p class="instalacja" hidden>Instalacja: Udostępnij → Do ekranu początkowego</p>
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">

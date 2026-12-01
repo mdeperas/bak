@@ -19,6 +19,6 @@ test('stuknięcie drugiego rodzaju w trakcie etapu jednym ruchem kończy bieżą
 	await expect(page.getByRole('group', { name: 'Praca' }).getByRole('button')).toHaveCount(4);
 	await przycisk(page, 'Praca Freestyle').click();
 	await przycisk(page, 'Stop').click();
-	await przycisk(page, 'Start').click();
+	await przycisk(page, 'Praca').click();
 	await expect(page.locator('.nazwa')).toHaveText('Praca · Freestyle');
 });

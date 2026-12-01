@@ -231,6 +231,7 @@ for (const [opis, rozmiar, paskiTelefonu] of [
 		};
 		await widoczneMaja44pt();
 		await przycisk(page, 'Praca').click();
+		await expect(przycisk(page, 'Praca 25 min')).toBeVisible();
 		await widoczneMaja44pt();
 		expect(await przewijanie()).toBeLessThanOrEqual(0);
 		await przycisk(page, 'Menu').click();

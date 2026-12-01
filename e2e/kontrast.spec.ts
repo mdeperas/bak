@@ -50,33 +50,26 @@ async function sprawdzNieaktywny(p: Locator) {
 	return w;
 }
 
-test('▶ ⏸ ■ nieaktywne: kontur i ikona co najmniej 3:1, wyraźnie inne niż aktywne', async ({ page }) => {
+test('nieaktywny Stop: kontur i ikona co najmniej 3:1, wyraźnie inny niż aktywny', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	const [start, pauza, stop] = ['Start', 'Pauza', 'Stop'].map((n) => przycisk(page, n));
-	for (const p of [start, pauza, stop]) await sprawdzNieaktywny(p);
+	const stop = przycisk(page, 'Stop');
+	const wylaczony = await sprawdzNieaktywny(stop);
+	expect(wylaczony.obraz).toBe('none');
 
 	await etap(page, 'Praca', 25);
-	const wylaczonyStart = await sprawdzNieaktywny(start);
-	for (const p of [pauza, stop]) {
-		const w = await wyglad(p);
-		expect(w.nieprzezroczystosc).toBe(1);
-		expect(w.obraz).not.toBe('none');
-		expect(w.kontrastZnaku).toBeGreaterThanOrEqual(4.5);
-	}
-	expect(wylaczonyStart.obraz).toBe('none');
+	const wlaczony = await wyglad(stop);
+	expect(wlaczony.nieprzezroczystosc).toBe(1);
+	expect(wlaczony.obraz).not.toBe('none');
+	expect(wlaczony.kontrastZnaku).toBeGreaterThanOrEqual(4.5);
 
 	await page.locator('.przycisk-paska').first().click();
 	await sprawdzNieaktywny(page.getByRole('dialog').getByRole('button', { name: 'Oznacz jako wykonany' }));
 	await page.keyboard.press('Escape');
 
 	await minie(page, 1);
-	await pauza.click();
-	await sprawdzNieaktywny(pauza);
-	expect((await wyglad(start)).obraz).not.toBe('none');
-
 	await stop.click();
-	for (const p of [pauza, stop]) await sprawdzNieaktywny(p);
+	await sprawdzNieaktywny(stop);
 
 	await zMenu(page, 'Tydzień');
 	await sprawdzNieaktywny(page.getByRole('button', { name: 'Następny tydzień' }));
@@ -88,7 +81,7 @@ test('róg, „Dziś” i czas do końca bloku: napisy i liczby co najmniej 4,5:
 	await etap(page, 'Praca', 25);
 	await minie(page, 3);
 	const LCD: Rgba = [11, 16, 13, 1];
-	for (const selektor of ['.sesja .nazwa-sumy', '.numer-sesji', '[data-sesja]', '.cel-sesji', '.naglowek-dnia', '.dzien-sumy .nazwa-sumy', '.dzien-sumy .lcd', '.cel-dnia', '.podpis-do-konca', '.czas-do-konca']) {
+	for (const selektor of ['.sesja .nazwa-sumy', '.numer-sesji', '[data-sesja]', '.cel-sesji', '.naglowek-dnia', '.dzien-sumy .nazwa-sumy', '.dzien-sumy .lcd', '.cel-dnia', '.cel-przerw', '.podpis-do-konca', '.czas-do-konca']) {
 		for (const e of await page.locator(selektor).all()) {
 			const { znak, tla } = await e.evaluate((el) => {
 				const tla: string[] = [];
