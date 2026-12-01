@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dekoduj, pustyStan, wstrzymaj, zacznij, zatrzymaj, type Stan } from './bak';
-import { BLEDY, MAKS_ZNAKOW, opisDanych, odczytaj, PREFIKS, zakoduj } from './przenoszenie';
+import { BLEDY, linkDoApki, MAKS_ZNAKOW, opisDanych, odczytaj, PREFIKS, zakoduj } from './przenoszenie';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -22,6 +22,17 @@ describe('przenoszenie danych', () => {
 		expect(tekst.startsWith(PREFIKS)).toBe(true);
 		const wynik = odczytaj(tekst);
 		expect(wynik).toEqual({ ok: true, paczka: { stan, dziennik: DZIENNIK }, stan: dekoduj(stan) });
+	});
+
+	it('link do apki: schemat rytmpracy, dane w fragmencie, bez znaków do kodowania w URL', () => {
+		const stan = JSON.stringify(dzienPracy());
+		const link = linkDoApki({ stan, dziennik: DZIENNIK });
+		const adres = new URL(link);
+		expect(adres.protocol).toBe('rytmpracy:');
+		expect(adres.host).toBe('przenies');
+		expect(adres.search).toBe('');
+		expect(link).toMatch(/^rytmpracy:\/\/przenies#RYTM1:[A-Za-z0-9+/=]+$/);
+		expect(odczytaj(adres.hash.slice(1))).toMatchObject({ ok: true, paczka: { stan, dziennik: DZIENNIK } });
 	});
 
 	it('bez dziennika paczka nie ma klucza dziennik', () => {

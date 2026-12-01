@@ -6,7 +6,7 @@ import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, celDnia, dlugaPrzerwa, paski, sesja, zrobioneMinuty } from './paski';
 import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
-import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
+import { BLEDY, linkDoApki, MAKS_ZNAKOW, opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
 import { stuknijRodzaj, WYBIERZ_DLUGOSC, wyborRodzaju } from './sterowanie';
 import { limitPrzerw, tonPrzerw } from './przerwy';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
@@ -620,6 +620,7 @@ function odswiezPrzenoszenie() {
 }
 
 function otworzPrzenoszenie() {
+	przyciskPrzenoszenia('wyslij').hidden = srodowisko.natywna();
 	tekstKopii.hidden = true;
 	tekstKopii.value = '';
 	wklejone.value = '';
@@ -665,7 +666,43 @@ function przyjmij({ paczka, stan: nowy }: Wczytane) {
 	return true;
 }
 
+const CZEKANIE_NA_APKE_MS = 3000;
+const WYSLANO = 'Wysłano. W apce stuknij „Zastąp dane na tym urządzeniu”.';
+let wysylanieTrwa = false;
+let anulujCzekanie = () => {};
+srodowisko.poZmianieWidocznosci(() => {
+	if (srodowisko.widoczna() || !wysylanieTrwa) return;
+	wysylanieTrwa = false;
+	anulujCzekanie();
+	pokazWynik('wynik-kopii', WYSLANO, 'ok');
+});
+
+function wyslijDoApki() {
+	wysylanieTrwa = true;
+	pokazWynik('wynik-kopii', 'Otwieram apkę Rytm pracy…');
+	srodowisko.otworzAdres(linkDoApki(obecnaPaczka()));
+	anulujCzekanie();
+	anulujCzekanie = srodowisko.poCzasie(CZEKANIE_NA_APKE_MS, () =>
+		pokazWynik('wynik-kopii', 'Apka Rytm pracy się nie otworzyła? Zainstaluj ją albo użyj „Kopiuj dane”.', 'blad')
+	);
+}
+
+window.rytmPrzenies = (tekst) => {
+	if (typeof tekst !== 'string') return false;
+	if (!oknoPrzenoszenia.open) otworzPrzenoszenie();
+	if (tekst.length > MAKS_ZNAKOW) {
+		wklejone.value = '';
+		sprawdzWklejone();
+		pokazWynik('podglad', BLEDY.zaDlugi, 'blad');
+		return false;
+	}
+	wklejone.value = tekst;
+	sprawdzWklejone();
+	return doWklejenia !== undefined;
+};
+
 const akcjePrzenoszenia: Record<string, () => void> = {
+	wyslij: wyslijDoApki,
 	kopiuj: () => {
 		const tekst = zakoduj(obecnaPaczka());
 		tekstKopii.hidden = true;
