@@ -101,6 +101,9 @@ rozwija 20/25/30/Freestyle albo 5/10/Freestyle, a wybór startuje etap od nowa. 
   znosi białe znaki, prefiks, base64, UTF-8, JSON, `stan` przez `dekoduj`, dziennik z `wersja: 1`) i `opisDanych` (podgląd „dzień 30.11, praca 3:10, N dni historii”). Test: `src/przenoszenie.test.ts`.
   Przed zastąpieniem obecne dane idą do `bak.stan.zapas` (też tekst `RYTM1:`); „Przywróć poprzednie” zamienia je miejscami. Schowek przez `Srodowisko.schowek`
   (podróbka `podrobSchowek`), bez schowka tekst do ręcznego zaznaczenia. E2E: `e2e/przenoszenie.spec.ts` (kontekst A → czysty B).
+  „Wyślij do apki Rytm pracy” (ukryte, gdy `window.rytmNatywna === true`, które ustawia `bak-ios`) otwiera `linkDoApki`: `rytmpracy://przenies#RYTM1:…` (dane w fragmencie, bez kompresji)
+  przez `Srodowisko.otworzAdres` (podróbka `podrobOtwieranie`); strona nie zeszła w tło w 3 s → „Apka Rytm pracy się nie otworzyła…”. `bak-ios` przekazuje fragment do
+  `window.rytmPrzenies(tekst)`: otwiera „Przenieś dane” z tekstem w polu, ta sama walidacja i podgląd, zapis dopiero po „Zastąp dane na tym urządzeniu”. E2E: `e2e/wyslij.spec.ts`.
 - Stan: `localStorage` `bak.stan` (`{ wersja: 1, dni, etap?, ostatni? }`, etap jako znacznik startu, opcjonalnie `pauzaOd`, `wstrzymane`, `ostrzezony`). Nieczytelny zapis jest odkładany pod
   `bak.stan.nieczytelny.<ms>`, nie kasowany. Klucz i ścieżka `/bak/` bez zmian, bo inaczej iPhone zgubi historię.
 - Widok (`src/main.ts`) cienki: tik co 250 ms i przy powrocie do apki; sygnał raz na koniec etapu (flaga `zasygnalizowany` w stanie).
@@ -179,6 +182,8 @@ rozwija 20/25/30/Freestyle albo 5/10/Freestyle, a wybór startuje etap od nowa. 
   „Przenieś dane” → „Wklej ze schowka” (iOS pokazuje dymek „Wklej”; bez niego: przytrzymaj pole → Wklej) → „Po wklejeniu: dzień 30.11, praca …, N dni historii”
   zgodne z Safari → „Zastąp dane na tym urządzeniu” → sumy, paski, etap w toku i Tydzień (także poprzedni) jak w Safari; po zamknięciu i starcie z ikony to samo.
   Wklejenie „abc” → czerwony błąd, dane bez zmian. „Przywróć poprzednie” wraca do stanu sprzed wklejenia.
+  Skrót z ekranu początkowego → ☰ → „Przenieś dane” → „Wyślij do apki Rytm pracy” → otwiera się apka `bak-ios` z „Po wklejeniu: …” → „Zastąp dane na tym urządzeniu”.
+  W `bak-ios` tej pozycji nie ma; bez zainstalowanej apki po 3 s „Apka Rytm pracy się nie otworzyła…”.
 - W19 Róg i „Dziś”: „Praca” → 30 → po 47 min w lewym górnym rogu „Praca 1 0:47 / 1:30”, w kolumnie „Dziś” praca „0:47 / 4:30” i „Przerwy”;
   po 90 min róg zostaje na bloku 1 aż do końca etapu, a „Dziś” liczy dalej. Z extra blokiem w toku róg ma podpis „extra”.
   Zegar etapu mniejszy niż połowa ekranu, ale jego cyfry wciąż największe i czytelne z odległości ręki; róg czytelny jednym spojrzeniem.
