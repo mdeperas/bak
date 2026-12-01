@@ -381,7 +381,7 @@ const polaSesji = {
 function pokazSesje(bloki: Blok[]) {
 	const s = sesja(bloki);
 	polaSesji.numer.textContent = s.podpis;
-	polaSesji.wartosc.textContent = krotko(s.praca);
+	polaSesji.wartosc.textContent = s.zostalo;
 	polaSesji.wartosc.dataset.duch = duchCyfr(polaSesji.wartosc.textContent);
 	polaSesji.cel.textContent = `/ ${krotko(s.cel)}`;
 	polaSesji.ramka.dataset.trwa = String(s.trwa);
