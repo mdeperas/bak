@@ -3,7 +3,7 @@ import { Aktualizacja } from './aktualizacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
-import { aktywnyBlok, dlugaPrzerwa, paski, zostaloPoKorekcie, zrobioneMinuty } from './paski';
+import { aktywnyBlok, dlugaPrzerwa, paski, sesja, zostaloPoKorekcie, zrobioneMinuty } from './paski';
 import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
 import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
 import { przelaczRodzaj, start, transport } from './sterowanie';
@@ -313,11 +313,28 @@ function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['e
 	wartosc.closest<HTMLElement>('.suma-dnia')!.dataset.trwa = String(etap?.rodzaj === rodzajSumy[suma] && !etap.pauza);
 }
 
+const polaSesji = {
+	ramka: $<HTMLElement>(glowny, '.sesja'),
+	numer: $<HTMLElement>(glowny, '.numer-sesji'),
+	wartosc: $<HTMLElement>(glowny, '[data-sesja]'),
+	cel: $<HTMLElement>(glowny, '.cel-sesji')
+};
+
+function pokazSesje(bloki: Blok[]) {
+	const s = sesja(bloki);
+	polaSesji.numer.textContent = s.podpis;
+	polaSesji.wartosc.textContent = krotko(s.praca);
+	polaSesji.wartosc.dataset.duch = duchCyfr(polaSesji.wartosc.textContent);
+	polaSesji.cel.textContent = `/ ${krotko(s.cel)}`;
+	polaSesji.ramka.dataset.trwa = String(s.trwa);
+}
+
 function rysujGlowny(teraz: number) {
 	const w = widokDnia(stan, teraz);
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
 	const os = rysujPaski(w.bloki, teraz);
 	const etap = w.etap;
+	pokazSesje(w.bloki);
 	pokazSume('praca', os.praca, etap);
 	pokazSume('przerwy', os.przerwy, etap);
 	celDnia.textContent = `/ ${krotko(w.pojemnosc)}`;

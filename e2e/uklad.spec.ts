@@ -40,3 +40,20 @@ for (const [rodzaj, kolor, wysokosc] of [
 		expect(cyfry.bottom).toBeLessThan(pierscien.bottom);
 	});
 }
+
+test('iPhone 15: zegar etapu mniejszy niż połowa ekranu, ale cyfry największe na ekranie', async ({ page }) => {
+	await page.setViewportSize({ width: 393, height: 852 });
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await etap(page, 'Praca', 25);
+	await minie(page, 1);
+	const { pierscien, cyfry } = await ramki(page);
+	expect(pierscien.width).toBeGreaterThanOrEqual(300);
+	expect(pierscien.height).toBeGreaterThanOrEqual(150);
+	expect(pierscien.height).toBeLessThanOrEqual(230);
+	expect(cyfry.rozmiarFontu).toBeGreaterThanOrEqual(44);
+	const najwiekszyPozaZegarem = await page.evaluate(() =>
+		Math.max(...[...document.querySelectorAll('#glowny .lcd, #glowny .opis-paska, #glowny .przycisk')].map((e) => parseFloat(getComputedStyle(e).fontSize)))
+	);
+	expect(cyfry.rozmiarFontu).toBeGreaterThan(najwiekszyPozaZegarem * 1.3);
+});

@@ -206,9 +206,10 @@ body:has(.glowny:not([hidden])) {
 }
 .sumy {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 0.5rem;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.45rem;
 }
+.sesja,
 .suma-dnia {
 	--k: var(--praca);
 	min-width: 0;
@@ -227,11 +228,76 @@ body:has(.glowny:not([hidden])) {
 	--k: var(--przerwa);
 	--k-napis: var(--przerwa-napis);
 }
+.sesja {
+	align-content: center;
+	padding: 0.3rem 0.6rem 0.35rem;
+}
+.sesja .lcd {
+	font-size: clamp(1.4rem, 4dvh, 1.9rem);
+}
+.numer-sesji {
+	margin-left: 0.2rem;
+	padding: 0.05rem 0.35rem;
+	border-radius: 0.3rem;
+	background: color-mix(in srgb, var(--k) 22%, transparent);
+	color: var(--jasny);
+	letter-spacing: 0.06em;
+	text-transform: none;
+}
+.cel-sesji {
+	color: var(--tekst-drugi);
+	font-size: 0.85rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.dzien-sumy {
+	display: grid;
+	align-content: center;
+	gap: 0.2rem;
+	min-width: 0;
+}
+.naglowek-dnia {
+	color: var(--tekst-drugi);
+	font-size: 0.66rem;
+	font-weight: 800;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	line-height: 1;
+}
+.dzien-sumy .suma-dnia {
+	grid-template-columns: 3.6rem auto;
+	align-items: baseline;
+	gap: 0.2rem;
+	padding: 0.1rem 0.4rem;
+	border-left-width: 3px;
+}
+.dzien-sumy .nazwa-sumy {
+	font-size: 0.62rem;
+	letter-spacing: 0.08em;
+}
+.dzien-sumy .wartosc-sumy {
+	gap: 0.25rem;
+}
+.dzien-sumy .suma-dnia[data-trwa='true'] .nazwa-sumy::after {
+	content: none;
+}
+.dzien-sumy .lcd {
+	font-size: clamp(0.95rem, 2.3dvh, 1.1rem);
+}
+.dzien-sumy .cel-dnia {
+	font-size: 0.72rem;
+}
+.sesja[data-trwa='true'],
 .suma-dnia[data-trwa='true'] {
 	border-color: var(--k);
 	background: color-mix(in srgb, var(--k) 20%, transparent);
 	box-shadow: 0 0 0 1px var(--k), 0 0 16px color-mix(in srgb, var(--k) 50%, transparent);
 }
+.dzien-sumy .suma-dnia[data-trwa='true'] {
+	background: color-mix(in srgb, var(--k) 14%, transparent);
+	box-shadow: none;
+}
+.sesja[data-trwa='true'] .nazwa-sumy::after,
 .suma-dnia[data-trwa='true'] .nazwa-sumy::after {
 	content: ' ●';
 	color: var(--k);
@@ -455,6 +521,8 @@ body:has(.glowny:not([hidden])) {
 	position: relative;
 	flex: 1 1 0;
 	min-height: 8.5rem;
+	max-height: 13rem;
+	margin-block: auto;
 	container-type: size;
 	display: flex;
 	align-items: center;
@@ -1029,7 +1097,7 @@ body:has(.glowny:not([hidden])) {
 		gap: 0.25rem;
 	}
 	.etap {
-		min-height: 6.5rem;
+		min-height: 6rem;
 	}
 	.bak {
 		gap: 0.15rem;
@@ -1053,6 +1121,24 @@ body:has(.glowny:not([hidden])) {
 	}
 	.suma-dnia[data-trwa='true'] .nazwa-sumy::after {
 		content: none;
+	}
+	.sesja {
+		padding: 0.1rem 0.5rem;
+	}
+	.sesja .lcd {
+		font-size: 1.3rem;
+	}
+	.naglowek-dnia {
+		display: none;
+	}
+	.dzien-sumy {
+		gap: 0.1rem;
+	}
+	.dzien-sumy .suma-dnia {
+		padding: 0 0.4rem;
+	}
+	.dzien-sumy .lcd {
+		font-size: 0.9rem;
 	}
 	.nazwa-sumy {
 		font-size: 0.62rem;

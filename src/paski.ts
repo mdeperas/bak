@@ -27,7 +27,29 @@ const ZAKRES_DLUGIEJ = `${DLUGA_PRZERWA_MIN}–${DLUGA_PRZERWA_MAX} min`;
 
 export const aktywnyBlok = (bloki: Blok[]) => bloki.findIndex((blok) => blok.stan !== 'zrobiony');
 
-export const zrobioneMinuty = (blok: Blok) => Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
+const pracaBloku = (blok: Blok) => Math.round(blok.wypelnienie * blokMs);
+const podpisBloku = (blok: Blok, i: number) => (blok.extra ? 'extra' : String(i + 1));
+
+export interface Sesja {
+	podpis: string;
+	praca: number;
+	cel: number;
+	trwa: boolean;
+}
+
+export function sesja(bloki: Blok[]): Sesja {
+	const aktywny = aktywnyBlok(bloki);
+	const numer = aktywny === -1 ? bloki.length - 1 : aktywny;
+	const blok = bloki[numer];
+	return {
+		podpis: podpisBloku(blok, numer),
+		praca: pracaBloku(blok),
+		cel: blokMs,
+		trwa: blok.stan === 'trwa'
+	};
+}
+
+export const zrobioneMinuty = (blok: Blok) => Math.floor(pracaBloku(blok) / MINUTA);
 
 export const zostaloPoKorekcie = (pracaMin: number) => PLAN.blokMin - pracaMin;
 
@@ -38,7 +60,7 @@ export function paski(bloki: Blok[], godziny: (string | undefined)[] = []): Pase
 		const zrobione = krotko(zrobioneMinuty(blok) * MINUTA);
 		const zakres = blok.stan === 'zrobiony' ? (godziny[i] ?? zrobione) : undefined;
 		return {
-			podpis: blok.extra ? 'extra' : String(i + 1),
+			podpis: podpisBloku(blok, i),
 			nazwa,
 			etykieta: `${nazwa}: ${nazwaStanu[blok.stan]}, ${zakres ?? `praca ${zrobione} z ${CALY_BLOK}`}`,
 			stan: blok.stan,
