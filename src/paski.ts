@@ -27,6 +27,29 @@ const ZAKRES_DLUGIEJ = `${DLUGA_PRZERWA_MIN}–${DLUGA_PRZERWA_MAX} min`;
 
 export const aktywnyBlok = (bloki: Blok[]) => bloki.findIndex((blok) => blok.stan !== 'zrobiony');
 
+export interface Sesja {
+	numer: number;
+	podpis: string;
+	extra: boolean;
+	praca: number;
+	cel: number;
+	trwa: boolean;
+}
+
+export function sesja(bloki: Blok[]): Sesja {
+	const aktywny = aktywnyBlok(bloki);
+	const numer = aktywny === -1 ? bloki.length - 1 : aktywny;
+	const blok = bloki[numer];
+	return {
+		numer,
+		podpis: blok.extra ? 'extra' : String(numer + 1),
+		extra: blok.extra,
+		praca: Math.round(blok.wypelnienie * blokMs),
+		cel: blokMs,
+		trwa: blok.stan === 'trwa'
+	};
+}
+
 export const zrobioneMinuty = (blok: Blok) => Math.floor(Math.round(blok.wypelnienie * blokMs) / MINUTA);
 
 export const zostaloPoKorekcie = (pracaMin: number) => PLAN.blokMin - pracaMin;

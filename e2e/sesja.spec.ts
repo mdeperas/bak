@@ -1,0 +1,59 @@
+import { expect, test, type Page } from '@playwright/test';
+import { celDnia, etap, minie, podrobGranice, sumaPracy, sumaPrzerw, udajPaskiTelefonu, zMenu } from './podrobki';
+
+const sesja = (page: Page) => page.locator('.sesja');
+
+async function telefon(page: Page) {
+	await page.setViewportSize({ width: 393, height: 852 });
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await udajPaskiTelefonu(page);
+}
+
+async function wEkranie(page: Page, selektor: string) {
+	const ramka = (await page.locator(selektor).boundingBox())!;
+	const { width, height } = page.viewportSize()!;
+	expect(ramka.x).toBeGreaterThanOrEqual(0);
+	expect(ramka.y).toBeGreaterThanOrEqual(0);
+	expect(ramka.x + ramka.width).toBeLessThanOrEqual(width);
+	expect(ramka.y + ramka.height).toBeLessThanOrEqual(height);
+}
+
+test('róg pokazuje pracę bieżącego bloku, a suma dnia rośnie osobno w wierszu „Dziś”', async ({ page }) => {
+	await telefon(page);
+	await expect(sesja(page)).toHaveText('Praca 1 0:00 / 1:30');
+	await expect(page.getByRole('group', { name: 'Dziś' })).toBeVisible();
+	await expect(celDnia(page)).toHaveText('/ 4:30');
+
+	await etap(page, 'Praca', 30);
+	await minie(page, 47);
+	await expect(sesja(page)).toHaveText('Praca 1 0:47 / 1:30');
+	await expect(sesja(page)).toHaveAttribute('data-trwa', 'true');
+	await expect(sumaPracy(page)).toHaveText('0:47');
+	await minie(page, 1);
+	await expect(sesja(page).locator('[data-sesja]')).toHaveText('0:48');
+
+	await minie(page, 52);
+	await expect(sesja(page)).toHaveText('Praca 2 0:10 / 1:30');
+	await expect(sumaPracy(page)).toHaveText('1:40');
+
+	await etap(page, 'Przerwa', 10);
+	await minie(page, 5);
+	await expect(sesja(page)).toHaveText('Praca 2 0:10 / 1:30');
+	await expect(sesja(page)).toHaveAttribute('data-trwa', 'false');
+	await expect(sumaPrzerw(page)).toHaveText('0:05');
+	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien']) await wEkranie(page, selektor);
+	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+});
+
+test('extra blok w rogu ma podpis „extra”, a 3 extra bloki mieszczą się bez przewijania', async ({ page }) => {
+	await telefon(page);
+	for (let i = 0; i < 3; i++) await zMenu(page, '+1,5 h extra blok');
+	await etap(page, 'Praca', 30);
+	await minie(page, 280);
+	await expect(sesja(page)).toHaveText('Praca extra 0:10 / 1:30');
+	await expect(sumaPracy(page)).toHaveText('4:40');
+	await expect(celDnia(page)).toHaveText('/ 9:00');
+	for (const selektor of ['.sesja', '.dzien-sumy', '.pierscien', '.transport']) await wEkranie(page, selektor);
+	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+});

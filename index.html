@@ -37,14 +37,21 @@
 			</header>
 			<section class="bak" aria-label="Dzień">
 				<div class="sumy">
-					<p class="suma-dnia" data-rodzaj="praca">
-						<span class="nazwa-sumy">Praca</span>
-						<span class="wartosc-sumy"><b class="lcd" data-suma="praca"></b> <span class="cel-dnia"></span></span>
+					<p class="sesja" data-rodzaj="praca">
+						<span class="nazwa-sumy">Praca <span class="numer-sesji"></span></span>
+						<span class="wartosc-sumy"><b class="lcd" data-sesja></b> <span class="cel-sesji"></span></span>
 					</p>
-					<p class="suma-dnia" data-rodzaj="przerwa">
-						<span class="nazwa-sumy">Przerwy</span>
-						<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b></span>
-					</p>
+					<div class="dzien-sumy" role="group" aria-label="Dziś">
+						<span class="naglowek-dnia" aria-hidden="true">Dziś</span>
+						<p class="suma-dnia" data-rodzaj="praca">
+							<span class="nazwa-sumy">Praca</span>
+							<span class="wartosc-sumy"><b class="lcd" data-suma="praca"></b> <span class="cel-dnia"></span></span>
+						</p>
+						<p class="suma-dnia" data-rodzaj="przerwa">
+							<span class="nazwa-sumy">Przerwy</span>
+							<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b></span>
+						</p>
+					</div>
 				</div>
 				<ol class="paski" aria-label="Bloki"></ol>
 			</section>
