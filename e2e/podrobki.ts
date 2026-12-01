@@ -151,13 +151,3 @@ export async function podrobSchowek(page: Page, poczatkowy?: string, niedostepny
 }
 
 export const schowek = (page: Page) => page.evaluate(() => (window as unknown as { __schowek: { tekst?: string } }).__schowek.tekst);
-
-export async function podrobOtwieranie(page: Page) {
-	await page.addInitScript(() => {
-		const otwarte: string[] = [];
-		Object.assign(window, { __otwarte: otwarte });
-		window.__bakPodrobki = { ...window.__bakPodrobki, otworzAdres: (adres) => void otwarte.push(adres) };
-	});
-}
-
-export const otwarte = (page: Page) => page.evaluate(() => (window as unknown as { __otwarte: string[] }).__otwarte);

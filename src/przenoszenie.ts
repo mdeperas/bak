@@ -48,18 +48,6 @@ export function zakoduj(paczka: Paczka): string {
 	return PREFIKS + doBase64(JSON.stringify(paczka));
 }
 
-declare global {
-	interface Window {
-		rytmPrzenies?: (tekst: unknown) => boolean;
-	}
-}
-
-const LINK_DO_APKI = 'rytmpracy://przenies#';
-
-export function linkDoApki(paczka: Paczka): string {
-	return LINK_DO_APKI + zakoduj(paczka);
-}
-
 function jsonLub(tekst: string): unknown {
 	try {
 		return JSON.parse(tekst);

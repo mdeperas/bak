@@ -27,7 +27,6 @@ export type WynikEksportu = 'zapisano' | 'anulowano' | 'blad';
 export interface Srodowisko {
 	teraz(): number;
 	co(ms: number, akcja: () => void): void;
-	poCzasie(ms: number, akcja: () => void): () => void;
 	poZmianieWidocznosci(akcja: () => void): void;
 	poDotyku(akcja: () => void): void;
 	przeladuj(): void;
@@ -43,8 +42,6 @@ export interface Srodowisko {
 	potwierdz(pytanie: string): boolean;
 	udostepnij(plik: File): Promise<WynikEksportu>;
 	zainstalowana(): boolean;
-	natywna(): boolean;
-	otworzAdres(adres: string): void;
 	poNowejWersji(akcja: () => void): void;
 }
 
@@ -52,13 +49,11 @@ export interface Podrobki {
 	dzwiek?: Dzwiek;
 	ekran?: BlokadaEkranu;
 	schowek?: Schowek;
-	otworzAdres?: (adres: string) => void;
 }
 
 declare global {
 	interface Window {
 		__bakPodrobki?: Podrobki;
-		rytmNatywna?: boolean;
 	}
 }
 
@@ -222,10 +217,6 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 	return {
 		teraz: () => Date.now(),
 		co: (ms, akcja) => void setInterval(akcja, ms),
-		poCzasie: (ms, akcja) => {
-			const zegar = setTimeout(akcja, ms);
-			return () => clearTimeout(zegar);
-		},
 		poZmianieWidocznosci: (akcja) => document.addEventListener('visibilitychange', akcja),
 		widoczna: () => document.visibilityState === 'visible',
 		poDotyku: (akcja) => document.addEventListener('pointerdown', akcja, { passive: true }),
@@ -241,8 +232,6 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		potwierdz: (pytanie) => confirm(pytanie),
 		udostepnij: udostepnijLubPobierz,
 		zainstalowana,
-		natywna: () => window.rytmNatywna === true,
-		otworzAdres: podrobki.otworzAdres ?? ((adres) => location.assign(adres)),
 		poNowejWersji: obserwujNoweWersje
 	};
 }
