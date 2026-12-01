@@ -11,6 +11,7 @@ import { przelaczRodzaj, start, transport } from './sterowanie';
 import { chwila, ostatniaMinuta, ostrzezenie, ostrzezony, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
+import { wyspa } from './wyspa';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
 const glowny = document.querySelector<HTMLElement>('#glowny')!;
@@ -32,6 +33,7 @@ let przesuniecieTygodni = 0;
 const aktualizacja = new Aktualizacja(() => srodowisko.przeladuj());
 if (stan.etap) aktualizacja.poczatekSesji();
 srodowisko.poNowejWersji(() => aktualizacja.nowaWersja());
+window.rytmWyspa = () => wyspa(stan, akceptacja, srodowisko.teraz());
 
 function pokazStan(nowy: Stan) {
 	const wczesniejEtap = !!stan.etap;
