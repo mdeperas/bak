@@ -36,6 +36,7 @@ export interface Srodowisko {
 	magazyn: Magazyn;
 	dziennik: MagazynDziennika;
 	zapas: MagazynZapasu;
+	akceptacja: MagazynZapasu;
 	schowek: Schowek;
 	potwierdz(pytanie: string): boolean;
 	udostepnij(plik: File): Promise<WynikEksportu>;
@@ -127,6 +128,23 @@ const zapasLocalStorage: MagazynZapasu = {
 	zapisz: (tekst) => localStorage.setItem(kluczZapasu, tekst)
 };
 
+const kluczAkceptacji = 'bak.akceptacja';
+
+const akceptacjaLocalStorage: MagazynZapasu = {
+	wczytaj: () => {
+		try {
+			return localStorage.getItem(kluczAkceptacji);
+		} catch {
+			return null;
+		}
+	},
+	zapisz: (tekst) => {
+		try {
+			localStorage.setItem(kluczAkceptacji, tekst);
+		} catch {}
+	}
+};
+
 const schowekPrzegladarki: Schowek = {
 	async kopiuj(tekst) {
 		try {
@@ -207,6 +225,7 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		magazyn: magazynLocalStorage,
 		dziennik: dziennikLocalStorage,
 		zapas: zapasLocalStorage,
+		akceptacja: akceptacjaLocalStorage,
 		schowek: podrobki.schowek ?? schowekPrzegladarki,
 		potwierdz: (pytanie) => confirm(pytanie),
 		udostepnij: udostepnijLubPobierz,

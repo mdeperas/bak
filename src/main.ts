@@ -1,5 +1,6 @@
 import { cofnijDolewke, czas, dekoduj, koniecBloku, MINUTA, dolej, doSygnalu, kluczDnia, krotko, normalizuj, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, type Blok, type Rodzaj, type Stan, type WidokDnia } from './bak';
 import { Aktualizacja } from './aktualizacja';
+import { dekodujAkceptacje, moznaZaakceptowac, zaakceptowany } from './akceptacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
 import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
@@ -26,6 +27,7 @@ function wczytaj(): Stan {
 
 let stan = wczytaj();
 let dziennik = dekodujDziennik(srodowisko.dziennik.wczytaj());
+let akceptacja = dekodujAkceptacje(srodowisko.akceptacja.wczytaj());
 let przesuniecieTygodni = 0;
 const aktualizacja = new Aktualizacja(() => srodowisko.przeladuj());
 if (stan.etap) aktualizacja.poczatekSesji();
@@ -313,6 +315,18 @@ function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['e
 	wartosc.closest<HTMLElement>('.suma-dnia')!.dataset.trwa = String(etap?.rodzaj === rodzajSumy[suma] && !etap.pauza);
 }
 
+const przyciskAkceptacji = $<HTMLButtonElement>(glowny, '.akceptuj');
+
+function zaakceptuj() {
+	if (przyciskAkceptacji.hidden || !stan.etap) return;
+	akceptacja = stan.etap.start;
+	srodowisko.akceptacja.zapisz(String(akceptacja));
+	rysuj();
+}
+
+przyciskAkceptacji.addEventListener('click', zaakceptuj);
+pierscien.addEventListener('click', zaakceptuj);
+
 const doKonca = $<HTMLElement>(glowny, '.do-konca-bloku');
 const czasDoKonca = $<HTMLElement>(doKonca, '.czas-do-konca');
 const podpisDoKonca = $<HTMLElement>(doKonca, '.podpis-do-konca');
@@ -356,6 +370,8 @@ function rysujGlowny(teraz: number) {
 	const poCzasie = etap?.faza === 'przekroczony';
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
 	glowny.dataset.poCzasie = String(poCzasie);
+	glowny.dataset.zaakceptowany = String(poCzasie && zaakceptowany(stan.etap, akceptacja));
+	przyciskAkceptacji.hidden = !moznaZaakceptowac(stan.etap, etap?.faza, !!etap?.pauza, akceptacja);
 	glowny.dataset.przypomniany = String(etap?.faza === 'przypomniany');
 	glowny.dataset.pauza = String(!!etap?.pauza);
 	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
