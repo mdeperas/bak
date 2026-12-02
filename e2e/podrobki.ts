@@ -52,7 +52,9 @@ export async function minie(page: Page, minuty: number) {
 	await page.clock.runFor(500);
 }
 
-export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwa, exact: true });
+export const nazwaWUi = (nazwa: string) => nazwa.replace(/^Praca/, 'Głęboka').replace(/^Przerwa/, 'Odpoczynek');
+
+export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwaWUi(nazwa), exact: true });
 
 export async function etap(page: Page, rodzaj: 'Praca' | 'Przerwa', minuty: number | 'Freestyle') {
 	const glowny = przycisk(page, rodzaj);
@@ -94,6 +96,20 @@ export const pozycjaMenu = (page: Page, nazwa: string) => page.getByRole('menuit
 export async function zMenu(page: Page, nazwa: string) {
 	await przycisk(page, 'Menu').click();
 	await pozycjaMenu(page, nazwa).click();
+}
+
+export async function extraBlok(page: Page, ile = 1) {
+	const telefon = await page.evaluate((ile) => {
+		const stan = JSON.parse(localStorage.getItem('bak.stan') ?? '{"wersja":2,"dni":{}}');
+		const d = new Date();
+		const klucz = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+		const dzien = (stan.dni[klucz] ??= { odcinki: [], dolewki: 0 });
+		dzien.dolewki += ile;
+		localStorage.setItem('bak.stan', JSON.stringify(stan));
+		return [...document.querySelectorAll('style')].some((styl) => styl.textContent?.includes('--inset-gory'));
+	}, ile);
+	await page.reload();
+	if (telefon) await udajPaskiTelefonu(page);
 }
 
 export const PASKI_IPHONE_15 = { gora: 59, dol: 34 };

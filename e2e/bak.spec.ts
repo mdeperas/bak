@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { blok, celDnia, CZERWONY, dopisek, etap, JASNY, minie, nagranie, odcinkiPaska, okolo, pasek, podrobGranice, pozycjaMenu, przycisk, sumaPracy, sumaPrzerw, udajPaskiTelefonu, ZIELONY, zMenu } from './podrobki';
+import { blok, CZERWONY, dopisek, etap, JASNY, minie, nagranie, odcinkiPaska, okolo, pasek, podrobGranice, pozycjaMenu, przycisk, sumaPracy, sumaPrzerw, udajPaskiTelefonu, ZIELONY, zMenu, extraBlok } from './podrobki';
 
 const napelnienie = async (page: Page, numer: number) => (await odcinkiPaska(page, numer)).reduce((suma, o) => suma + o.szerokosc, 0);
 
@@ -7,12 +7,11 @@ test('praca liczy w górę, pika raz przy celu, po celu jasna migająca obwódka
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(sumaPracy(page)).toHaveText('0:00');
-	await expect(celDnia(page)).toHaveText('/ 4:30');
 	await expect(sumaPrzerw(page)).toHaveText('0:00');
 	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem')).toHaveCount(3);
 
 	await etap(page, 'Praca', 25);
-	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
+	await expect(page.locator('.nazwa')).toHaveText('Gleboka 25');
 	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
 	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: w toku, praca 0:00 z 1:30');
 	await expect(blok(page, 1).locator('.podpis')).toHaveText('1');
@@ -60,24 +59,8 @@ test('etap przeżywa zamknięcie apki i liczy od startu, bez drugiego sygnału',
 	await minie(page, 1);
 	await expect(page.getByRole('timer')).toHaveText(okolo('22:00'));
 	await expect(dopisek(page)).toHaveText(okolo('+2:00'));
-	await expect(page.locator('.nazwa')).toHaveText('Praca 20 · po czasie');
+	await expect(page.locator('.nazwa')).toHaveText('Gleboka 20 · po czasie');
 	expect((await nagranie(page)).sygnaly).toEqual([]);
-});
-
-test('po bloku 90 min podpowiada dużą przerwę i ostrzega przy krótszej, ale pracę zaczyna', async ({ page }) => {
-	await podrobGranice(page, '2026-11-30T08:00:00');
-	await page.goto('');
-	await etap(page, 'Praca', 30);
-	await minie(page, 90);
-	await expect(page.getByRole('status')).toHaveText('Blok zrobiony. Czas na dużą przerwę');
-	await etap(page, 'Przerwa', 10);
-	await expect(page.getByRole('status')).toHaveText('Duża przerwa: jeszcze 20 min');
-	await expect(blok(page, 1)).toHaveAttribute('data-stan', 'zrobiony');
-	await minie(page, 10);
-	await etap(page, 'Praca', 25);
-	await expect(page.getByRole('status')).toHaveText('Przerwa po bloku za krótka: 10 z 20 min');
-	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
-	await expect(blok(page, 2)).toHaveAttribute('data-stan', 'trwa');
 });
 
 test('paski napełniają się od lewej: praca na czerwono, przerwa na zielono, extra blok jak zwykły z dopiskiem', async ({ page }) => {
@@ -102,7 +85,7 @@ test('paski napełniają się od lewej: praca na czerwono, przerwa na zielono, e
 	await expect(blok(page, 1).locator('.tor')).not.toHaveCSS('box-shadow', 'none');
 	await expect(blok(page, 2).locator('.tor')).toHaveCSS('box-shadow', 'none');
 
-	await zMenu(page, '+1,5 h extra blok');
+	await extraBlok(page);
 	await expect(blok(page, 4).locator('.podpis')).toHaveText('extra');
 	await expect(pasek(page, 4)).toHaveAccessibleName('Extra blok 4: czeka, praca 0:00 z 1:30');
 	await expect(blok(page, 4)).toBeInViewport();
@@ -116,7 +99,7 @@ test('paski napełniają się od lewej: praca na czerwono, przerwa na zielono, e
 	await etap(page, 'Praca', 30);
 	await minie(page, 60);
 	await expect(blok(page, 1)).toHaveAttribute('data-stan', 'trwa');
-	await expect(page.locator('.do-konca-bloku')).toHaveText('blok pełny');
+	await expect(page.locator('.czas-kroku')).toContainText('zwolnij');
 	await etap(page, 'Przerwa', 10);
 	const pierwszy = await odcinkiPaska(page, 1);
 	expect(pierwszy.map((o) => o.rodzaj)).toEqual(['praca', 'przerwa', 'praca']);
@@ -137,32 +120,13 @@ test('paski napełniają się od lewej: praca na czerwono, przerwa na zielono, e
 	await expect(pasek(page, 2)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:30');
 });
 
-test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, reset czyści dzień po potwierdzeniu', async ({ page }) => {
+test('reset czyści dzień po potwierdzeniu, extra bloki ze starego zapisu też', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	await przycisk(page, 'Menu').click();
-	await expect(pozycjaMenu(page, 'Cofnij extra blok')).toBeHidden();
-	await page.keyboard.press('Escape');
-	await zMenu(page, '+1,5 h extra blok');
-	await zMenu(page, '+1,5 h extra blok');
-	await zMenu(page, '+1,5 h extra blok');
-	await expect(celDnia(page)).toHaveText('/ 9:00');
-	await zMenu(page, 'Cofnij extra blok');
-	await expect(celDnia(page)).toHaveText('/ 7:30');
+	await extraBlok(page, 2);
 	await expect(page.locator('.pasek-bloku[data-extra="true"]')).toHaveCount(2);
-	await expect(blok(page, 5)).toBeVisible();
-	for (let i = 0; i < 4; i++) {
-		await etap(page, 'Praca', 30);
-		await minie(page, 90);
-	}
-	await przycisk(page, 'Menu').click();
-	await expect(pozycjaMenu(page, 'Cofnij extra blok')).toBeVisible();
-	await page.keyboard.press('Escape');
 	await etap(page, 'Praca', 30);
-	await minie(page, 1);
-	await przycisk(page, 'Menu').click();
-	await expect(pozycjaMenu(page, 'Cofnij extra blok')).toBeHidden();
-	await page.keyboard.press('Escape');
+	await minie(page, 61);
 	await przycisk(page, 'Stop').click();
 
 	let pytanie = '';
@@ -172,11 +136,10 @@ test('+1,5 h dolewa extra bloki wielokrotnie, cofnięcie do zużycia, reset czy�
 	});
 	await zMenu(page, 'Resetuj dzień');
 	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.');
-	await expect(sumaPracy(page)).toHaveText('6:01');
+	await expect(sumaPracy(page)).toHaveText('1:01');
 	page.once('dialog', (d) => void d.accept());
 	await zMenu(page, 'Resetuj dzień');
 	await expect(sumaPracy(page)).toHaveText('0:00');
-	await expect(celDnia(page)).toHaveText('/ 4:30');
 	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem')).toHaveCount(3);
 
 	await etap(page, 'Praca', 20);
@@ -212,7 +175,7 @@ for (const [opis, rozmiar, paskiTelefonu] of [
 		await page.goto('');
 		if (paskiTelefonu) await udajPaskiTelefonu(page);
 		await expect(sumaPracy(page)).toHaveText('0:00');
-		for (let i = 0; i < 3; i++) await zMenu(page, '+1,5 h extra blok');
+		await extraBlok(page, 3);
 		await etap(page, 'Praca', 25);
 		await minie(page, 1);
 		const przewijanie = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
@@ -235,7 +198,7 @@ for (const [opis, rozmiar, paskiTelefonu] of [
 		await widoczneMaja44pt();
 		expect(await przewijanie()).toBeLessThanOrEqual(0);
 		await przycisk(page, 'Menu').click();
-		await expect(pozycjaMenu(page, 'Cofnij extra blok')).toBeVisible();
+		await expect(pozycjaMenu(page, 'Tydzień')).toBeVisible();
 		await widoczneMaja44pt();
 		expect(await przewijanie()).toBeLessThanOrEqual(0);
 	});

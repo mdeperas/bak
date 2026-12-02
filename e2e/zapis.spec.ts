@@ -23,7 +23,7 @@ test('stan dnia zapisany przez poprzednią wersję trwa dalej po aktualizacji', 
 	await podrobGranice(page, '2026-11-30T10:00:00');
 	await page.addInitScript((zapis) => localStorage.setItem('bak.stan', zapis), ZAPIS_Z_236D253);
 	await page.goto('');
-	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
+	await expect(page.locator('.nazwa')).toHaveText('Gleboka 25');
 	await expect(page.getByRole('timer')).toHaveText(okolo('10:00'));
 	await expect(sumaPracy(page)).toHaveText('1:05');
 	await expect(sumaPrzerw(page)).toHaveText('0:05');
@@ -47,5 +47,5 @@ test('stan dnia zapisany przez poprzednią wersję trwa dalej po aktualizacji', 
 
 	await przycisk(page, 'Stop').click();
 	await zMenu(page, 'Tydzień');
-	await expect(page.getByText('Suma tygodnia: 1 h 10 min')).toBeVisible();
+	await expect(page.getByText(/^Głęboka: 0 domkniętych kroków · 1:10/)).toBeVisible();
 });

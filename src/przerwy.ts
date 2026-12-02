@@ -1,25 +1,21 @@
-import { krotko } from './bak';
-import { dopisek, MINUTA } from './stoper';
+import { kluczDnia, MINUTA, normalizuj, odcinkiDnia, type Stan } from './bak';
 
-export const ZAKRES_PRZERW = { od: 90 * MINUTA, do: 130 * MINUTA };
+export const PRACY_NA_MINUTE_PRZERWY = 6;
+const PRACA_PRZED_UWAGA = 60 * MINUTA;
 
-export type StanPrzerw = 'ponizej' | 'wZakresie' | 'powyzej';
-
-export interface LimitPrzerw {
-	stan: StanPrzerw;
-	zakres: string;
-	znak: string;
+export function dlugoscPrzerwy(ostatniaPracaMs: number): number {
+	if (ostatniaPracaMs <= 30 * MINUTA) return 5;
+	if (ostatniaPracaMs <= 60 * MINUTA) return 10;
+	return 15;
 }
 
-const zakres = `${krotko(ZAKRES_PRZERW.od)}–${krotko(ZAKRES_PRZERW.do)}`;
-
-export function limitPrzerw(przerwyMs: number): LimitPrzerw {
-	if (przerwyMs > ZAKRES_PRZERW.do) return { stan: 'powyzej', zakres, znak: dopisek(przerwyMs - ZAKRES_PRZERW.do) };
-	if (przerwyMs >= ZAKRES_PRZERW.od) return { stan: 'wZakresie', zakres, znak: '✓' };
-	return { stan: 'ponizej', zakres, znak: '' };
+export function ostatniaPraca(stan: Stan, teraz: number): number {
+	const odcinki = odcinkiDnia(normalizuj(stan, teraz), kluczDnia(teraz), teraz);
+	let suma = 0;
+	for (let i = odcinki.length - 1; i >= 0 && odcinki[i].rodzaj !== 'przerwa'; i--) if (odcinki[i].rodzaj === 'praca') suma += odcinki[i].koniec - odcinki[i].start;
+	return suma;
 }
 
-export function tonPrzerw(przerwyMs: number, przerwaTrwa: boolean, dzien: string, zagranyDzien: string | null): 'zagraj' | 'zapamietaj' | undefined {
-	if (przerwyMs <= ZAKRES_PRZERW.do || zagranyDzien === dzien) return undefined;
-	return przerwaTrwa ? 'zagraj' : 'zapamietaj';
+export function maloPrzerw(pracaMs: number, przerwyMs: number): boolean {
+	return pracaMs >= PRACA_PRZED_UWAGA && przerwyMs * PRACY_NA_MINUTE_PRZERWY < pracaMs;
 }

@@ -28,37 +28,10 @@ export const aktywnyBlok = (bloki: Blok[]) => bloki.findIndex((blok) => blok.sta
 
 const podpisBloku = (blok: Blok, i: number) => (blok.extra ? 'extra' : String(i + 1));
 
-export interface Sesja {
-	podpis: string;
-	praca: number;
-	cel: number;
-	zostalo: string;
-	trwa: boolean;
-}
-
 export function blokSesji(bloki: Blok[]): number {
 	const aktywny = aktywnyBlok(bloki);
 	return aktywny === -1 ? bloki.length - 1 : aktywny;
 }
-
-export function zostaloPuli(praca: number, pula: number): string {
-	if (praca > pula) return `+${krotko(praca - pula)}`;
-	return krotko(Math.ceil((pula - praca) / MINUTA) * MINUTA);
-}
-
-export function sesja(bloki: Blok[]): Sesja {
-	const numer = blokSesji(bloki);
-	const blok = bloki[numer];
-	return {
-		podpis: podpisBloku(blok, numer),
-		praca: blok.praca,
-		cel: blok.pojemnosc,
-		zostalo: zostaloPuli(blok.praca, blok.pojemnosc),
-		trwa: blok.stan === 'trwa'
-	};
-}
-
-export const celDnia = (pojemnosc: number, nadwyzkaDnia: number) => `/ ${krotko(pojemnosc)}${nadwyzkaDnia >= MINUTA ? ` · +${krotko(nadwyzkaDnia)}` : ''}`;
 
 export const zrobioneMinuty = (blok: Blok) => Math.floor(blok.praca / MINUTA);
 

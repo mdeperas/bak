@@ -5,17 +5,18 @@ export { MINUTA };
 export const PLAN = {
 	bloki: 3,
 	blokMin: 90,
-	duzaPrzerwaMin: 20,
 	praca: [20, 25, 30],
-	przerwy: [5, 10],
-	dolewkaMin: 90,
-	ostrzezenieMin: 5,
-	najmniejszyBlokMin: 10
+	przerwy: [5, 10, 15, 20],
+	krokMin: 75,
+	domkniecieMin: 5
 } as const;
 
 export const NAJKROTSZY_ODCINEK_MS = 1000;
 
-export type Rodzaj = 'praca' | 'przerwa';
+export type Rodzaj = 'praca' | 'plytka' | 'przerwa';
+export const RODZAJE: readonly Rodzaj[] = ['praca', 'plytka', 'przerwa'];
+export type WersjaRuchu = 'pelna' | 'pol' | 'awaria';
+export const WERSJE_RUCHU: readonly WersjaRuchu[] = ['pelna', 'pol', 'awaria'];
 
 export interface Odcinek {
 	rodzaj: Rodzaj;
@@ -40,10 +41,31 @@ export interface Przedzial {
 	koniec: number;
 }
 
+export interface Krok {
+	start: number;
+	cel?: string;
+	notatka?: string;
+	koniec?: number;
+	domkniety?: boolean;
+	zasygnalizowany?: boolean;
+}
+
+export interface ZrobionaPrzerwa {
+	start: number;
+	nazwa: string;
+	ruch: boolean;
+}
+
 export interface Dzien {
 	odcinki: Odcinek[];
 	dolewki: number;
 	pauzy?: Przedzial[];
+	kroki?: Krok[];
+	zrobione?: ZrobionaPrzerwa[];
+	zmeczenie?: number;
+	oknoRuchu?: WersjaRuchu;
+	startJutro?: string;
+	trening?: 'bieg' | 'silowe' | 'brak';
 }
 
 export interface Wybor {
@@ -51,11 +73,14 @@ export interface Wybor {
 	minuty: number;
 }
 
+export const WERSJA_STANU = 2;
+
 export interface Stan {
-	wersja: 1;
+	wersja: typeof WERSJA_STANU;
 	dni: Record<string, Dzien>;
 	etap?: Etap;
 	ostatni?: Wybor;
+	krok?: Krok;
 }
 
 export type StanBloku = 'zrobiony' | 'trwa' | 'zaczety' | 'czeka';
@@ -77,26 +102,30 @@ export interface WidokEtapu extends Odczyt {
 export interface WidokDnia {
 	pojemnosc: number;
 	zuzyte: number;
-	zostalo: number;
-	ponad: number;
 	dolewki: number;
-	rezerwa: number;
-	moznaCofnacDolewke: boolean;
-	nadwyzkaDnia: number;
 	bloki: Blok[];
 	etap?: WidokEtapu;
-	komunikat?: string;
+}
+
+export interface Ruch {
+	razy: number;
+	ms: number;
 }
 
 export interface DzienTygodnia {
 	klucz: string;
 	praca: number;
+	plytka: number;
 	przerwy: number;
-	plan: number;
-	ponadPlan: number;
+	kroki: number;
+	ruch: Ruch;
+	zmeczenie?: number;
+	oknoRuchu?: WersjaRuchu;
+	startJutro?: string;
+	trening?: Dzien['trening'];
 }
 
-export const pustyStan = (): Stan => ({ wersja: 1, dni: {} });
+export const pustyStan = (): Stan => ({ wersja: WERSJA_STANU, dni: {} });
 
 export function kluczDnia(ms: number): string {
 	const d = new Date(ms);
@@ -165,29 +194,99 @@ export function wznow(stan: Stan, teraz: number): Stan {
 	const s = normalizuj(stan, teraz);
 	if (!s.etap || s.etap.pauzaOd === undefined) return s;
 	const { pauzaOd, ...etap } = s.etap;
-	return { ...zDopisanaPauza(s, pauzaOd, teraz), etap: { ...etap, liczonyOd: teraz, wstrzymane: (etap.wstrzymane ?? 0) + teraz - pauzaOd } };
+	const wznowiony: Stan = { ...zDopisanaPauza(s, pauzaOd, teraz), etap: { ...etap, liczonyOd: teraz, wstrzymane: (etap.wstrzymane ?? 0) + teraz - pauzaOd } };
+	return etap.rodzaj === 'praca' ? zOtwartymKrokiem(wznowiony, teraz) : wznowiony;
+}
+
+function zDniem(stan: Stan, klucz: string, zmiana: (d: Dzien) => Dzien): Stan {
+	return { ...stan, dni: { ...stan.dni, [klucz]: zmiana(dzien(stan, klucz)) } };
+}
+
+function bezKroku(stan: Stan): Stan {
+	const { krok: _, ...reszta } = stan;
+	return reszta;
+}
+
+function koniecPracyKroku(stan: Stan, krok: Krok, teraz: number): number {
+	const konce = Object.values(stan.dni)
+		.flatMap((d) => d.odcinki)
+		.filter((o) => o.rodzaj === 'praca' && o.koniec > krok.start && o.start < teraz)
+		.map((o) => Math.min(o.koniec, teraz));
+	return Math.max(krok.start, ...konce);
+}
+
+export function zamknijKrok(stan: Stan, teraz: number, domkniety: boolean, notatka?: string): Stan {
+	const krok = stan.krok;
+	if (!krok) return stan;
+	const tekst = notatka?.trim() ?? krok.notatka;
+	const { zasygnalizowany: _, ...zapis } = krok;
+	const zamkniety: Krok = { ...zapis, ...(tekst ? { notatka: tekst } : {}), koniec: teraz, domkniety };
+	const s = zDniem(bezKroku(stan), kluczDnia(teraz), (d) => ({ ...d, kroki: [...(d.kroki ?? []), zamkniety] }));
+	return s.etap?.rodzaj === 'praca' && !wPauzie(s.etap) ? { ...s, krok: { start: teraz } } : s;
+}
+
+function zOtwartymKrokiem(stan: Stan, teraz: number): Stan {
+	const krok = stan.krok;
+	if (krok && kluczDnia(krok.start) === kluczDnia(teraz)) return stan;
+	const poprzedni = krok ? zamknijKrok({ ...stan, etap: undefined }, koniecPracyKroku(stan, krok, teraz), false) : stan;
+	return { ...poprzedni, etap: stan.etap, krok: { start: teraz } };
+}
+
+export function zmienKrok(stan: Stan, zmiana: Partial<Pick<Krok, 'cel' | 'notatka' | 'zasygnalizowany'>>): Stan {
+	if (!stan.krok) return stan;
+	const krok: Krok = { ...stan.krok, ...zmiana };
+	for (const pole of ['cel', 'notatka'] as const) {
+		const tekst = krok[pole]?.trim();
+		if (tekst) krok[pole] = tekst;
+		else delete krok[pole];
+	}
+	return { ...stan, krok };
 }
 
 export function zacznij(stan: Stan, rodzaj: Rodzaj, minuty: number, teraz: number): Stan {
 	const zamkniety = zZamknietym(normalizuj(stan, teraz), teraz);
-	return { ...zamkniety, etap: { rodzaj, minuty, start: teraz, zasygnalizowany: false }, ostatni: { rodzaj, minuty } };
+	const zEtapem: Stan = { ...zamkniety, etap: { rodzaj, minuty, start: teraz, zasygnalizowany: false }, ostatni: { rodzaj, minuty } };
+	return rodzaj === 'praca' ? zOtwartymKrokiem(zEtapem, teraz) : zEtapem;
+}
+
+export function odhaczPrzerwe(stan: Stan, nazwa: string, ruch: boolean, teraz: number): Stan {
+	const etap = stan.etap;
+	if (etap?.rodzaj !== 'przerwa') return stan;
+	const wpis: ZrobionaPrzerwa = { start: etap.start, nazwa, ruch };
+	return zDniem(stan, kluczDnia(liczonyOd(etap)), (d) => ({ ...d, zrobione: [...(d.zrobione ?? []).filter((z) => z.start !== etap.start), wpis] }));
+}
+
+export function cofnijOdhaczenie(stan: Stan): Stan {
+	const etap = stan.etap;
+	if (etap?.rodzaj !== 'przerwa') return stan;
+	return zDniem(stan, kluczDnia(liczonyOd(etap)), (d) => ({ ...d, zrobione: (d.zrobione ?? []).filter((z) => z.start !== etap.start) }));
+}
+
+export function ustawOknoRuchu(stan: Stan, wersja: WersjaRuchu | undefined, teraz: number): Stan {
+	return zDniem(stan, kluczDnia(teraz), (d) => {
+		const { oknoRuchu: _, ...reszta } = d;
+		return wersja ? { ...reszta, oknoRuchu: wersja } : reszta;
+	});
+}
+
+export function ustawTreningDzis(stan: Stan, trening: NonNullable<Dzien['trening']>, teraz: number): Stan {
+	return zDniem(stan, kluczDnia(teraz), (d) => ({ ...d, trening }));
+}
+
+export function ustawStartJutro(stan: Stan, tekst: string, teraz: number): Stan {
+	return zDniem(stan, kluczDnia(teraz), (d) => {
+		const { startJutro: _, ...reszta } = d;
+		return tekst.trim() ? { ...reszta, startJutro: tekst.trim() } : reszta;
+	});
+}
+
+export function ustawZmeczenie(stan: Stan, ocena: number, teraz: number): Stan {
+	if (!Number.isInteger(ocena) || ocena < 1 || ocena > 5) return stan;
+	return zDniem(stan, kluczDnia(teraz), (d) => ({ ...d, zmeczenie: ocena }));
 }
 
 export function zatrzymaj(stan: Stan, teraz: number): Stan {
 	return zZamknietym(normalizuj(stan, teraz), teraz);
-}
-
-function zmienDolewki(s: Stan, teraz: number, o: number): Stan {
-	const klucz = kluczDnia(teraz);
-	const d = dzien(s, klucz);
-	return { ...s, dni: { ...s.dni, [klucz]: { ...d, dolewki: d.dolewki + o } } };
-}
-
-export const dolej = (stan: Stan, teraz: number) => zmienDolewki(normalizuj(stan, teraz), teraz, 1);
-
-export function cofnijDolewke(stan: Stan, teraz: number): Stan {
-	const s = normalizuj(stan, teraz);
-	return widokDnia(s, teraz).moznaCofnacDolewke ? zmienDolewki(s, teraz, -1) : s;
 }
 
 export function wyzeruj(stan: Stan, teraz: number): Stan {
@@ -195,7 +294,8 @@ export function wyzeruj(stan: Stan, teraz: number): Stan {
 	const klucz = kluczDnia(teraz);
 	const dni = { ...s.dni };
 	delete dni[klucz];
-	return bezEtapu(s, dni);
+	const bez = bezEtapu(s, dni);
+	return bez.krok && kluczDnia(bez.krok.start) === klucz ? bezKroku(bez) : bez;
 }
 
 function zDluzszaOstatniaPraca(odcinki: Odcinek[], ms: number): Odcinek[] {
@@ -279,10 +379,6 @@ const sumaW = (odcinki: Odcinek[], rodzaj: Rodzaj) => odcinki.filter((o) => o.ro
 const pracaW = (odcinki: Odcinek[]) => sumaW(odcinki, 'praca');
 
 export const blokMs = PLAN.blokMin * MINUTA;
-const dolewkaMs = PLAN.dolewkaMin * MINUTA;
-const planMs = PLAN.bloki * blokMs;
-const duzaPrzerwaMs = PLAN.duzaPrzerwaMin * MINUTA;
-const najmniejszyBlokMs = PLAN.najmniejszyBlokMin * MINUTA;
 
 export function bezPauz(od: number, koniec: number, pauzy: Przedzial[]): number {
 	const wstrzymane = pauzy.reduce((suma, p) => suma + Math.max(0, Math.min(koniec, p.koniec) - Math.max(od, p.start)), 0);
@@ -317,7 +413,6 @@ export interface PodzialDnia {
 	czesci: CzescPracy[];
 	etapy: EtapPracy[];
 	numerBiezacego: number;
-	nadwyzkaDnia: number;
 }
 
 const nowyBlok = (extra: boolean): BlokDnia => ({ pojemnosc: blokMs, praca: 0, extra, zamkniety: false });
@@ -337,34 +432,14 @@ function etapyPracy(odcinki: Odcinek[], pauzy: Przedzial[]): number[][] {
 	return etapy;
 }
 
-function zabierzMinuty(minuty: number, dawcy: BlokDnia[]): number {
-	let zostalo = minuty;
-	let mogacy = dawcy.filter((b) => b.pojemnosc > najmniejszyBlokMs);
-	while (zostalo > 0 && mogacy.length > 0) {
-		const porcja = Math.floor(zostalo / mogacy.length);
-		const reszta = zostalo % mogacy.length;
-		mogacy.forEach((b, i) => {
-			const bierze = Math.min(porcja + (i < reszta ? 1 : 0), (b.pojemnosc - najmniejszyBlokMs) / MINUTA);
-			b.pojemnosc -= bierze * MINUTA;
-			zostalo -= bierze;
-		});
-		mogacy = mogacy.filter((b) => b.pojemnosc > najmniejszyBlokMs);
-	}
-	return minuty - zostalo;
-}
-
 export function podzialDnia(odcinki: Odcinek[], pauzy: Przedzial[], dolewki: number, otwartyOd?: number): PodzialDnia {
 	const bloki = Array.from({ length: PLAN.bloki + dolewki }, (_, i) => nowyBlok(i >= PLAN.bloki));
 	const czesci: CzescPracy[] = [];
 	const etapy: EtapPracy[] = [];
 	let numer = 0;
-	let nadwyzkaDnia = 0;
 	const biezacy = () => (bloki[numer] ??= nowyBlok(true));
 	const zamknij = (blok: BlokDnia) => {
 		blok.zamkniety = true;
-		const nadwyzka = blok.praca - blok.pojemnosc;
-		const dawcy = blok.extra ? [] : bloki.slice(numer + 1).filter((b) => !b.extra);
-		nadwyzkaDnia += Math.max(0, nadwyzka - zabierzMinuty(Math.round(nadwyzka / MINUTA), dawcy) * MINUTA);
 		numer++;
 	};
 	for (const indeksy of etapyPracy(odcinki, pauzy)) {
@@ -391,7 +466,7 @@ export function podzialDnia(odcinki: Odcinek[], pauzy: Przedzial[], dolewki: num
 		etapy.push({ start: praca[0].start, koniec: ostatni.koniec, blok: numer, otwarty, zamknal });
 		if (zamknal) zamknij(blok);
 	}
-	return { bloki, czesci, etapy, numerBiezacego: numer, nadwyzkaDnia };
+	return { bloki, czesci, etapy, numerBiezacego: numer };
 }
 
 export function podzialDzisiaj(stan: Stan, klucz: string, teraz: number): PodzialDnia {
@@ -400,59 +475,13 @@ export function podzialDzisiaj(stan: Stan, klucz: string, teraz: number): Podzia
 	return podzialDnia(odcinkiDnia(stan, klucz, teraz), pauzyDnia(stan, klucz, teraz), dzien(stan, klucz).dolewki, otwartyOd);
 }
 
-const biezacyBlok = (podzial: PodzialDnia) => podzial.bloki[podzial.numerBiezacego] ?? nowyBlok(true);
-const minuty = (ms: number) => Math.ceil(ms / MINUTA);
-const ostrzezenieMs = PLAN.ostrzezenieMin * MINUTA;
-
-export interface KoniecBloku {
-	zostalo: number;
-	pelny: boolean;
-}
-
-function koniecBiezacego(podzial: PodzialDnia): KoniecBloku {
-	const blok = biezacyBlok(podzial);
-	const pelny = blok.praca >= blok.pojemnosc;
-	return { zostalo: pelny ? 0 : blok.pojemnosc - blok.praca, pelny };
-}
-
-export function koniecBloku(surowy: Stan, teraz: number): KoniecBloku | undefined {
-	const stan = normalizuj(surowy, teraz);
-	if (stan.etap?.rodzaj !== 'praca') return undefined;
-	return koniecBiezacego(podzialDzisiaj(stan, kluczDnia(teraz), teraz));
-}
-
-export const zostaloBloku = (stan: Stan, teraz: number) => koniecBloku(stan, teraz)?.zostalo;
-
-export const przedKoncemBloku = (zostalo: number | undefined): zostalo is number => zostalo !== undefined && zostalo <= ostrzezenieMs;
-
-function komunikat(etap: Etap | undefined, podzial: PodzialDnia, pauzy: Przedzial[], teraz: number, planZrobiony: boolean): string | undefined {
-	const skonczony = podzial.etapy.at(-1)?.otwarty ? podzial.etapy.at(-2) : podzial.etapy.at(-1);
-	const blok = skonczony?.zamknal ? skonczony : undefined;
-	if (etap?.rodzaj === 'praca') {
-		const koniec = koniecBiezacego(podzial);
-		if (koniec.pelny) return 'Blok zrobiony. Czas na dużą przerwę';
-		if (przedKoncemBloku(koniec.zostalo)) return `Zostało ${PLAN.ostrzezenieMin} min`;
-		const przerwa = blok ? bezPauz(blok.koniec, etap.start, pauzy) : Infinity;
-		if (przerwa < duzaPrzerwaMs) return `Przerwa po bloku za krótka: ${Math.floor(przerwa / MINUTA)} z ${PLAN.duzaPrzerwaMin} min`;
-	} else if (blok) {
-		const zostalo = duzaPrzerwaMs - bezPauz(blok.koniec, teraz, pauzy);
-		if (zostalo > 0) return `Duża przerwa: jeszcze ${minuty(zostalo)} min`;
-	}
-	return planZrobiony ? 'Plan dnia zrobiony' : undefined;
-}
-
 export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 	const stan = normalizuj(surowy, teraz);
 	const klucz = kluczDnia(teraz);
 	const odcinki = odcinkiDnia(stan, klucz, teraz);
 	const dolewki = dzien(stan, klucz).dolewki;
 	const zuzyte = pracaW(odcinki);
-	const rezerwa = dolewki * dolewkaMs;
-	const pojemnosc = planMs + rezerwa;
-	const zostalo = Math.max(0, pojemnosc - zuzyte);
-	const ponad = Math.max(0, zuzyte - pojemnosc);
 	const etap = stan.etap && kluczDnia(liczonyOd(stan.etap)) === klucz ? stan.etap : undefined;
-	const pauzy = pauzyDnia(stan, klucz, teraz);
 	const podzial = podzialDzisiaj(stan, klucz, teraz);
 	const stanNiepelnego: StanBloku = etap?.rodzaj === 'praca' && !wPauzie(etap) ? 'trwa' : 'zaczety';
 	const bloki: Blok[] = podzial.bloki.map((b) => ({
@@ -462,22 +491,26 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 		praca: b.praca,
 		pojemnosc: b.pojemnosc
 	}));
-	const zaplanowane = PLAN.bloki + dolewki;
 	const widokEtapu = etap && { rodzaj: etap.rodzaj, minuty: etap.minuty, pauza: wPauzie(etap), ...odczyt(etap.rodzaj, etap.minuty, uplynelo(etap, teraz), wPauzie(etap)) };
-	return {
-		pojemnosc,
-		zuzyte,
-		zostalo,
-		ponad,
-		dolewki,
-		rezerwa,
-		moznaCofnacDolewke: dolewki > 0 && podzial.bloki[zaplanowane - 1].praca === 0,
-		nadwyzkaDnia: podzial.nadwyzkaDnia,
-		bloki,
-		etap: widokEtapu,
-		komunikat: komunikat(etap, podzial, pauzy, teraz, podzial.numerBiezacego >= zaplanowane)
-	};
+	return { pojemnosc: bloki.reduce((suma, b) => suma + b.pojemnosc, 0), zuzyte, dolewki, bloki, etap: widokEtapu };
 }
+
+export const domknieteKroki = (d: Dzien) => (d.kroki ?? []).filter((k) => k.domkniety).length;
+
+export function ruchDnia(odcinki: Odcinek[], d: Pick<Dzien, 'zrobione' | 'oknoRuchu'>): Ruch {
+	const ruchowe = (d.zrobione ?? []).filter((z) => z.ruch);
+	const ms = ruchowe.reduce((suma, z) => {
+		const nastepnaPraca = odcinki.find((o) => o.rodzaj === 'praca' && o.start >= z.start)?.start ?? Infinity;
+		return suma + sumaW(odcinki.filter((o) => o.start >= z.start && o.start < nastepnaPraca), 'przerwa');
+	}, 0);
+	return { razy: ruchowe.length + (d.oknoRuchu ? 1 : 0), ms };
+}
+
+export const ruchDzisiaj = (stan: Stan, teraz: number) => ruchDnia(odcinkiDnia(normalizuj(stan, teraz), kluczDnia(teraz), teraz), dzien(stan, kluczDnia(teraz)));
+
+export const plytkaDzisiaj = (stan: Stan, teraz: number) => sumaW(odcinkiDnia(normalizuj(stan, teraz), kluczDnia(teraz), teraz), 'plytka');
+
+export const zmeczenieDzisiaj = (stan: Stan, teraz: number) => stan.dni[kluczDnia(teraz)]?.zmeczenie;
 
 export function poniedzialek(ms: number, przesuniecieTygodni = 0): number {
 	const d = new Date(ms);
@@ -491,8 +524,19 @@ export function tydzien(surowy: Stan, teraz: number, przesuniecieTygodni: number
 	return Array.from({ length: 7 }, (_, i) => {
 		const klucz = kluczDnia(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getTime());
 		const odcinki = odcinkiDnia(stan, klucz, teraz);
-		const praca = pracaW(odcinki);
-		return { klucz, praca, przerwy: sumaW(odcinki, 'przerwa'), plan: planMs, ponadPlan: Math.max(0, praca - planMs) };
+		const d = dzien(stan, klucz);
+		return {
+			klucz,
+			praca: pracaW(odcinki),
+			plytka: sumaW(odcinki, 'plytka'),
+			przerwy: sumaW(odcinki, 'przerwa'),
+			kroki: domknieteKroki(d),
+			ruch: ruchDnia(odcinki, d),
+			...(d.zmeczenie !== undefined ? { zmeczenie: d.zmeczenie } : {}),
+			...(d.oknoRuchu ? { oknoRuchu: d.oknoRuchu } : {}),
+			...(d.startJutro ? { startJutro: d.startJutro } : {}),
+			...(d.trening ? { trening: d.trening } : {})
+		};
 	});
 }
 
@@ -505,7 +549,7 @@ export function czas(ms: number): string {
 }
 
 const liczba = (w: unknown): w is number => typeof w === 'number' && Number.isFinite(w);
-const rodzaj = (w: unknown): w is Rodzaj => w === 'praca' || w === 'przerwa';
+const rodzaj = (w: unknown): w is Rodzaj => RODZAJE.includes(w as Rodzaj);
 
 const opcjonalna = <T>(w: unknown, czy: (w: unknown) => w is T) => w === undefined || czy(w);
 const przedzial = (w: unknown): w is Przedzial => typeof w === 'object' && w !== null && liczba((w as Przedzial).start) && liczba((w as Przedzial).koniec);
@@ -518,6 +562,23 @@ function odcinek(w: unknown): w is Odcinek {
 
 const wybor = (w: unknown): w is Wybor => typeof w === 'object' && w !== null && rodzaj((w as Wybor).rodzaj) && liczba((w as Wybor).minuty);
 
+const napis = (w: unknown): w is string => typeof w === 'string';
+
+function krok(w: unknown): w is Krok {
+	const k = w as Krok;
+	return typeof w === 'object' && w !== null && liczba(k.start) && opcjonalna(k.cel, napis) && opcjonalna(k.notatka, napis) && opcjonalna(k.koniec, liczba) && opcjonalna(k.domkniety, logiczna) && opcjonalna(k.zasygnalizowany, logiczna);
+}
+
+function zrobionaPrzerwa(w: unknown): w is ZrobionaPrzerwa {
+	const z = w as ZrobionaPrzerwa;
+	return typeof w === 'object' && w !== null && liczba(z.start) && napis(z.nazwa) && logiczna(z.ruch);
+}
+
+const rodzajTreningu = (w: unknown): w is Dzien['trening'] => w === 'bieg' || w === 'silowe' || w === 'brak';
+const wersjaRuchu = (w: unknown): w is WersjaRuchu => WERSJE_RUCHU.includes(w as WersjaRuchu);
+const ocena = (w: unknown): w is number => Number.isInteger(w) && (w as number) >= 1 && (w as number) <= 5;
+const lista = <T>(w: unknown, czy: (w: unknown) => w is T) => w === undefined || (Array.isArray(w) && w.every(czy));
+
 function etapZapisu(e: Etap): boolean {
 	return rodzaj(e?.rodzaj) && liczba(e.minuty) && liczba(e.start) && logiczna(e.zasygnalizowany) && opcjonalna(e.liczonyOd, liczba) && opcjonalna(e.ostrzezony, logiczna) && opcjonalna(e.pauzaOd, liczba) && opcjonalna(e.wstrzymane, liczba);
 }
@@ -525,17 +586,20 @@ function etapZapisu(e: Etap): boolean {
 export function dekoduj(tekst: string | null): Stan | undefined {
 	if (tekst === null) return pustyStan();
 	try {
-		const w = JSON.parse(tekst) as Stan;
-		if (w?.wersja !== 1 || typeof w.dni !== 'object' || w.dni === null) return undefined;
+		const w = JSON.parse(tekst) as Omit<Stan, 'wersja'> & { wersja: unknown };
+		if ((w?.wersja !== 1 && w?.wersja !== WERSJA_STANU) || typeof w.dni !== 'object' || w.dni === null) return undefined;
 		for (const [klucz, d] of Object.entries(w.dni)) {
 			if (!/^\d{4}-\d\d-\d\d$/.test(klucz) || !Array.isArray(d?.odcinki) || !d.odcinki.every(odcinek) || !liczba(d.dolewki)) return undefined;
-			if (d.pauzy !== undefined && !(Array.isArray(d.pauzy) && d.pauzy.every(przedzial))) return undefined;
+			if (!lista(d.pauzy, przedzial) || !lista(d.kroki, krok) || !lista(d.zrobione, zrobionaPrzerwa) || !opcjonalna(d.zmeczenie, ocena)) return undefined;
+			if (!opcjonalna(d.oknoRuchu, wersjaRuchu) || !opcjonalna(d.startJutro, napis) || !opcjonalna(d.trening, rodzajTreningu)) return undefined;
 		}
 		const e = w.etap;
 		if (e !== undefined && !etapZapisu(e)) return undefined;
 		const o = w.ostatni;
 		if (o !== undefined && !wybor(o)) return undefined;
-		return { wersja: 1, dni: w.dni, ...(e ? { etap: e } : {}), ...(o ? { ostatni: o } : {}) };
+		const k = w.krok;
+		if (k !== undefined && !krok(k)) return undefined;
+		return { wersja: WERSJA_STANU, dni: w.dni, ...(e ? { etap: e } : {}), ...(o ? { ostatni: o } : {}), ...(k ? { krok: k } : {}) };
 	} catch {
 		return undefined;
 	}

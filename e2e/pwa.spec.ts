@@ -10,7 +10,7 @@ test('po pierwszym wejściu strona działa offline, w Safari podpowiada instalac
 	await etap(page, 'Praca', 25);
 	await context.setOffline(true);
 	await page.reload();
-	await expect(page.locator('.nazwa')).toHaveText('Praca 25');
+	await expect(page.locator('.nazwa')).toHaveText('Gleboka 25');
 	await zMenu(page, 'Tydzień');
 	await expect(page.getByText(/^Wersja \S+ · (\d\d\.\d\d\.\d{4} \d\d:\d\d|dev)$/)).toBeVisible();
 });

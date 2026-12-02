@@ -6,29 +6,33 @@ const BURSZTYN = 'rgb(255, 201, 41)';
 const ZIELEN_CYFR = /rgb\(1\d\d, 2\d\d, 1\d\d\)/;
 const CZERWIEN_CYFR = /rgb\(255, 1\d\d, 1\d\d\)/;
 
-test('5 min przed końcem bloku 90 min: osobny dźwięk i „Zostało 5 min”, raz na etap', async ({ page }) => {
+test('75. minuta kroku: jeden łagodny ton, „5 min na domknięcie”, pole notatki; od 80 min „zwolnij” z +M:SS', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await etap(page, 'Praca', 'Freestyle');
-	await minie(page, 84);
+	await minie(page, 74);
 	await expect(page.getByRole('status')).toHaveText('');
+	await expect(page.locator('.czas-kroku')).toContainText('krok');
 	expect(await sygnaly(page)).toEqual(['przypomnienie']);
+	await expect(page.locator('.notatka-kroku')).toBeHidden();
 	await minie(page, 1);
-	await expect(page.getByRole('status')).toHaveText('Zostało 5 min');
-	expect(await sygnaly(page)).toEqual(['przypomnienie', 'ostrzezenie']);
-	await minie(page, 2);
+	await expect(page.getByRole('status')).toHaveText('5 min na domknięcie · zapisz, gdzie jesteś');
+	expect(await sygnaly(page)).toEqual(['przypomnienie', 'przypomnienie']);
+	await expect(page.locator('.notatka-kroku')).toBeVisible();
+	await minie(page, 5);
+	await expect(page.getByRole('status')).toHaveText('Zwolnij · domknij albo przerwij krok');
+	await expect(page.locator('.wartosc-czasu-kroku')).toHaveText(okolo('+5:00'));
 	await page.reload();
 	await minie(page, 1);
-	await expect(page.getByRole('status')).toHaveText('Zostało 5 min');
 	expect(await sygnaly(page)).toEqual([]);
 });
 
-test('moment 5 min minął w tle: komunikat bez zaległego dźwięku; przerwa nie ostrzega', async ({ page }) => {
+test('75. minuta minęła w tle: komunikat bez zaległego dźwięku; odpoczynek nie ostrzega', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await etap(page, 'Praca', 30);
-	await minie(page, 87);
-	await expect(page.getByRole('status')).toHaveText('Zostało 5 min');
+	await minie(page, 77);
+	await expect(page.getByRole('status')).toHaveText('5 min na domknięcie · zapisz, gdzie jesteś');
 	expect(await sygnaly(page)).toEqual(['praca']);
 
 	await etap(page, 'Przerwa', 10);
@@ -94,7 +98,7 @@ test('Freestyle: bez celu, cichy ton po 25 min pracy, licznik leci dalej na burs
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await etap(page, 'Praca', 'Freestyle');
-	await expect(page.locator('.nazwa')).toHaveText('Praca · Freestyle');
+	await expect(page.locator('.nazwa')).toHaveText('Gleboka · Freestyle');
 	await minie(page, 24);
 	await expect(page.getByRole('timer')).toHaveText(okolo('24:00'));
 	await expect(page.getByRole('timer')).not.toHaveCSS('color', BURSZTYN);

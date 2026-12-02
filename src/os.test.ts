@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dolej, podzialDnia, pustyStan, wstrzymaj, wznow, zacznij, zatrzymaj, type Odcinek, type Przedzial, type Rodzaj } from './bak';
+import { kluczDnia, podzialDnia, pustyStan, wstrzymaj, wznow, zacznij, zatrzymaj, type Odcinek, type Przedzial, type Rodzaj } from './bak';
 import { osDnia as osZPodzialem, osDzisiaj, SZABLON, szablonBloku, szablonMs } from './os';
 
 const min = 60_000;
@@ -51,7 +51,7 @@ describe('oś bloku', () => {
 		expect([os.praca, os.przerwy]).toEqual([60 * min, 5 * min]);
 	});
 
-	it('etap, który przekracza 90 min bloku, zostaje cały w tym bloku; następny pasek jest pusty i krótszy', () => {
+	it('etap, który przekracza 90 min bloku, zostaje cały w tym bloku; następny pasek jest pusty i pełnej długości', () => {
 		const os = osDnia(dzien(['praca', 60], ['przerwa', 10], ['praca', 40]), 0, false);
 		expect(segmenty(os, 0)).toEqual([
 			['praca', 0, 60],
@@ -60,8 +60,8 @@ describe('oś bloku', () => {
 		]);
 		expect(os.bloki[1].segmenty).toEqual([]);
 		expect([os.bloki[0].praca, os.bloki[1].praca]).toEqual([100 * min, 0]);
-		expect(os.bloki[1].dlugosc).toBeCloseTo((110 * 85) / 90 * min);
-		expect([os.bloki[0].szerokosc, os.bloki[1].szerokosc]).toEqual([1, os.bloki[1].dlugosc / szablonMs]);
+		expect(os.bloki[1].dlugosc).toBe(szablonMs);
+		expect([os.bloki[0].szerokosc, os.bloki[1].szerokosc]).toEqual([1, 1]);
 	});
 
 	it('szablon bloku o mniejszej pojemności jest proporcjonalnie krótszy, podziałki w tych samych proporcjach', () => {
@@ -133,7 +133,7 @@ describe('oś bloku', () => {
 	});
 
 	it('z zapisu: trwający etap, pauza bez miejsca na osi, extra blok, oś dzisiaj', () => {
-		let s = zacznij(dolej(pustyStan(), o(8)), 'praca', 30, o(8));
+		let s = zacznij({ ...pustyStan(), dni: { [kluczDnia(o(8))]: { odcinki: [], dolewki: 1 } } }, 'praca', 30, o(8));
 		s = wstrzymaj(s, o(8, 20));
 		s = wznow(s, o(8, 50));
 		s = zacznij(s, 'przerwa', 5, o(9));

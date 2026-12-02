@@ -57,7 +57,7 @@ describe('przenoszenie danych', () => {
 		const paczka = (w: unknown) => PREFIKS + base64(JSON.stringify(w));
 		const zlyOdcinek = { wersja: 1, dni: { '2026-11-30': { odcinki: [{ rodzaj: 'spanie', minuty: 1, start: 0, koniec: 1 }], dolewki: 0 } } };
 		expect(odczytaj(paczka({ stan: JSON.stringify(zlyOdcinek) }))).toEqual({ ok: false, blad: BLEDY.ksztalt });
-		expect(odczytaj(paczka({ stan: JSON.stringify({ wersja: 2, dni: {} }) }))).toEqual({ ok: false, blad: BLEDY.ksztalt });
+		expect(odczytaj(paczka({ stan: JSON.stringify({ wersja: 3, dni: {} }) }))).toEqual({ ok: false, blad: BLEDY.ksztalt });
 		expect(odczytaj(paczka({ stan: { wersja: 1, dni: {} } }))).toEqual({ ok: false, blad: BLEDY.ksztalt });
 		expect(odczytaj(paczka({ stan: 'nie json' }))).toEqual({ ok: false, blad: BLEDY.ksztalt });
 		expect(odczytaj(paczka({ stan: JSON.stringify(pustyStan()), dziennik: '{"dni":{}}' }))).toEqual({ ok: false, blad: BLEDY.ksztalt });

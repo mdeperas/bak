@@ -95,7 +95,8 @@ test('korekta zapisuje bak.dziennik obok bak.stan, detale mówią „korekta” 
 	await expect(czasy(page).first()).toHaveText('✓ 9:05–10:05');
 
 	const stan = JSON.parse((await page.evaluate(() => localStorage.getItem('bak.stan')))!);
-	expect(Object.keys(stan).sort()).toEqual(['dni', 'ostatni', 'wersja']);
+	expect(Object.keys(stan).sort()).toEqual(['dni', 'krok', 'ostatni', 'wersja']);
+	expect(stan.wersja).toBe(2);
 	expect(Object.keys(stan.dni['2026-11-30']).sort()).toEqual(['dolewki', 'odcinki']);
 	const dopisana = stan.dni['2026-11-30'].odcinki[1].start;
 	expect(JSON.parse((await page.evaluate(() => localStorage.getItem('bak.dziennik')))!)).toEqual({ wersja: 1, dni: { '2026-11-30': { dopisane: [dopisana], skrocone: [] } } });
@@ -127,8 +128,8 @@ test('uszkodzony bak.dziennik i stan sprzed wdrożenia: apka działa, detale z s
 	}, stanSprzed);
 	await page.goto('');
 	await expect(czasy(page)).toHaveText(['✓ 8:00–9:45', '0:00', '0:00']);
-	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:25');
-	await expect(page.locator('.sesja')).toHaveText('Praca 2 1:25 / 1:25');
+	await expect(paski(page).nth(1)).toHaveAccessibleName('Blok 2: czeka, praca 0:00 z 1:30');
+	await expect(page.locator('.sesja')).toHaveAttribute('aria-label', 'Głęboka: 0 domkniętych kroków, 1 h 40 min');
 	await paski(page).first().click();
 	await expect(page.getByRole('dialog', { name: 'Blok 1' }).getByRole('listitem')).toHaveText(['8:00–8:10 Praca 10 min', '8:10–8:15 ⏸ Pauza 5 min', '8:15–9:45 Praca 1 h 30 min']);
 	expect(await page.evaluate(() => localStorage.getItem('bak.stan'))).toBe(stanSprzed);

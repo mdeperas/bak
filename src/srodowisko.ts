@@ -37,7 +37,11 @@ export interface Srodowisko {
 	dziennik: MagazynDziennika;
 	zapas: MagazynZapasu;
 	akceptacja: MagazynZapasu;
-	tonPrzerw: MagazynZapasu;
+	menuPrzerw: MagazynZapasu;
+	propozycja: MagazynZapasu;
+	ustawienia: MagazynZapasu;
+	rytual: MagazynZapasu;
+	zagrane: MagazynZapasu;
 	schowek: Schowek;
 	potwierdz(pytanie: string): boolean;
 	udostepnij(plik: File): Promise<WynikEksportu>;
@@ -227,7 +231,11 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		dziennik: dziennikLocalStorage,
 		zapas: zapasLocalStorage,
 		akceptacja: bezpiecznyKlucz('bak.akceptacja'),
-		tonPrzerw: bezpiecznyKlucz('bak.przerwy.ton'),
+		menuPrzerw: bezpiecznyKlucz('bak.przerwy.menu'),
+		propozycja: bezpiecznyKlucz('bak.przerwy.propozycja'),
+		ustawienia: bezpiecznyKlucz('bak.ustawienia'),
+		rytual: bezpiecznyKlucz('bak.rytual'),
+		zagrane: bezpiecznyKlucz('bak.przypomnienia'),
 		schowek: podrobki.schowek ?? schowekPrzegladarki,
 		potwierdz: (pytanie) => confirm(pytanie),
 		udostepnij: udostepnijLubPobierz,
