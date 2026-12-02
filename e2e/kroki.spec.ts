@@ -83,16 +83,21 @@ test('odpoczynek: długość z ostatniej pracy, propozycja z menu, „Inna”, �
 test('dzień treningowy: rytuał krok po kroku, w oknie ruchu trzy wersje treningu, wybrana liczy się jako ruch', async ({ page }) => {
 	await podrobGranice(page, '2026-12-01T12:30:00');
 	await page.goto('');
-	await expect(page.locator('.rytual')).toBeHidden();
+	const karta = page.getByRole('region', { name: 'Rytuał treningu' });
+	await expect(karta).toBeHidden();
 	await minie(page, 6);
-	await expect(page.locator('.rytual')).toContainText('12:40 Domknij krok');
+	await expect(karta).toBeHidden();
 	await minie(page, 4);
+	await expect(karta).toBeVisible();
+	await expect(karta).toContainText('12:40 · 1/6');
+	await expect(karta).toContainText('Domknij krok');
 	expect((await nagranie(page)).sygnaly).toEqual(['przypomnienie']);
 	await expect(page.getByRole('status')).toHaveText('');
-	await page.locator('.rytual input').check();
+	await przycisk(page, 'Dalej ✓').click();
+	await expect(karta).toBeHidden();
 	await minie(page, 11);
-	await expect(page.locator('.rytual')).toContainText('12:50 Przejście');
-	await expect(page.locator('.rytual input')).not.toBeChecked();
+	await expect(karta).toContainText('Przejście');
+	await przycisk(page, 'Dalej ✓').click();
 	await minie(page, 10);
 	await etap(page, 'Przerwa', 'Freestyle');
 	await expect(page.locator('.nazwa-treningu')).toHaveText('Trening: siłowe · siłowe 30 min / 3 serie');

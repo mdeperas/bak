@@ -1723,47 +1723,45 @@ body:has(.glowny:not([hidden])) {
 	background: color-mix(in srgb, var(--przerwa) 30%, transparent);
 	color: #fff;
 }
-.rytual {
-	grid-template-columns: minmax(0, 1fr);
-	list-style: none;
-	margin: 0;
-	padding: 0.3rem 0.5rem;
+.karta-rytualu {
 	display: grid;
-	gap: 0.1rem;
-	border-left: 3px solid var(--przerwa);
-	font-size: 0.8rem;
-	color: var(--tekst-drugi);
-}
-.etykieta-rytualu {
-	min-width: 0;
-	display: flex;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
-	gap: 0.4rem;
-	min-height: 2.2rem;
-}
-.tekst-rytualu {
-	flex: 1 1 auto;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	gap: 0.15rem 0.5rem;
+	padding: 0.5rem 0.7rem;
+	border: 1px solid color-mix(in srgb, var(--przerwa) 55%, transparent);
+	border-left: 4px solid var(--przerwa);
+	border-radius: 0.8rem;
+	background: color-mix(in srgb, var(--przerwa) 10%, var(--karta));
 }
 .licznik-rytualu {
-	flex-shrink: 0;
-	font-variant-numeric: tabular-nums;
-}
-.krok-rytualu[data-biezacy='true'] {
-	color: #fff;
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--przerwa-napis);
+	font-size: 0.75rem;
 	font-weight: 800;
 }
-.krok-rytualu:has(input:checked) .tekst-rytualu {
-	text-decoration: line-through;
-	opacity: 0.6;
+.tekst-rytualu {
+	margin: 0;
+	color: #fff;
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.25;
 }
-.rytual input {
-	width: 1.2rem;
-	height: 1.2rem;
-	flex-shrink: 0;
+.karta-rytualu .dalej {
+	border-color: var(--przerwa);
+	color: var(--przerwa-napis);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.karta-rytualu.wjazd {
+		animation: wjazd-rytualu 0.45s ease-out;
+	}
+}
+@keyframes wjazd-rytualu {
+	from {
+		opacity: 0;
+		transform: translateY(1.5rem);
+	}
 }
 .domknij-dzien {
 	display: flex;

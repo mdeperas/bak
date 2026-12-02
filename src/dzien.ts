@@ -11,6 +11,7 @@ export interface KrokRytualu {
 }
 
 export interface Ustawienia {
+	poczatek: string;
 	oknoRuchu: { od: string; do: string };
 	treningi: Trening[];
 	rytual: KrokRytualu[];
@@ -19,6 +20,7 @@ export interface Ustawienia {
 }
 
 export const DOMYSLNE_USTAWIENIA: Ustawienia = {
+	poczatek: '08:40',
 	oknoRuchu: { od: '13:00', do: '14:00' },
 	treningi: ['brak', 'silowe', 'bieg', 'bieg', 'silowe', 'brak', 'brak'],
 	rytual: [
@@ -49,6 +51,7 @@ export function dekodujUstawienia(tekst: string | null): Ustawienia {
 	try {
 		const w = (JSON.parse(tekst ?? 'null') ?? {}) as Partial<Ustawienia>;
 		return {
+			poczatek: godzina(w.poczatek) ? w.poczatek : d.poczatek,
 			oknoRuchu: { od: godzina(w.oknoRuchu?.od) ? w.oknoRuchu.od : d.oknoRuchu.od, do: godzina(w.oknoRuchu?.do) ? w.oknoRuchu.do : d.oknoRuchu.do },
 			treningi: Array.isArray(w.treningi) && w.treningi.length === 7 && w.treningi.every(trening) ? w.treningi : d.treningi,
 			rytual: Array.isArray(w.rytual) && w.rytual.every(krokRytualu) ? w.rytual : d.rytual,
@@ -122,9 +125,16 @@ export function komunikatPrzypomnienia(lista: Przypomnienie[], teraz: number): s
 	return ostatnie?.tekst;
 }
 
-export function rytualWidoczny(lista: Przypomnienie[], teraz: number, u: Ustawienia): boolean {
+export interface KrokRytualuDzis {
+	przypomnienie: Przypomnienie;
+	numer: number;
+	z: number;
+}
+
+export function biezacyKrokRytualu(lista: Przypomnienie[], teraz: number, odhaczone: string[]): KrokRytualuDzis | undefined {
 	const kroki = lista.filter((p) => p.id.startsWith('rytual-'));
-	return kroki.length > 0 && teraz >= kroki[0].chwila - 5 * 60_000 && teraz < Math.max(chwilaDnia(teraz, u.oknoRuchu.do), kroki.at(-1)!.chwila) + 15 * 60_000;
+	const numer = kroki.findIndex((p) => p.chwila <= teraz && !odhaczone.includes(p.id));
+	return numer < 0 ? undefined : { przypomnienie: kroki[numer], numer: numer + 1, z: kroki.length };
 }
 
 export const poDomknieciu = (teraz: number, u: Ustawienia) => teraz >= chwilaDnia(teraz, u.domkniecie);

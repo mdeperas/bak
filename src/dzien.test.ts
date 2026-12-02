@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dekodujUstawienia, dekodujZagrane, DOMYSLNE_USTAWIENIA, doZagrania, komunikatPrzypomnienia, nastepnyTrening, ocenaDnia, OPIS_OCENY, poDomknieciu, przypomnieniaDnia, rytualWidoczny, treningDnia, wOknieRuchu } from './dzien';
+import { dekodujUstawienia, dekodujZagrane, DOMYSLNE_USTAWIENIA, doZagrania, komunikatPrzypomnienia, nastepnyTrening, ocenaDnia, OPIS_OCENY, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, treningDnia, wOknieRuchu } from './dzien';
 
 const o = (dzien: number, godzina: number, minuta = 0, sekunda = 0) => new Date(2026, 11, dzien, godzina, minuta, sekunda).getTime();
 const u = DOMYSLNE_USTAWIENIA;
@@ -49,12 +49,15 @@ describe('przypomnienia', () => {
 		expect(dekodujZagrane('{"dzien":"2026-12-02","id":["a"]}', '2026-12-02')).toEqual({ dzien: '2026-12-02', id: ['a'] });
 	});
 
-	it('komunikat 10 min po kroku, przygotowanie 30 min; rytuał widać od 12:35 do 14:15', () => {
+	it('komunikat 10 min po kroku, przygotowanie 30 min; karta rytuału pokazuje pierwszy nieodhaczony krok, który już nadszedł', () => {
 		const lista = przypomnieniaDnia(o(1, 8), u, undefined);
 		expect(komunikatPrzypomnienia(lista, o(1, 12, 52))).toMatch(/^Przejście/);
 		expect(komunikatPrzypomnienia(lista, o(1, 13, 40))).toBeUndefined();
 		expect(komunikatPrzypomnienia(lista, o(1, 20, 55))).toMatch(/^Jutro trening/);
-		expect([o(1, 12, 34), o(1, 12, 35), o(1, 14, 14), o(1, 14, 15)].map((t) => rytualWidoczny(lista, t, u))).toEqual([false, true, true, false]);
+		expect(biezacyKrokRytualu(lista, o(1, 12, 39), [])).toBeUndefined();
+		expect(biezacyKrokRytualu(lista, o(1, 12, 52), [])).toMatchObject({ przypomnienie: { id: 'rytual-0' }, numer: 1, z: 6 });
+		expect(biezacyKrokRytualu(lista, o(1, 12, 52), ['rytual-0'])).toMatchObject({ przypomnienie: { id: 'rytual-1' }, numer: 2 });
+		expect(biezacyKrokRytualu(lista, o(1, 12, 52), ['rytual-0', 'rytual-1'])).toBeUndefined();
 		expect([o(1, 12, 59), o(1, 13), o(1, 14)].map((t) => wOknieRuchu(t, u))).toEqual([false, true, false]);
 		expect([poDomknieciu(o(1, 16, 29), u), poDomknieciu(o(1, 16, 30), u)]).toEqual([false, true]);
 	});

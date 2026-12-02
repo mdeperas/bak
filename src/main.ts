@@ -11,7 +11,7 @@ import { stuknijRodzaj, WYBIERZ_DLUGOSC, wyborRodzaju } from './sterowanie';
 import { maloPrzerw } from './przerwy';
 import { chwila, ostatniaMinuta, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
 import { czasKroku, domknieteDzisiaj, komunikatKroku, liczbaKrokow, podpowiedz, sygnalKroku, widokKroku, type WidokKroku } from './kroki';
-import { dekodujUstawienia, dekodujZagrane, doZagrania, komunikatPrzypomnienia, nastepnyTrening, NAZWA_TRENINGU, ocenaDnia, OPIS_OCENY, poDomknieciu, przypomnieniaDnia, rytualWidoczny, TRENINGI, treningDnia, WERSJE_RUCHU_OPIS, wOknieRuchu, type Trening, type Ustawienia } from './dzien';
+import { dekodujUstawienia, dekodujZagrane, doZagrania, komunikatPrzypomnienia, nastepnyTrening, NAZWA_TRENINGU, ocenaDnia, OPIS_OCENY, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, TRENINGI, treningDnia, WERSJE_RUCHU_OPIS, wOknieRuchu, type Trening, type Ustawienia } from './dzien';
 import { dekodujMenu, dekodujPropozycje, DOMYSLNE_MENU, propozycja, ZAKRESY, zakoduj as zakodujMenu, type PozycjaMenu, type WybranaPropozycja } from './menu-przerw';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
@@ -303,7 +303,7 @@ function rysujPaski(bloki: Blok[], teraz: number) {
 	return os;
 }
 
-const klasyZdarzen = ['zdarzenie-start', 'zdarzenie-koniec', 'zdarzenie-blok'];
+const klasyZdarzen = ['zdarzenie-start', 'zdarzenie-koniec', 'zdarzenie-blok', 'wjazd'];
 let poprzedniaMigawka: Migawka | undefined;
 
 const zdejmijZdarzenia = (element: Element) => element.classList.remove(...klasyZdarzen);
@@ -378,7 +378,7 @@ const polaKroku = {
 	trening: $<HTMLElement>(glowny, '.trening'),
 	nazwaTreningu: $<HTMLElement>(glowny, '.nazwa-treningu'),
 	wersjeTreningu: $<HTMLElement>(glowny, '.wersje-treningu'),
-	rytual: $<HTMLOListElement>(glowny, '.rytual'),
+	rytual: $<HTMLElement>(glowny, '.karta-rytualu'),
 	domknijDzien: $<HTMLElement>(glowny, '.domknij-dzien')
 };
 let przerwijUzbrojonyDla: number | undefined;
@@ -480,30 +480,16 @@ function pokazTrening(teraz: number): boolean {
 }
 
 function pokazRytual(teraz: number) {
-	const lista = przypomnieniaDzis(teraz);
-	const widoczny = rytualWidoczny(lista, teraz, ustawienia);
-	polaKroku.rytual.hidden = !widoczny;
-	if (!widoczny) return;
-	const kroki = lista.filter((p) => p.id.startsWith('rytual-'));
-	const indeks = Math.max(0, kroki.filter((x) => x.chwila <= teraz).length - 1);
-	const p = kroki[indeks];
-	dopasujLiczbe(polaKroku.rytual, 1, () => {
-		const li = element('krok-rytualu', 'li');
-		const etykieta = element('etykieta-rytualu', 'label');
-		const pole = document.createElement('input');
-		pole.type = 'checkbox';
-		pole.dataset.akcja = 'rytual';
-		etykieta.append(pole, element('tekst-rytualu'), element('licznik-rytualu'));
-		li.append(etykieta);
-		return li;
-	});
-	const li = polaKroku.rytual.firstElementChild as HTMLElement;
-	li.dataset.biezacy = String(p.chwila <= teraz);
-	const pole = li.querySelector('input')!;
-	pole.dataset.id = p.id;
-	pole.checked = rytualOdhaczony.id.includes(p.id);
-	li.querySelector('.tekst-rytualu')!.textContent = `${godzina(p.chwila)} ${p.tekst}`;
-	li.querySelector('.licznik-rytualu')!.textContent = `${indeks + 1}/${kroki.length}`;
+	if (rytualOdhaczony.dzien !== kluczDnia(teraz)) rytualOdhaczony = { dzien: kluczDnia(teraz), id: [] };
+	const krok = biezacyKrokRytualu(przypomnieniaDzis(teraz), teraz, rytualOdhaczony.id);
+	const karta = polaKroku.rytual;
+	const bylaUkryta = karta.hidden;
+	karta.hidden = !krok;
+	if (!krok) return;
+	karta.dataset.id = krok.przypomnienie.id;
+	$<HTMLElement>(karta, '.licznik-rytualu').textContent = `Rytuał treningu · ${godzina(krok.przypomnienie.chwila)} · ${krok.numer}/${krok.z}`;
+	$<HTMLElement>(karta, '.tekst-rytualu').textContent = krok.przypomnienie.tekst;
+	if (bylaUkryta) zagraj(karta, 'wjazd');
 }
 
 function pokazDomkniecieDnia(teraz: number, pracaMs: number) {
@@ -576,7 +562,7 @@ function rysujGlowny(teraz: number) {
 	pozycjaPoprawy.setAttribute('aria-disabled', String(!!stan.etap));
 	podpowiedzPoprawy.hidden = !stan.etap;
 
-	komunikat.textContent = komunikatKroku(krok) ?? (polaKroku.rytual.hidden ? komunikatPrzypomnienia(przypomnieniaDzis(teraz), teraz) : undefined) ?? '';
+	komunikat.textContent = komunikatKroku(krok) ?? (polaKroku.rytual.hidden ? komunikatPrzypomnienia(przypomnieniaDzis(teraz).filter((p) => !p.id.startsWith('rytual-')), teraz) : undefined) ?? '';
 	animujZdarzenia(stan.etap, !!etap && etap.zostalo === 0, w.bloki);
 }
 
@@ -1110,14 +1096,12 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 		const wersja = cel?.dataset.wersja as WersjaRuchu;
 		zmien(ustawOknoRuchu(stan, stan.dni[kluczDnia(teraz)]?.oknoRuchu === wersja ? undefined : wersja, teraz));
 	},
-	rytual: (cel) => {
-		const id = cel?.dataset.id;
+	'rytual-dalej': () => {
+		const id = polaKroku.rytual.dataset.id;
 		if (!id) return;
-		const teraz = srodowisko.teraz();
-		if (rytualOdhaczony.dzien !== kluczDnia(teraz)) rytualOdhaczony = { dzien: kluczDnia(teraz), id: [] };
-		const odhaczone = (cel as HTMLInputElement).checked;
-		rytualOdhaczony = { ...rytualOdhaczony, id: odhaczone ? [...rytualOdhaczony.id, id] : rytualOdhaczony.id.filter((x) => x !== id) };
+		rytualOdhaczony = { ...rytualOdhaczony, id: [...rytualOdhaczony.id, id] };
 		srodowisko.rytual.zapisz(JSON.stringify(rytualOdhaczony));
+		rysuj();
 	},
 	'dodaj-rytual': () => zapiszUstawienia({ ...ustawienia, rytual: [...ustawienia.rytual, { godzina: ustawienia.oknoRuchu.od, tekst: '', sygnal: true }] }),
 	'usun-rytual': (cel) => {
