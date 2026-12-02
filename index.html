@@ -21,13 +21,15 @@
 					<p class="dzis"></p>
 				</div>
 				<div class="menu">
+					<button type="button" class="ikona-menu pomoc" data-akcja="pomoc" aria-label="Co robią przyciski" aria-haspopup="dialog">?</button>
 					<button type="button" class="ikona-menu" id="menu-przycisk" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-lista">
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
 					</button>
 					<div class="menu-lista" id="menu-lista" role="menu" aria-labelledby="menu-przycisk" hidden>
 						<button type="button" role="menuitem" data-akcja="tydzien">Tydzień</button>
-						<button type="button" role="menuitem" class="dolewka" data-akcja="dolej">+1,5 h extra blok</button>
-						<button type="button" role="menuitem" data-akcja="cofnij" hidden>Cofnij extra blok</button>
+						<button type="button" role="menuitem" data-akcja="domknij-dzien">Domknij dzień</button>
+						<button type="button" role="menuitem" data-akcja="trening-dzis">Trening dziś</button>
+						<button type="button" role="menuitem" data-akcja="ustawienia">Ustawienia</button>
 						<button type="button" role="menuitem" data-akcja="popraw" aria-describedby="popraw-podpowiedz">Popraw czas bloku</button>
 						<p class="podpowiedz-menu" id="popraw-podpowiedz" hidden>Najpierw zatrzymaj etap ■</p>
 						<button type="button" role="menuitem" data-akcja="przenies">Przenieś dane</button>
@@ -37,19 +39,24 @@
 			</header>
 			<section class="bak" aria-label="Dzień">
 				<div class="sumy">
-					<p class="sesja" data-rodzaj="praca">
-						<span class="nazwa-sumy">Praca <span class="numer-sesji"></span></span>
-						<span class="wartosc-sumy"><b class="lcd" data-sesja></b> <span class="cel-sesji"></span></span>
+					<p class="sesja" data-rodzaj="krok">
+						<span class="nazwa-sumy">Głęboka</span>
+						<span class="wartosc-sumy"><b class="lcd" data-kroki></b></span>
+						<span class="opis-krokow"><span class="nazwa-krokow"></span> · <b data-suma="praca"></b></span>
 					</p>
 					<div class="dzien-sumy" role="group" aria-label="Dziś">
 						<span class="naglowek-dnia" aria-hidden="true">Dziś</span>
-						<p class="suma-dnia" data-rodzaj="praca">
-							<span class="nazwa-sumy">Praca</span>
-							<span class="wartosc-sumy"><b class="lcd" data-suma="praca"></b> <span class="cel-dnia"></span></span>
+						<p class="suma-dnia" data-rodzaj="plytka">
+							<span class="nazwa-sumy">Płytka</span>
+							<span class="wartosc-sumy"><b class="lcd" data-suma="plytka"></b></span>
 						</p>
 						<p class="suma-dnia" data-rodzaj="przerwa">
-							<span class="nazwa-sumy">Przerwy <span class="cel-przerw"></span></span>
-							<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b> <span class="znak-przerw"></span></span>
+							<span class="nazwa-sumy">Odpocz.</span>
+							<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b> <span class="uwaga-przerw"></span></span>
+						</p>
+						<p class="suma-dnia" data-rodzaj="ruch">
+							<span class="nazwa-sumy">Ruch</span>
+							<span class="wartosc-sumy"><b class="lcd" data-ruch></b> <span class="ruch-minuty"></span></span>
 						</p>
 					</div>
 				</div>
@@ -62,7 +69,7 @@
 						<path class="postep" d="M100 6H182A12 12 0 0 1 194 18V82A12 12 0 0 1 182 94H18A12 12 0 0 1 6 82V18A12 12 0 0 1 18 6Z" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"></path>
 						<path class="segmenty" d="M100 6H182A12 12 0 0 1 194 18V82A12 12 0 0 1 182 94H18A12 12 0 0 1 6 82V18A12 12 0 0 1 18 6Z" pathLength="1"></path>
 					</svg>
-					<p class="do-konca-bloku" hidden><span class="podpis-do-konca"></span> <b class="czas-do-konca"></b></p>
+					<p class="czas-kroku" hidden><span class="podpis-czasu-kroku"></span> <b class="wartosc-czasu-kroku"></b></p>
 					<div class="srodek">
 						<span class="cyfry" role="timer"></span>
 						<span class="dopisek"></span>
@@ -71,21 +78,62 @@
 					</div>
 				</div>
 			</section>
+			<section class="krok" aria-label="Krok">
+				<div class="karta-kroku" hidden>
+					<div class="wiersz-kroku">
+						<input class="cel-kroku" type="text" enterkeyhint="done" maxlength="140" autocomplete="off" aria-label="Krok dowieziony, gdy…" placeholder="Dowiezione, gdy… (opcjonalnie)" />
+						<input class="notatka-kroku" type="text" enterkeyhint="done" maxlength="200" autocomplete="off" aria-label="Gdzie jestem / co dalej" placeholder="Gdzie jestem / co dalej" hidden />
+						<button type="button" class="maly domknij" data-akcja="domknij">Domknięte ✓</button>
+						<button type="button" class="maly przerwij" data-akcja="przerwij">Przerwij</button>
+					</div>
+					<div class="wiersz-kroku dodatkowy">
+						<button type="button" class="podpowiedz-kroku" data-akcja="podpowiedz" hidden></button>
+					</div>
+				</div>
+				<div class="propozycja" hidden>
+					<p class="nazwa-propozycji"><span class="zasada">Przerwa bez ekranu</span> <b class="tresc-propozycji"></b></p>
+					<button type="button" class="maly" data-akcja="inna">Inna</button>
+					<button type="button" class="maly zrobione" data-akcja="zrobione" aria-pressed="false" aria-label="Zrobione">✓</button>
+				</div>
+				<div class="trening" hidden>
+					<p class="nazwa-treningu"></p>
+					<div class="wersje-treningu" role="group" aria-label="Wersja treningu"></div>
+				</div>
+				<section class="karta-rytualu" aria-label="Rytuał treningu" hidden>
+					<p class="licznik-rytualu"></p>
+					<p class="tekst-rytualu"></p>
+					<button type="button" class="maly dalej" data-akcja="rytual-dalej">Dalej ✓</button>
+				</section>
+				<div class="domknij-dzien" hidden>
+					<span class="opis-domkniecia">Koniec pracy na dziś?</span>
+					<button type="button" class="maly" data-akcja="domknij-dzien">Domknij dzień</button>
+				</div>
+			</section>
 			<p class="komunikat" role="status"></p>
 			<div class="sterowanie" role="group" aria-label="Sterowanie">
 				<div class="wybor" data-rodzaj="praca">
-					<button type="button" class="przycisk praca" aria-label="Praca" aria-describedby="dlugosc-praca" aria-expanded="false" aria-controls="opcje-praca">
-						<span class="napis-przycisku" aria-hidden="true">Praca</span>
+					<button type="button" class="przycisk praca" aria-label="Głęboka" aria-describedby="dlugosc-praca podpis-praca" aria-expanded="false" aria-controls="opcje-praca">
+						<span class="napis-przycisku" aria-hidden="true">Głęboka</span>
 						<span class="dlugosc" id="dlugosc-praca"></span>
+						<span class="podpis-przycisku" id="podpis-praca">krok ≤ 75 min</span>
 					</button>
-					<div class="opcje" id="opcje-praca" role="group" aria-label="Praca" hidden></div>
+					<div class="opcje" id="opcje-praca" role="group" aria-label="Głęboka" hidden></div>
+				</div>
+				<div class="wybor" data-rodzaj="plytka">
+					<button type="button" class="przycisk plytka" aria-label="Płytka" aria-describedby="podpis-plytka" aria-expanded="false" aria-controls="opcje-plytka">
+						<span class="napis-przycisku" aria-hidden="true">Płytka</span>
+						<span class="dlugosc" id="dlugosc-plytka"></span>
+						<span class="podpis-przycisku" id="podpis-plytka">spotkania</span>
+					</button>
+					<div class="opcje" id="opcje-plytka" role="group" aria-label="Płytka" hidden></div>
 				</div>
 				<div class="wybor" data-rodzaj="przerwa">
-					<button type="button" class="przycisk przerwa" aria-label="Przerwa" aria-describedby="dlugosc-przerwa" aria-expanded="false" aria-controls="opcje-przerwa">
-						<span class="napis-przycisku" aria-hidden="true">Przerwa</span>
+					<button type="button" class="przycisk przerwa" aria-label="Odpoczynek" aria-describedby="dlugosc-przerwa podpis-przerwa" aria-expanded="false" aria-controls="opcje-przerwa">
+						<span class="napis-przycisku" aria-hidden="true">Odpocz.</span>
 						<span class="dlugosc" id="dlugosc-przerwa"></span>
+						<span class="podpis-przycisku" id="podpis-przerwa">bez ekranu</span>
 					</button>
-					<div class="opcje" id="opcje-przerwa" role="group" aria-label="Przerwa" hidden></div>
+					<div class="opcje" id="opcje-przerwa" role="group" aria-label="Odpoczynek" hidden></div>
 				</div>
 				<button type="button" class="przycisk stop" data-akcja="stop" aria-label="Stop" disabled>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5h13v13h-13z" /></svg>
@@ -93,6 +141,18 @@
 				</button>
 			</div>
 			<p class="instalacja" hidden>Instalacja: Udostępnij → Do ekranu początkowego</p>
+			<dialog class="korekta pomoc-okno" id="pomoc" aria-labelledby="pomoc-tytul">
+				<form method="dialog">
+					<h2 id="pomoc-tytul">Trzy rodzaje czasu</h2>
+					<p><b class="znak-praca">● Głęboka</b> — jeden krok z jasnym końcem. Wpisz, kiedy jest dowieziony. Max 75 min, potem „zwolnij”. Kończysz przyciskiem „Domknięte ✓” albo „Przerwij” z notatką.</p>
+					<p><b class="znak-plytka">● Płytka</b> — spotkania, daily, review, czat, dokumentacja, doglądanie testów. Bez kroku i bez limitu, licznik w górę, po 60 min cichy sygnał przerwy.</p>
+					<p><b class="znak-przerwa">● Odpoczynek/ruch</b> — przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu liczy się do „Ruch dziś”.</p>
+					<p>Jeden stuk przełącza rodzaj. ■ kończy etap. Dzień zamykasz przez „Domknij dzień”.</p>
+					<div class="korekta-przyciski">
+						<button type="submit" class="maly zatwierdz" value="zamknij">Rozumiem</button>
+					</div>
+				</form>
+			</dialog>
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">
 				<form method="dialog">
 					<h2 id="arkusz-tytul"></h2>
@@ -162,13 +222,74 @@
 			<div class="wykres">
 				<ol class="slupki" aria-label="Dni"></ol>
 			</div>
-			<p class="legenda"><span class="kropka plan"></span>praca <span class="kropka przerwy"></span>przerwy <span class="kreska"></span>plan 4,5 h</p>
+			<p class="legenda"><span class="kropka plan"></span>głęboka <span class="kropka plytka"></span>płytka <span class="kropka przerwy"></span>odpoczynek</p>
 			<p class="suma"></p>
+			<ol class="dni-tygodnia" aria-label="Tydzień w liczbach"></ol>
 			<button type="button" class="przycisk eksport" data-akcja="eksport">Eksport</button>
 			<p class="wynik-eksportu" role="status"></p>
 			<footer class="stopka">
 				<p class="wersja"></p>
 			</footer>
+		</main>
+
+		<main id="domkniecie" class="ekran domkniecie" hidden aria-labelledby="domkniecie-tytul">
+			<header class="pasek">
+				<button type="button" class="maly" data-akcja="wroc">Wróć</button>
+				<h1 class="tytul" id="domkniecie-tytul">Domknięcie dnia</h1>
+				<span></span>
+			</header>
+			<p class="wynik-dnia" role="status"></p>
+			<ol class="progi" aria-label="Progi dnia">
+				<li data-prog="minimum">minimum: 1 krok głęboki</li>
+				<li data-prog="dobry">dobry: 2–3 kroki</li>
+				<li data-prog="ekstra">ekstra: 4 i więcej</li>
+			</ol>
+			<p class="podsumowanie-dnia"></p>
+			<label class="pole-dnia">Start jutro (pierwszy krok)
+				<input class="start-jutro" type="text" maxlength="140" autocomplete="off" enterkeyhint="done" placeholder="np. dokończyć migrację: testy e2e" />
+			</label>
+			<div class="zmeczenie" role="group" aria-labelledby="zmeczenie-pytanie">
+				<span id="zmeczenie-pytanie">Zmęczenie 1–5</span>
+				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="1" aria-pressed="false">1</button>
+				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="2" aria-pressed="false">2</button>
+				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="3" aria-pressed="false">3</button>
+				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="4" aria-pressed="false">4</button>
+				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="5" aria-pressed="false">5</button>
+			</div>
+			<button type="button" class="maly zatwierdz" data-akcja="wroc">Gotowe</button>
+		</main>
+
+		<main id="ustawienia" class="ekran ustawienia" hidden aria-labelledby="ustawienia-tytul">
+			<header class="pasek">
+				<button type="button" class="maly" data-akcja="wroc">Wróć</button>
+				<h1 class="tytul" id="ustawienia-tytul">Ustawienia</h1>
+				<span></span>
+			</header>
+			<section class="grupa-menu ustawienia-dnia" aria-labelledby="okno-tytul">
+				<h2 id="okno-tytul">Okno ruchu</h2>
+				<div class="wiersz-godzin">
+					<label>od <input type="time" data-ustawienie="okno-od" /></label>
+					<label>do <input type="time" data-ustawienie="okno-do" /></label>
+				</div>
+				<div class="treningi"></div>
+				<p class="opis-ustawienia">„Trening dziś” w menu ☰ zamienia rodzaj na dziś (np. siłowe w środę zamiast wtorku).</p>
+			</section>
+			<section class="grupa-menu" aria-labelledby="rytual-tytul">
+				<h2 id="rytual-tytul">Rytuał treningu (dni z treningiem)</h2>
+				<ul class="kroki-rytualu"></ul>
+				<button type="button" class="maly" data-akcja="dodaj-rytual">+ Dodaj krok</button>
+			</section>
+			<section class="grupa-menu" aria-labelledby="godziny-tytul">
+				<h2 id="godziny-tytul">Przypomnienia</h2>
+				<div class="wiersz-godzin">
+					<label>domknięcie dnia <input type="time" data-ustawienie="domkniecie" /></label>
+					<label>wieczorem przed treningiem <input type="time" data-ustawienie="przygotowanie" /></label>
+				</div>
+			</section>
+			<h2 class="naglowek-menu">Menu przerw</h2>
+			<p class="zasada-menu">Zasada: przerwa bez ekranu. „Ruch” liczy się do licznika ruchu.</p>
+			<div class="grupy-menu"></div>
+			<button type="button" class="maly" data-akcja="domyslne-menu">Przywróć domyślne menu</button>
 		</main>
 
 		<script type="module" src="/src/main.ts"></script>

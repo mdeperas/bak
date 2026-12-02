@@ -17,7 +17,7 @@ test('po celu „Akceptuję” zatrzymuje miganie do końca etapu, także po prz
 	await minie(page, 11);
 	await expect(akceptuj).toBeVisible();
 	for (const e of [dopisek(page), postep]) await expect(e).toHaveCSS('animation-name', 'miganie');
-	const [przycisku, cyfr, doKonca] = await Promise.all([akceptuj, page.getByRole('timer'), page.locator('.do-konca-bloku')].map(async (e) => (await e.boundingBox())!));
+	const [przycisku, cyfr, doKonca] = await Promise.all([akceptuj, page.getByRole('timer'), page.locator('.czas-kroku')].map(async (e) => (await e.boundingBox())!));
 	expect(doKonca.y + doKonca.height).toBeLessThanOrEqual(cyfr.y);
 	expect(przycisku.y).toBeGreaterThanOrEqual(cyfr.y + cyfr.height);
 	await akceptuj.click();

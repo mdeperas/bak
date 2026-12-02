@@ -38,13 +38,13 @@ test('menu → popraw czas bloku: blok 1 na 80 min pracy, stan przeżywa przeła
 	await expect(sumaPracy(page)).toHaveText('1:20');
 
 	const zapis = JSON.parse((await page.evaluate(() => localStorage.getItem('bak.stan')))!);
-	expect(Object.keys(zapis).sort()).toEqual(['dni', 'ostatni', 'wersja']);
+	expect(Object.keys(zapis).sort()).toEqual(['dni', 'krok', 'ostatni', 'wersja']);
 	expect(Object.keys(zapis.dni['2026-11-30']).sort()).toEqual(['dolewki', 'odcinki']);
 
 	await page.reload();
 	await expect(czasy.first()).toHaveText('1:20');
 	await zMenu(page, 'Tydzień');
-	await expect(page.getByText('Suma tygodnia: 1 h 20 min')).toBeVisible();
+	await expect(page.getByText(/^Głęboka: 0 domkniętych kroków · 1:20/)).toBeVisible();
 });
 
 test('stuknięcie paska → „Oznacz jako wykonany”: godziny także po przeładowaniu; „Popraw czas…” z wybranym blokiem', async ({ page }) => {

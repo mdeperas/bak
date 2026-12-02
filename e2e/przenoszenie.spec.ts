@@ -68,12 +68,12 @@ test('kopiuj w A → wklej w czystym B: ten sam dzień, etap w toku, sumy i hist
 	await expect(okno(strona)).toContainText('Na tym urządzeniu: dzień 30.11, praca 1:17, 2 dni historii, etap w toku');
 	await okno(strona).getByRole('button', { name: 'Zamknij' }).click();
 
-	await expect(strona.locator('.nazwa')).toHaveText('Praca 25');
+	await expect(strona.locator('.nazwa')).toHaveText('Gleboka 25');
 	await expect(strona.getByRole('timer')).toHaveText(okolo('12:00'));
 	await expect(sumaPracy(strona)).toHaveText('1:17');
 	await expect(sumaPrzerw(strona)).toHaveText('0:05');
 	const zapis = await magazyn(strona);
-	expect(zapis['bak.stan']).toBe(STAN);
+	expect(JSON.parse(zapis['bak.stan']!)).toEqual({ ...JSON.parse(STAN), wersja: 2 });
 	expect(zapis['bak.dziennik']).toBe(DZIENNIK);
 	expect(zapis['bak.stan.zapas']).toMatch(/^RYTM1:/);
 
@@ -83,12 +83,12 @@ test('kopiuj w A → wklej w czystym B: ten sam dzień, etap w toku, sumy i hist
 	await expect(strona.getByRole('timer')).toHaveText(okolo('15:00'));
 	await expect(sumaPracy(strona)).toHaveText('1:20');
 	await expect(strona.locator('.opis-paska')).toHaveText(['1:20', '0:00', '0:00', '0:00']);
-	expect((await magazyn(strona))['bak.stan']).toBe(STAN);
+	expect(JSON.parse((await magazyn(strona))['bak.stan']!)).toEqual({ ...JSON.parse(STAN), wersja: 2 });
 
 	await przycisk(strona, 'Stop').click();
 	await zMenu(strona, 'Tydzień');
 	await przycisk(strona, 'Poprzedni tydzień').click();
-	await expect(strona.getByText('Suma tygodnia: 1 h 40 min')).toBeVisible();
+	await expect(strona.getByText(/^Głęboka: 0 domkniętych kroków · 1:40/)).toBeVisible();
 	await b.close();
 });
 

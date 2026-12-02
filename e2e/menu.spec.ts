@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { celDnia, etap, minie, podrobGranice, pozycjaMenu, przycisk, sumaPracy, zMenu } from './podrobki';
+import { etap, minie, podrobGranice, pozycjaMenu, przycisk, sumaPracy, zMenu } from './podrobki';
 
 test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawisze strzałek', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
@@ -16,10 +16,10 @@ test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawis
 	await menu.click();
 	await expect(menu).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByRole('menu')).toBeVisible();
-	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Popraw czas bloku', 'Przenieś dane', 'Resetuj dzień']);
+	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', 'Domknij dzień', 'Trening dziś: bez treningu', 'Ustawienia', 'Popraw czas bloku', 'Przenieś dane', 'Resetuj dzień']);
 	await expect(pozycjaMenu(page, 'Tydzień')).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(pozycjaMenu(page, '+1,5 h extra blok')).toBeFocused();
+	await expect(pozycjaMenu(page, 'Domknij dzień')).toBeFocused();
 	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('ArrowUp');
 	await expect(pozycjaMenu(page, 'Resetuj dzień')).toBeFocused();
@@ -35,24 +35,20 @@ test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawis
 	await expect(menu).toHaveAttribute('aria-expanded', 'false');
 
 	await menu.click();
-	await page.locator('.pierscien').click();
+	await page.mouse.click(4, 400);
 	await expect(page.getByRole('menu')).toBeHidden();
 	await menu.click();
 	await menu.click();
 	await expect(page.getByRole('menu')).toBeHidden();
 });
 
-test('menu: extra blok, cofnięcie tylko gdy się da, reset z potwierdzeniem, Tydzień i powrót', async ({ page }) => {
+test('menu: trening dziś przełącza rodzaj, reset z potwierdzeniem, Tydzień i powrót', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	await zMenu(page, '+1,5 h extra blok');
-	await expect(page.getByRole('menu')).toBeHidden();
-	await expect(przycisk(page, 'Menu')).toBeFocused();
-	await expect(celDnia(page)).toHaveText('/ 6:00');
+	await zMenu(page, 'Trening dziś: bez treningu');
 	await przycisk(page, 'Menu').click();
-	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', '+1,5 h extra blok', 'Cofnij extra blok', 'Popraw czas bloku', 'Przenieś dane', 'Resetuj dzień']);
-	await pozycjaMenu(page, 'Cofnij extra blok').click();
-	await expect(celDnia(page)).toHaveText('/ 4:30');
+	await expect(pozycjaMenu(page, 'Trening dziś: bieg')).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	await etap(page, 'Praca', 20);
 	await minie(page, 1);

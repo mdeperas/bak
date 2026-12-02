@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cofnijDolewke, czas, dekoduj, koniecBloku, krotko, normalizuj, dolej, doSygnalu, kluczDnia, PLAN, poniedzialek, poprawBlok, pustyStan, tydzien, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, type Stan } from './bak';
+import { cofnijOdhaczenie, czas, dekoduj, krotko, normalizuj, doSygnalu, kluczDnia, odhaczPrzerwe, PLAN, poniedzialek, poprawBlok, pustyStan, ruchDzisiaj, tydzien, ustawZmeczenie, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zamknijKrok, zasygnalizowany, zatrzymaj, zmienKrok, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -9,26 +9,24 @@ function praca(stan: Stan, od: number, minuty: number, plan = 30): Stan {
 }
 
 describe('bak', () => {
-	it('plan to 3 bloki po 90 min, praca 20/25/30, przerwy 5/10', () => {
-		expect(PLAN).toMatchObject({ bloki: 3, blokMin: 90, duzaPrzerwaMin: 20, praca: [20, 25, 30], przerwy: [5, 10] });
+	it('plan to oś 3 bloków po 90 min, praca 20/25/30, przerwy 5/10/15/20, krok 75 min', () => {
+		expect(PLAN).toMatchObject({ bloki: 3, blokMin: 90, praca: [20, 25, 30], przerwy: [5, 10, 15, 20], krokMin: 75, domkniecieMin: 5 });
 	});
 
-	it('pusty dzień ma pełny bak 4,5 h i trzy czekające bloki', () => {
+	it('pusty dzień: zero pracy i trzy czekające bloki osi', () => {
 		const w = widokDnia(pustyStan(), o(8));
-		expect(w.zostalo).toBe(270 * min);
 		expect(w.zuzyte).toBe(0);
 		expect(w.bloki.map((b) => b.stan)).toEqual(['czeka', 'czeka', 'czeka']);
 		expect(w.etap).toBeUndefined();
-		expect(w.komunikat).toBeUndefined();
 	});
 
-	it('bak schodzi tylko w pracy, przerwa go nie zużywa', () => {
+	it('praca dnia rośnie tylko w pracy, przerwa jej nie dokłada', () => {
 		let s = zacznij(pustyStan(), 'praca', 25, o(8));
-		expect(widokDnia(s, o(8, 10)).zostalo).toBe(260 * min);
+		expect(widokDnia(s, o(8, 10)).zuzyte).toBe(10 * min);
 		s = zacznij(s, 'przerwa', 5, o(8, 25));
 		expect(widokDnia(s, o(8, 30)).zuzyte).toBe(25 * min);
 		s = zatrzymaj(s, o(8, 30));
-		expect(widokDnia(s, o(12)).zostalo).toBe(245 * min);
+		expect(widokDnia(s, o(12)).zuzyte).toBe(25 * min);
 	});
 
 	it('etap liczy się od znacznika startu, nadwyżka po czasie też schodzi z baku', () => {
@@ -93,68 +91,6 @@ describe('bak', () => {
 		expect(zatrzymaj(zacznij(pustyStan(), 'praca', 20, o(9)), o(9) + 500).dni).toEqual({});
 	});
 
-	it('ostatni extra blok można cofnąć, dopóki nie zaczął się zużywać', () => {
-		let s = dolej(dolej(pustyStan(), o(8)), o(8));
-		expect(widokDnia(s, o(8)).moznaCofnacDolewke).toBe(true);
-		s = cofnijDolewke(s, o(8));
-		expect(widokDnia(s, o(8)).dolewki).toBe(1);
-		s = praca(praca(praca(s, o(8), 90), o(10), 90), o(12), 100);
-		expect(widokDnia(s, o(14)).moznaCofnacDolewke).toBe(true);
-		s = praca(s, o(14), 1);
-		expect(widokDnia(s, o(14, 5)).moznaCofnacDolewke).toBe(false);
-		expect(cofnijDolewke(s, o(14, 5))).toEqual(s);
-		expect(widokDnia(pustyStan(), o(8)).moznaCofnacDolewke).toBe(false);
-	});
-
-	it('po bloku podpowiada dużą przerwę, a krótszą niż 20 min ostrzega, ale pozwala pracować', () => {
-		let s = praca(pustyStan(), o(8), 60);
-		s = praca(s, o(9), 30);
-		expect(widokDnia(s, o(9, 38)).komunikat).toBe('Duża przerwa: jeszcze 12 min');
-		s = zacznij(s, 'praca', 25, o(9, 40));
-		const w = widokDnia(s, o(9, 41));
-		expect(w.komunikat).toBe('Przerwa po bloku za krótka: 10 z 20 min');
-		expect(w.etap?.rodzaj).toBe('praca');
-	});
-
-	it('przerwa po bloku 20 min lub dłuższa nie ostrzega', () => {
-		let s = praca(pustyStan(), o(8), 90);
-		expect(widokDnia(s, o(9, 50)).komunikat).toBeUndefined();
-		s = zacznij(s, 'praca', 25, o(9, 50));
-		expect(widokDnia(s, o(9, 51)).komunikat).toBeUndefined();
-	});
-
-	it('w pracy, która przekracza granicę bloku, mówi o dużej przerwie', () => {
-		let s = praca(pustyStan(), o(8), 80);
-		s = zacznij(s, 'praca', 20, o(9, 30));
-		expect(widokDnia(s, o(9, 34)).komunikat).toBeUndefined();
-		expect(widokDnia(s, o(9, 35)).komunikat).toBe('Zostało 5 min');
-		expect(widokDnia(s, o(9, 41)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
-	});
-
-	it('dolewka +1,5 h dodaje 90 min rezerwy, wielokrotnie, i blok extra z tą samą zasadą przerwy', () => {
-		let s = dolej(dolej(pustyStan(), o(8)), o(8));
-		let w = widokDnia(s, o(8));
-		expect(w.pojemnosc).toBe(450 * min);
-		expect(w.zostalo).toBe(450 * min);
-		expect(w.bloki.map((b) => b.extra)).toEqual([false, false, false, true, true]);
-		s = praca(s, o(8), 300, 30);
-		w = widokDnia(s, o(13, 5));
-		expect(w.zostalo).toBe(150 * min);
-		expect(w.komunikat).toBe('Duża przerwa: jeszcze 15 min');
-	});
-
-	it('praca ponad bak: zostało 0, nadwyżka liczona, plan zrobiony dopiero po zamknięciu wszystkich bloków', () => {
-		const s = praca(praca(praca(pustyStan(), o(8), 90), o(10), 90), o(12), 100);
-		const w = widokDnia(s, o(23));
-		expect(w.zostalo).toBe(0);
-		expect(w.ponad).toBe(10 * min);
-		expect(w.nadwyzkaDnia).toBe(10 * min);
-		expect(w.bloki).toHaveLength(3);
-		expect(w.komunikat).toBe('Plan dnia zrobiony');
-		expect(widokDnia(praca(pustyStan(), o(8), 280), o(23)).komunikat).toBeUndefined();
-		expect(widokDnia(praca(s, o(22), 20), o(23)).bloki).toHaveLength(4);
-	});
-
 	it('o północy zaczyna się nowy dzień, praca po północy liczy się już na nowy dzień', () => {
 		let s = praca(pustyStan(), o(8), 60);
 		s = zacznij(s, 'praca', 30, o(23, 50));
@@ -175,28 +111,35 @@ describe('bak', () => {
 	it('nowy dzień zaczyna od zera zrobionej pracy, wczorajsza zostaje w swoim dniu', () => {
 		const s = praca(pustyStan(), o(8), 200);
 		expect(widokDnia(s, new Date(2026, 11, 1, 7).getTime())).toMatchObject({ zuzyte: 0, pojemnosc: 270 * min });
+		expect(widokDnia(s, o(23)).bloki.map((b) => b.pojemnosc / min)).toEqual([90, 90, 90]);
 		expect(widokDnia(s, o(23)).zuzyte).toBe(200 * min);
 	});
 
 	it('wyzeruj czyści tylko dzisiaj, historia zostaje', () => {
 		let s = praca(pustyStan(), o(8, 0, 29), 60);
-		s = dolej(praca(s, o(8), 30), o(9));
+		s = praca(s, o(8), 30);
 		s = zacznij(s, 'praca', 25, o(10));
 		s = wyzeruj(s, o(10, 5));
 		expect(widokDnia(s, o(10, 5))).toMatchObject({ zuzyte: 0, dolewki: 0, etap: undefined });
+		expect(s.krok).toBeUndefined();
 		expect(s.dni['2026-11-29'].odcinki).toHaveLength(1);
 	});
 
-	it('tydzień od poniedziałku: praca na tle planu i nadwyżka ponad plan', () => {
+	it('tydzień od poniedziałku: kroki, praca, przerwy, ruch i zmęczenie dnia', () => {
 		let s = praca(pustyStan(), o(8, 0, 30), 300);
 		s = praca(s, o(8, 0, 29), 60);
 		const t = tydzien(s, o(9, 0, 30) + 300 * min, 0);
-		expect(t[0]).toMatchObject({ klucz: '2026-11-30', praca: 300 * min, przerwy: 0, plan: 270 * min, ponadPlan: 30 * min });
+		expect(t[0]).toEqual({ klucz: '2026-11-30', praca: 300 * min, plytka: 0, przerwy: 0, kroki: 0, ruch: { razy: 0, ms: 0 } });
 		const zPrzerwa = tydzien(zatrzymaj(zacznij(s, 'przerwa', 10, o(14)), o(14, 12)), o(15), 0);
 		expect(zPrzerwa[0]).toMatchObject({ praca: 300 * min, przerwy: 12 * min });
 		expect(t.map((d) => d.klucz)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
 		const poprzedni = tydzien(s, o(9, 0, 30), -1);
-		expect(poprzedni[6]).toMatchObject({ klucz: '2026-11-29', praca: 60 * min, ponadPlan: 0 });
+		expect(poprzedni[6]).toMatchObject({ klucz: '2026-11-29', praca: 60 * min });
+		let z = zamknijKrok(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 40), true);
+		z = zacznij(z, 'przerwa', 10, o(9));
+		z = zatrzymaj(odhaczPrzerwe(z, 'Spacer z Mrówką dookoła bloku', true, o(9, 2)), o(9, 12));
+		z = ustawZmeczenie(z, 3, o(18));
+		expect(tydzien(z, o(18), 0)[0]).toMatchObject({ kroki: 1, przerwy: 12 * min, ruch: { razy: 1, ms: 12 * min }, zmeczenie: 3 });
 	});
 
 	it('poniedziałek tygodnia dla niedzieli to sześć dni wcześniej', () => {
@@ -213,9 +156,12 @@ describe('bak', () => {
 	});
 
 	it('dekoduje zapis z etapem, odrzuca nieczytelny', () => {
-		const s = dolej(zacznij(praca(pustyStan(), o(8), 30), 'przerwa', 5, o(9)), o(9));
+		const s = zacznij(praca(pustyStan(), o(8), 30), 'przerwa', 5, o(9));
 		expect(dekoduj(JSON.stringify(s))).toEqual(s);
 		expect(dekoduj(null)).toEqual(pustyStan());
+		expect(dekoduj('{"wersja":3,"dni":{}}')).toBeUndefined();
+		expect(dekoduj('{"wersja":2,"dni":{"2026-11-30":{"odcinki":[],"dolewki":0,"zmeczenie":6}}}')).toBeUndefined();
+		expect(dekoduj('{"wersja":2,"dni":{},"krok":{"cel":"x"}}')).toBeUndefined();
 		expect(dekoduj('{')).toBeUndefined();
 		expect(dekoduj('{"wersja":1,"dni":{"x":{"odcinki":[],"dolewki":0}}}')).toBeUndefined();
 		expect(dekoduj('{"wersja":1,"dni":{},"etap":{"rodzaj":"spanie","minuty":5,"start":1,"zasygnalizowany":false}}')).toBeUndefined();
@@ -257,24 +203,6 @@ describe('bak', () => {
 			expect(widokDnia(s, o(8, 22)).zuzyte).toBe(10 * min);
 		});
 
-		it('pauza po bloku nie liczy się do dużej przerwy', () => {
-			let s = zacznij(pustyStan(), 'praca', 30, o(8));
-			s = wstrzymaj(s, o(9, 30));
-			expect(widokDnia(s, o(9, 45)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
-			s = zacznij(s, 'przerwa', 10, o(9, 45));
-			expect(widokDnia(s, o(9, 50)).komunikat).toBe('Duża przerwa: jeszcze 15 min');
-			s = zacznij(s, 'praca', 25, o(9, 55));
-			expect(widokDnia(s, o(9, 56)).komunikat).toBe('Przerwa po bloku za krótka: 10 z 20 min');
-		});
-
-		it('blok przekroczony przed pauzą w tej samej pracy wciąż mówi o dużej przerwie', () => {
-			let s = zacznij(pustyStan(), 'praca', 30, o(8));
-			s = wznow(wstrzymaj(s, o(9, 31)), o(9, 40));
-			expect(widokDnia(s, o(9, 42)).komunikat).toBe('Blok zrobiony. Czas na dużą przerwę');
-			s = zatrzymaj(s, o(9, 45));
-			expect(widokDnia(s, o(9, 50)).komunikat).toBe('Duża przerwa: jeszcze 15 min');
-		});
-
 		it('pauza przez północ: nowy dzień, etap zamrożony, zapis czytelny', () => {
 			let s = zacznij(pustyStan(), 'praca', 30, o(23, 50));
 			s = wstrzymaj(s, o(23, 55));
@@ -288,14 +216,6 @@ describe('bak', () => {
 			expect(poWznowieniu.dni['2026-12-01'].pauzy).toEqual([{ start: new Date(2026, 11, 1).getTime(), koniec: jutro }]);
 			expect(widokDnia(poWznowieniu, jutro + 10 * min).etap).toMatchObject({ uplynelo: 15 * min });
 			expect(widokDnia(poWznowieniu, jutro + 10 * min).zuzyte).toBe(10 * min);
-		});
-
-		it('pauza krótsza niż sekunda nie rozcina pracy przed dużą przerwą', () => {
-			let s = zacznij(pustyStan(), 'praca', 30, o(8));
-			s = wznow(wstrzymaj(s, o(9, 31)), o(9, 31) + 400);
-			s = zatrzymaj(s, o(9, 35));
-			expect(s.dni[kluczDnia(o(8))].pauzy).toBeUndefined();
-			expect(widokDnia(s, o(9, 40)).komunikat).toBe('Duża przerwa: jeszcze 15 min');
 		});
 
 		it('pauza bez etapu i drugie wstrzymanie nic nie zmienia', () => {
@@ -362,7 +282,8 @@ describe('bak', () => {
 		});
 
 		it('extra blok, minuty spoza zakresu przycięte do 0–pojemności, Tydzień liczy poprawiony czas', () => {
-			const s = poprawBlok(dolej(praca(pustyStan(), o(8), 30), o(9)), 3, 120 * min, o(9));
+			const zDolewka = (s: Stan): Stan => ({ ...s, dni: { ...s.dni, [kluczDnia(o(9))]: { ...s.dni[kluczDnia(o(9))], dolewki: 1 } } });
+			const s = poprawBlok(zDolewka(praca(pustyStan(), o(8), 30)), 3, 120 * min, o(9));
 			expect(widokDnia(s, o(9)).zuzyte).toBe(360 * min);
 			expect(pracaBlokow(s, o(9))).toEqual([90, 90, 90, 90]);
 			expect(tydzien(poprawBlok(s, 0, -5 * min, o(9)), o(9), 0).find((d) => d.klucz === kluczDnia(o(9)))!.praca).toBe(0);
@@ -394,26 +315,86 @@ describe('bak', () => {
 	});
 });
 
-describe('do końca bloku w zegarze', () => {
-	it('w pracy liczy do końca bieżącego bloku 90 min, z pracą sprzed etapu', () => {
-		const s = zacznij(praca(pustyStan(), o(8), 30), 'praca', 25, o(9));
-		expect(koniecBloku(s, o(9, 16) + 50_000)).toEqual({ zostalo: 43 * min + 10_000, pelny: false });
+describe('migracja zapisu', () => {
+	it('zapis wersji 1 wczytuje się jako wersja 2 bez utraty danych', () => {
+		const v1 = { wersja: 1, dni: { '2026-11-30': { odcinki: [{ rodzaj: 'praca', minuty: 30, start: o(8), koniec: o(8, 30) }], dolewki: 1, pauzy: [] } }, ostatni: { rodzaj: 'praca', minuty: 30 } };
+		const s = dekoduj(JSON.stringify(v1))!;
+		expect(s).toEqual({ ...v1, wersja: 2 });
+		expect(widokDnia(s, o(9)).zuzyte).toBe(30 * min);
+		expect(dekoduj(JSON.stringify(s))).toEqual(s);
+	});
+});
+
+describe('kroki', () => {
+	it('start pracy otwiera krok, przerwa i Stop go nie zamykają, następna praca go kontynuuje', () => {
+		let s = zacznij(pustyStan(), 'praca', 30, o(8));
+		expect(s.krok).toEqual({ start: o(8) });
+		s = zmienKrok(s, { cel: '  testy zielone  ' });
+		s = zatrzymaj(zacznij(s, 'przerwa', 5, o(8, 30)), o(8, 35));
+		s = zacznij(s, 'praca', 30, o(9));
+		expect(s.krok).toEqual({ start: o(8), cel: 'testy zielone' });
+		expect(dekoduj(JSON.stringify(s))).toEqual(s);
 	});
 
-	it('bez etapu i w przerwie nie ma czego liczyć, w pauzie wartość stoi', () => {
-		expect(koniecBloku(pustyStan(), o(8))).toBeUndefined();
-		expect(koniecBloku(zacznij(pustyStan(), 'przerwa', 5, o(8)), o(8, 2))).toBeUndefined();
-		const pauza = wstrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 20));
-		expect(koniecBloku(pauza, o(8, 50))).toEqual({ zostalo: 70 * min, pelny: false });
-		expect(koniecBloku(wznow(pauza, o(8, 50)), o(9))).toEqual({ zostalo: 60 * min, pelny: false });
+	it('domknięcie w pracy zapisuje krok w dniu i od razu otwiera następny', () => {
+		let s = zmienKrok(zacznij(pustyStan(), 'praca', 30, o(8)), { cel: 'PR otwarty' });
+		s = zamknijKrok(s, o(8, 40), true);
+		expect(s.dni[kluczDnia(o(8))].kroki).toEqual([{ start: o(8), cel: 'PR otwarty', koniec: o(8, 40), domkniety: true }]);
+		expect(s.krok).toEqual({ start: o(8, 40) });
+		const poStop = zamknijKrok(zatrzymaj(s, o(9)), o(9), true);
+		expect(poStop.krok).toBeUndefined();
 	});
 
-	it('etap, który przekroczył koniec bloku, pokazuje blok pełny; nowy etap liczy następny, pomniejszony blok', () => {
-		const s = zacznij(praca(pustyStan(), o(8), 80), 'praca', 30, o(9, 30));
-		expect(koniecBloku(s, o(9, 39))).toEqual({ zostalo: 1 * min, pelny: false });
-		expect(koniecBloku(s, o(9, 40))).toEqual({ zostalo: 0, pelny: true });
-		expect(koniecBloku(s, o(9, 55))).toEqual({ zostalo: 0, pelny: true });
-		const nastepny = zacznij(zatrzymaj(s, o(9, 55)), 'praca', 30, o(10, 20));
-		expect(koniecBloku(nastepny, o(10, 30))).toEqual({ zostalo: 72 * min, pelny: false });
+	it('przerwanie zostawia krok niedomknięty z notatką; pusta notatka zostaje niezapisana', () => {
+		const s = zamknijKrok(zmienKrok(zacznij(pustyStan(), 'praca', 30, o(8)), { cel: 'X', notatka: 'stara' }), o(8, 20), false, ' w połowie testów ');
+		expect(s.dni[kluczDnia(o(8))].kroki![0]).toEqual({ start: o(8), cel: 'X', notatka: 'w połowie testów', koniec: o(8, 20), domkniety: false });
+		const bez = zamknijKrok(zatrzymaj(zacznij(pustyStan(), 'praca', 30, o(8)), o(8, 5)), o(8, 5), false, '  ');
+		expect(bez.dni[kluczDnia(o(8))].kroki![0]).toEqual({ start: o(8), koniec: o(8, 5), domkniety: false });
+		expect(zmienKrok(pustyStan(), { cel: 'x' })).toEqual(pustyStan());
+	});
+
+	it('krok z poprzedniego dnia zamyka się jako niedomknięty przy pierwszej pracy nowego dnia', () => {
+		let s = zatrzymaj(zmienKrok(zacznij(pustyStan(), 'praca', 30, o(16)), { cel: 'Y' }), o(16, 50));
+		const jutro = new Date(2026, 11, 1, 8).getTime();
+		s = zacznij(s, 'praca', 30, jutro);
+		expect(s.dni['2026-11-30'].kroki).toEqual([{ start: o(16), cel: 'Y', koniec: o(16, 50), domkniety: false }]);
+		expect(s.krok).toEqual({ start: jutro });
+		expect(s.etap?.rodzaj).toBe('praca');
+	});
+
+	it('wznowienie starej pauzy pracy otwiera krok, jeśli go nie było', () => {
+		const stara: Stan = { wersja: 2, dni: {}, etap: { rodzaj: 'praca', minuty: 30, start: o(8), liczonyOd: o(8, 10), pauzaOd: o(8, 10), zasygnalizowany: false } };
+		expect(wznow(stara, o(8, 20)).krok).toEqual({ start: o(8, 20) });
+	});
+});
+
+describe('przerwy odhaczone i zmęczenie', () => {
+	it('odhaczenie zapisuje propozycję przy przerwie, drugie nadpisuje, cofnięcie usuwa; poza przerwą nic', () => {
+		let s = zacznij(pustyStan(), 'przerwa', 5, o(8));
+		s = odhaczPrzerwe(s, '10 pompek', true, o(8, 1));
+		s = odhaczPrzerwe(s, 'Okno i 10 oddechów', false, o(8, 2));
+		expect(s.dni[kluczDnia(o(8))].zrobione).toEqual([{ start: o(8), nazwa: 'Okno i 10 oddechów', ruch: false }]);
+		expect(cofnijOdhaczenie(s).dni[kluczDnia(o(8))].zrobione).toEqual([]);
+		const praca30 = zacznij(pustyStan(), 'praca', 30, o(8));
+		expect(odhaczPrzerwe(praca30, 'x', true, o(8, 1))).toBe(praca30);
+	});
+
+	it('ruch dziś: liczba odhaczonych przerw z ruchem i ich czas, także trwającej', () => {
+		let s = zacznij(pustyStan(), 'przerwa', 5, o(8));
+		s = odhaczPrzerwe(s, '10 pompek', true, o(8, 1));
+		s = zacznij(s, 'praca', 30, o(8, 6));
+		s = zacznij(s, 'przerwa', 10, o(8, 40));
+		s = odhaczPrzerwe(s, 'Okno', false, o(8, 41));
+		expect(ruchDzisiaj(s, o(8, 45))).toEqual({ razy: 1, ms: 6 * min });
+		s = zacznij(s, 'przerwa', 15, o(8, 50));
+		s = odhaczPrzerwe(s, 'Spacer', true, o(8, 51));
+		expect(ruchDzisiaj(s, o(9))).toEqual({ razy: 2, ms: 16 * min });
+	});
+
+	it('zmęczenie 1–5 na dzień, poza zakresem bez zmian', () => {
+		const s = ustawZmeczenie(pustyStan(), 4, o(18));
+		expect(s.dni[kluczDnia(o(18))].zmeczenie).toBe(4);
+		expect(ustawZmeczenie(s, 6, o(18))).toBe(s);
+		expect(ustawZmeczenie(s, 2, o(19)).dni[kluczDnia(o(18))].zmeczenie).toBe(2);
 	});
 });

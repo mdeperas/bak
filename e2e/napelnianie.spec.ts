@@ -33,15 +33,15 @@ test('pusty pasek pokazuje szablon: praca 30, przerwa 10, praca 30, przerwa 10, 
 	await zrzut(page, 'napelnianie-pusty');
 });
 
-test('sumy dnia rosną na żywo z licznikiem etapu: Praca na czerwono, Przerwy na zielono, trwający rodzaj podświetlony', async ({ page }) => {
+test('sumy dnia rosną na żywo z licznikiem etapu: Płytka na żółto, Odpoczynek na zielono, trwający rodzaj podświetlony', async ({ page }) => {
 	await telefon(page, '2026-11-30T08:00:00');
-	await expect(suma(page, 'praca')).toHaveCSS('border-left-color', CZERWONY);
+	await expect(suma(page, 'plytka')).toHaveCSS('border-left-color', /rgb\(249, 202, 16\)/);
 	await expect(suma(page, 'przerwa')).toHaveCSS('border-left-color', ZIELONY);
-	await expect(sumaPracy(page)).toHaveCSS('font-family', /DSEG7/);
+	await expect(sumaPrzerw(page)).toHaveCSS('font-family', /DSEG7/);
 	await etap(page, 'Praca', 25);
 	await minie(page, 7);
 	await expect(sumaPracy(page)).toHaveText('0:07');
-	await expect(suma(page, 'praca')).toHaveAttribute('data-trwa', 'true');
+	await expect(suma(page, 'plytka')).toHaveAttribute('data-trwa', 'false');
 	await expect(suma(page, 'przerwa')).toHaveAttribute('data-trwa', 'false');
 	await minie(page, 1);
 	await expect(sumaPracy(page)).toHaveText('0:08');
@@ -51,7 +51,7 @@ test('sumy dnia rosną na żywo z licznikiem etapu: Praca na czerwono, Przerwy n
 	await expect(sumaPracy(page)).toHaveText('0:08');
 	await expect(sumaPrzerw(page)).toHaveText('0:03');
 	await expect(suma(page, 'przerwa')).toHaveAttribute('data-trwa', 'true');
-	await expect(suma(page, 'praca')).toHaveAttribute('data-trwa', 'false');
+	await expect(suma(page, 'plytka')).toHaveAttribute('data-trwa', 'false');
 	const odcinki = await odcinkiPaska(page, 1);
 	expect(odcinki.map((o) => o.rodzaj)).toEqual(['praca', 'przerwa']);
 	expect(odcinki[1].kolor).toMatch(ZIELONY);
@@ -101,7 +101,7 @@ test('Tydzień: praca na czerwono, przerwy na zielono', async ({ page }) => {
 	await przycisk(page, 'Stop').click();
 	await zMenu(page, 'Tydzień');
 	const dzis = page.getByRole('list', { name: 'Dni' }).getByRole('listitem').first();
-	await expect(dzis).toHaveAccessibleName('Pn: 30 min, przerwy 10 min');
+	await expect(dzis).toHaveAccessibleName('Pn: głęboka 0 domkniętych kroków, 30 min, płytka 0 min, przerwy 10 min');
 	await expect(dzis.locator('.czesc.plan')).toHaveCSS('background-image', CZERWONY);
 	await expect(dzis.locator('.czesc.przerwy')).toHaveCSS('background-image', ZIELONY);
 	await expect(dzis.locator('.czesc.przerwy')).not.toHaveCSS('height', '0px');

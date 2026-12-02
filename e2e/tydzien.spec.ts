@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { celDnia, etap, minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk, sumaPracy, zMenu } from './podrobki';
+import { etap, minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk, sumaPracy, zMenu, extraBlok } from './podrobki';
 
 
 test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JSON', async ({ page }) => {
@@ -10,7 +10,7 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await minie(page, 60);
 	await przycisk(page, 'Stop').click();
 	await minie(page, 1440);
-	await zMenu(page, '+1,5 h extra blok');
+	await extraBlok(page);
 	await etap(page, 'Praca', 30);
 	await minie(page, 300);
 	await przycisk(page, 'Stop').click();
@@ -19,15 +19,14 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await expect(page.getByText('Ten tydzień')).toBeVisible();
 	const dni = page.getByRole('list', { name: 'Dni' }).getByRole('listitem');
 	await expect(dni).toHaveCount(7);
-	await expect(dni.nth(0)).toHaveAccessibleName('Pn: 5 h, ponad plan 30 min');
-	await expect(dni.nth(0).locator('.ponad')).not.toHaveCSS('height', '0px');
-	await expect(page.getByText('Suma tygodnia: 5 h')).toBeVisible();
+	await expect(dni.nth(0)).toHaveAccessibleName('Pn: głęboka 0 domkniętych kroków, 5 h, płytka 0 min');
+	await expect(page.getByText('Głęboka: 0 domkniętych kroków · 5:00 · płytka 0:00')).toBeVisible();
+	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 0 ✓ 5:00 · płytka 0:00');
 	await expect(przycisk(page, 'Następny tydzień')).toBeDisabled();
 
 	await przycisk(page, 'Poprzedni tydzień').click();
 	await expect(page.getByText('23 lis – 29 lis')).toBeVisible();
-	await expect(dni.nth(6)).toHaveAccessibleName('Nd: 1 h');
-	await expect(page.getByText('Suma tygodnia: 1 h')).toBeVisible();
+	await expect(dni.nth(6)).toHaveAccessibleName('Nd: głęboka 0 domkniętych kroków, 1 h, płytka 0 min');
 
 	await przycisk(page, 'Eksport').click();
 	await expect(page.getByRole('status')).toHaveText('Zapisano plik');
@@ -37,10 +36,13 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	const dane = JSON.parse(plik.tekst);
 	expect(Object.keys(dane.dni)).toEqual(['2026-11-29', '2026-11-30']);
 	expect(dane.dni['2026-11-30'].dolewki).toBe(1);
+	expect(dane.dni['2026-11-29'].kroki).toEqual([expect.objectContaining({ domkniety: false })]);
+	expect(dane.tydzien.map((d: { klucz: string }) => d.klucz)[0]).toBe('2026-11-23');
+	expect(dane.tydzien[6]).toMatchObject({ klucz: '2026-11-29', plytka: 0, kroki: 0, ruch: { razy: 0, ms: 0 } });
+	expect(Math.round(dane.tydzien[6].praca / 60_000)).toBe(60);
 
 	await przycisk(page, 'Wróć').click();
 	await expect(sumaPracy(page)).toHaveText('5:00');
-	await expect(celDnia(page)).toHaveText('/ 6:00 · +0:50');
 });
 
 test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym', async ({ page }) => {
