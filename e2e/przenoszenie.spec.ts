@@ -68,7 +68,7 @@ test('kopiuj w A → wklej w czystym B: ten sam dzień, etap w toku, sumy i hist
 	await expect(okno(strona)).toContainText('Na tym urządzeniu: dzień 30.11, praca 1:17, 2 dni historii, etap w toku');
 	await okno(strona).getByRole('button', { name: 'Zamknij' }).click();
 
-	await expect(strona.locator('.nazwa')).toHaveText('Gleboka 25');
+	await expect(strona.locator('.nazwa')).toHaveText('Głęboka');
 	await expect(strona.getByRole('timer')).toHaveText(okolo('12:00'));
 	await expect(sumaPracy(strona)).toHaveText('1:17');
 	await expect(sumaPrzerw(strona)).toHaveText('0:05');

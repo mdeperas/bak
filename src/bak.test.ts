@@ -53,16 +53,18 @@ describe('bak', () => {
 		expect(doSygnalu(zatrzymaj(s, o(8, 9)), o(8, 9))).toBe(false);
 	});
 
-	it('Freestyle: sygnał przypomnienia raz po 25 min pracy, licznik i bak lecą dalej', () => {
-		let s = zacznij(pustyStan(), 'praca', 0, o(8));
-		expect(doSygnalu(s, o(8, 25) - 1)).toBe(false);
-		expect(doSygnalu(s, o(8, 25))).toBe(true);
+	it('Freestyle: przerwa przypomina raz po 10 min, Głęboka nie dzwoni sama (75 min pilnuje krok), licznik leci dalej', () => {
+		let s = zacznij(pustyStan(), 'przerwa', 0, o(8));
+		expect(doSygnalu(s, o(8, 10) - 1)).toBe(false);
+		expect(doSygnalu(s, o(8, 10))).toBe(true);
 		s = zasygnalizowany(s);
 		expect(doSygnalu(s, o(9))).toBe(false);
-		const w = widokDnia(s, o(9));
-		expect(w.etap).toMatchObject({ minuty: 0, freestyle: true, uplynelo: 60 * min, faza: 'przypomniany', nadwyzka: 0 });
-		expect(w.zuzyte).toBe(60 * min);
-		expect(dekoduj(JSON.stringify(s))).toEqual(s);
+		expect(widokDnia(s, o(9)).etap).toMatchObject({ minuty: 0, freestyle: true, uplynelo: 60 * min, faza: 'przypomniany', nadwyzka: 0 });
+		const gleboka = zacznij(pustyStan(), 'praca', 0, o(8));
+		expect(doSygnalu(gleboka, o(10))).toBe(false);
+		expect(widokDnia(gleboka, o(9)).zuzyte).toBe(60 * min);
+		expect(dekoduj(JSON.stringify(gleboka))).toEqual(gleboka);
+		expect(doSygnalu(zacznij(pustyStan(), 'praca', 20, o(8)), o(8, 20))).toBe(true);
 	});
 
 	it('blok to 90 min pracy: zrobiony, trwa, czeka', () => {

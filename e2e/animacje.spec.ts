@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { minie, podrobGranice, przycisk } from './podrobki';
+import { gleboka, minie, podrobGranice, przycisk } from './podrobki';
 
 async function nagrywajAnimacje(page: Page) {
 	await page.addInitScript(() => {
@@ -26,19 +26,26 @@ for (const ruch of ['no-preference', 'reduce'] as const) {
 		expect(await animacje(page)).toEqual([]);
 
 		const gdy = (nazwa: string) => (ruch === 'reduce' ? 'none' : nazwa);
-		await przycisk(page, 'Praca').click();
+		await gleboka(page);
 		expect(await animacje(page)).toEqual([`zdarzenie-start:${gdy('start-etapu')}`]);
 
-		await minie(page, 19);
+		await minie(page, 74);
 		expect(await animacje(page)).toEqual([]);
 		await minie(page, 1);
 		expect(await animacje(page)).toEqual([`zdarzenie-koniec:${gdy('koniec-etapu')}`]);
-
-		await minie(page, 70);
+		await minie(page, 15);
 		await expect(page.locator('.pasek-bloku').first()).toHaveAttribute('data-stan', 'trwa');
 		expect(await animacje(page)).toEqual([]);
 		await przycisk(page, 'Stop').click();
 		await expect(page.locator('.pasek-bloku').first()).toHaveAttribute('data-stan', 'zrobiony');
 		expect(await animacje(page)).toEqual([`zdarzenie-blok:${gdy('blok-zrobiony')}`]);
+
+		await przycisk(page, 'Przerwa').click();
+		await expect(page.locator('.nazwa')).toHaveText('Odpoczynek 15');
+		expect(await animacje(page)).toEqual([`zdarzenie-start:${gdy('start-etapu')}`]);
+		await minie(page, 14);
+		expect(await animacje(page)).toEqual([]);
+		await minie(page, 1);
+		expect(await animacje(page)).toEqual([`zdarzenie-koniec:${gdy('koniec-etapu')}`]);
 	});
 }

@@ -3,11 +3,6 @@
 	src: url('./fonty/DSEG7Classic-Bold.woff2') format('woff2');
 	font-display: block;
 }
-@font-face {
-	font-family: 'DSEG14';
-	src: url('./fonty/DSEG14Classic-Bold.woff2') format('woff2');
-	font-display: block;
-}
 :root {
 	--tlo: #000;
 	--karta: #111216;
@@ -34,7 +29,6 @@
 	--metal: linear-gradient(160deg, #f1f2ee, #8c908a 32%, #d6d9d3 55%, #5b5f5a 78%, #b9bcb6);
 	--metal-ciemny: linear-gradient(180deg, #3b3f3c, #1c1f1d 60%, #141614);
 	--cyfry-lcd: 'DSEG7', ui-monospace, monospace;
-	--litery-lcd: 'DSEG14', ui-monospace, monospace;
 	--pismo: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 	--inset-gory: env(safe-area-inset-top, 0px);
 	--inset-dolu: env(safe-area-inset-bottom, 0px);
@@ -243,147 +237,7 @@ body:has(.glowny:not([hidden])) {
 	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
 	box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.9), 0 6px 18px rgb(0 0 0 / 0.6);
 }
-.sumy {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	gap: 0.45rem;
-}
-.sesja,
-.suma-dnia {
-	--k: var(--praca);
-	min-width: 0;
-	--k-napis: var(--praca-napis);
-	display: grid;
-	gap: 0.1rem;
-	margin: 0;
-	padding: 0.2rem 0.55rem 0.25rem;
-	border: 1px solid color-mix(in srgb, var(--k) 35%, transparent);
-	border-left: 4px solid var(--k);
-	border-radius: 0.6rem;
-	background: color-mix(in srgb, var(--k) 8%, transparent);
-	transition: box-shadow 0.3s ease, background-color 0.3s ease;
-}
-.suma-dnia[data-rodzaj='plytka'] {
-	--k: var(--plytka);
-	--k-napis: var(--plytka-napis);
-}
-.suma-dnia[data-rodzaj='przerwa'] {
-	--k: var(--przerwa);
-	--k-napis: var(--przerwa-napis);
-}
-.sesja {
-	align-content: center;
-	padding: 0.3rem 0.6rem 0.35rem;
-}
-.sesja .lcd {
-	font-size: clamp(1.4rem, 4dvh, 1.9rem);
-}
-.sesja[data-rodzaj='krok'] {
-	--k: var(--akcent);
-	--k-napis: var(--akcent-napis);
-	justify-items: start;
-}
-.opis-krokow {
-	color: var(--tekst-drugi);
-	font-size: 0.72rem;
-	font-weight: 700;
-	line-height: 1.1;
-}
-.suma-dnia[data-rodzaj='ruch'] {
-	--k: var(--akcent);
-	--k-napis: var(--akcent-napis);
-}
-.ruch-minuty,
-.uwaga-przerw {
-	color: var(--tekst-drugi);
-	font-size: 0.66rem;
-	font-weight: 700;
-}
-.uwaga-przerw:empty,
-.ruch-minuty:empty {
-	display: none;
-}
-.dzien-sumy {
-	display: grid;
-	align-content: center;
-	gap: 0.2rem;
-	min-width: 0;
-}
-.naglowek-dnia {
-	color: var(--tekst-drugi);
-	font-size: 0.66rem;
-	font-weight: 800;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
-	line-height: 1;
-}
-.dzien-sumy .suma-dnia {
-	grid-template-columns: 3.6rem auto;
-	align-items: baseline;
-	gap: 0.2rem;
-	padding: 0.1rem 0.4rem;
-	border-left-width: 3px;
-}
-.dzien-sumy .nazwa-sumy {
-	font-size: 0.62rem;
-	letter-spacing: 0.08em;
-}
-.dzien-sumy .wartosc-sumy {
-	gap: 0.25rem;
-}
-.dzien-sumy .suma-dnia[data-trwa='true'] .nazwa-sumy::after {
-	content: none;
-}
-.dzien-sumy .lcd {
-	font-size: clamp(0.95rem, 2.3dvh, 1.1rem);
-}
-.sesja[data-trwa='true'],
-.suma-dnia[data-trwa='true'] {
-	border-color: var(--k);
-	background: color-mix(in srgb, var(--k) 20%, transparent);
-	box-shadow: 0 0 0 1px var(--k), 0 0 16px color-mix(in srgb, var(--k) 50%, transparent);
-}
-.dzien-sumy .suma-dnia[data-trwa='true'] {
-	background: color-mix(in srgb, var(--k) 14%, transparent);
-	box-shadow: none;
-}
-.sesja[data-trwa='true'] .nazwa-sumy::after,
-.suma-dnia[data-trwa='true'] .nazwa-sumy::after {
-	content: ' ●';
-	color: var(--k);
-}
-.nazwa-sumy {
-	color: var(--k-napis);
-	font-size: 0.72rem;
-	font-weight: 800;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
-	line-height: 1;
-}
-.wartosc-sumy {
-	display: flex;
-	align-items: baseline;
-	gap: 0.35rem;
-	white-space: nowrap;
-}
-.lcd {
-	position: relative;
-	z-index: 0;
-	font-family: var(--cyfry-lcd);
-	font-size: clamp(1.1rem, 3dvh, 1.6rem);
-	font-weight: 700;
-	line-height: 1.1;
-	color: var(--k-napis);
-	text-shadow: 0 0 6px color-mix(in srgb, var(--k) 55%, transparent);
-}
-.lcd::before {
-	content: attr(data-duch);
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	color: rgb(255 255 255 / 0.05);
-	text-shadow: none;
-}
+
 .paski {
 	list-style: none;
 	margin: 0;
@@ -788,10 +642,10 @@ body:has(.glowny:not([hidden])) {
 	max-width: 84%;
 	white-space: nowrap;
 	text-align: center;
-	font-family: var(--litery-lcd);
-	font-size: max(0.6rem, min(4.5cqw, 11cqh));
-	font-weight: 700;
-	letter-spacing: 0.02em;
+	font-family: var(--pismo);
+	font-size: max(0.7rem, min(4.6cqw, 11cqh));
+	font-weight: 800;
+	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	color: var(--kolor-napisu);
 }
@@ -1217,18 +1071,7 @@ body:has(.glowny:not([hidden])) {
 		padding: 0 0.7rem;
 		font-size: 0.8rem;
 	}
-	.suma-dnia {
-		grid-template-columns: auto 1fr;
-		align-items: baseline;
-		gap: 0.4rem;
-		padding: 0.1rem 0.5rem;
-	}
-	.lcd {
-		font-size: 1.05rem;
-	}
-	.suma-dnia[data-trwa='true'] .nazwa-sumy::after {
-		content: none;
-	}
+
 	.czas-kroku {
 		top: auto;
 		bottom: calc(6% + 0.5rem);
@@ -1252,28 +1095,7 @@ body:has(.glowny:not([hidden])) {
 		padding: 0 0.7rem;
 		font-size: 0.6rem;
 	}
-	.sesja {
-		padding: 0.1rem 0.5rem;
-	}
-	.sesja .lcd {
-		font-size: 1.3rem;
-	}
-	.naglowek-dnia {
-		display: none;
-	}
-	.dzien-sumy {
-		gap: 0.1rem;
-	}
-	.dzien-sumy .suma-dnia {
-		padding: 0 0.4rem;
-	}
-	.dzien-sumy .lcd {
-		font-size: 0.9rem;
-	}
-	.nazwa-sumy {
-		font-size: 0.62rem;
-		letter-spacing: 0.06em;
-	}
+
 	.opis-paska {
 		font-size: 0.66rem;
 	}
@@ -1502,74 +1324,12 @@ body:has(.glowny:not([hidden])) {
 .krok:not(:has(> :not([hidden]))) {
 	display: none;
 }
-.wiersz-kroku,
-.propozycja,
-.zmeczenie {
-	display: flex;
-	align-items: center;
-	gap: 0.4rem;
-	min-width: 0;
-}
+
 .karta-kroku {
 	display: grid;
 	gap: 0.35rem;
 }
-.karta-kroku input {
-	flex: 1 1 auto;
-	min-width: 0;
-	min-height: 2.75rem;
-	padding: 0 0.8rem;
-	border: 1px solid var(--ramka);
-	border-radius: 0.7rem;
-	background: var(--lcd);
-	color: #fff;
-	font: inherit;
-	font-size: max(16px, 1rem);
-}
-.karta-kroku input::placeholder {
-	color: var(--przygaszony);
-}
-.karta-kroku[data-faza='domykanie'] .notatka-kroku,
-.karta-kroku[data-faza='zwolnij'] .notatka-kroku {
-	border-color: var(--bursztyn);
-}
-.wiersz-kroku .maly {
-	flex-shrink: 0;
-	padding: 0 0.7rem;
-	font-size: 0.9rem;
-}
-.wiersz-kroku input {
-	flex-basis: 8rem;
-}
-.maly.domknij {
-	border-color: var(--przerwa);
-	color: var(--przerwa-napis);
-}
-.podpowiedz-kroku {
-	flex: 1 1 auto;
-	min-width: 0;
-	min-height: 2.75rem;
-	padding: 0 0.8rem;
-	overflow: hidden;
-	border: 1px dashed var(--ramka);
-	border-radius: 0.7rem;
-	background: none;
-	color: var(--akcent-napis);
-	font-weight: 700;
-	text-align: left;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.wiersz-kroku.dodatkowy:not(:has(> :not([hidden]))) {
-	display: none;
-}
-.wiersz-kroku .maly.przerwij {
-	padding: 0 0.6rem;
-	color: var(--tekst-drugi);
-}
-.naglowek-dnia {
-	display: none;
-}
+
 .nazwa-propozycji {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -1677,10 +1437,7 @@ body:has(.glowny:not([hidden])) {
 	.karta-kroku {
 		gap: 0.2rem;
 	}
-	.karta-kroku input,
-	.podpowiedz-kroku {
-		min-height: 2.3rem;
-	}
+
 }
 
 .slupek.plytka {
@@ -1863,26 +1620,356 @@ body:has(.glowny:not([hidden])) {
 	.podpis-przycisku {
 		display: none;
 	}
-	.dzien-sumy .suma-dnia {
-		padding-block: 0;
-	}
+
 }
 @media (max-height: 640px) {
 	.glowny {
 		gap: 0.15rem;
 	}
-	.opis-krokow {
-		font-size: 0.62rem;
-	}
-	.sesja .nazwa-sumy {
-		display: none;
-	}
-	.wiersz-kroku.dodatkowy {
-		display: none;
-	}
+
 }
 .komunikat:empty {
 	min-height: 0;
 	padding-block: 0;
 	border-width: 0;
+}
+.propozycja,
+.zmeczenie {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+}
+.podsumowanie {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0 0.4rem;
+	margin: 0;
+	color: var(--tekst-drugi);
+	font-size: clamp(0.85rem, 4vw, 1rem);
+	font-weight: 600;
+	line-height: 1.35;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.podsumowanie b {
+	color: #fff;
+	font-weight: 800;
+}
+.pozycja {
+	white-space: nowrap;
+}
+.pozycja:not([hidden]) ~ .pozycja:not([hidden])::before {
+	content: '·';
+	margin-right: 0.4rem;
+	color: var(--przygaszony);
+}
+.pozycja[data-pozycja='kroki'] {
+	color: var(--akcent-napis);
+}
+.pozycja[data-pozycja='kroki'] b {
+	color: var(--akcent-napis);
+}
+.pozycja[data-trwa='true'][data-pozycja='gleboka'] b {
+	color: var(--praca-napis);
+}
+.pozycja[data-trwa='true'][data-pozycja='plytka'] b {
+	color: var(--plytka-napis);
+}
+.pozycja[data-trwa='true'][data-pozycja='przerwy'] b {
+	color: var(--przerwa-napis);
+}
+.uwaga-przerw {
+	color: var(--bursztyn);
+	font-size: 0.85rem;
+}
+.uwaga-przerw:empty {
+	display: none;
+}
+.pusty-dzien {
+	color: var(--tekst-drugi);
+}
+.os-dnia {
+	display: grid;
+	gap: 0.2rem;
+	padding: 0 0.35rem;
+}
+.tor-dnia {
+	position: relative;
+	height: 0.9rem;
+	border-radius: 999px;
+	background: var(--tor);
+	overflow: visible;
+}
+.odcinki-dnia {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	overflow: hidden;
+}
+.odcinek-dnia {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	min-width: 2px;
+	background: var(--praca);
+}
+.odcinek-dnia[data-rodzaj='plytka'] {
+	background: var(--plytka);
+}
+.odcinek-dnia[data-rodzaj='przerwa'] {
+	background: var(--przerwa);
+}
+.odcinek-dnia[data-trwa='true'] {
+	box-shadow: inset 0 0 0 2px var(--jasny);
+}
+.teraz-dnia {
+	position: absolute;
+	top: -0.25rem;
+	bottom: -0.25rem;
+	width: 2px;
+	margin-left: -1px;
+	border-radius: 1px;
+	background: #fff;
+	box-shadow: 0 0 6px #fff;
+}
+.podpisy-osi {
+	position: relative;
+	height: 1.25rem;
+	color: var(--tekst-drugi);
+	font-size: 0.8rem;
+	font-weight: 700;
+	line-height: 1.25rem;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.podpis-osi {
+	position: absolute;
+	top: 0;
+	transform: translateX(-50%);
+}
+.podpis-osi[data-krawedz='lewa'] {
+	transform: none;
+}
+.podpis-osi[data-krawedz='prawa'] {
+	transform: translateX(-100%);
+}
+.podpis-osi[data-rodzaj='ruch'] {
+	color: var(--przerwa-napis);
+}
+.podpis-osi[data-rodzaj='domkniecie'] {
+	color: var(--akcent-napis);
+}
+.bloki-dnia > summary {
+	min-height: 2.75rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	margin-block: -0.5rem -0.3rem;
+	color: var(--przygaszony);
+	font-size: 0.78rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	cursor: pointer;
+	list-style: none;
+}
+.bloki-dnia > summary::-webkit-details-marker {
+	display: none;
+}
+.bloki-dnia > summary::after {
+	content: '▾';
+}
+.bloki-dnia[open] > summary::after {
+	content: '▴';
+}
+.dlugosc[data-slowo='true'] {
+	font-family: var(--pismo);
+	font-weight: 800;
+}
+.karta-kroku {
+	display: grid;
+	gap: 0.5rem;
+}
+.cel-teraz {
+	display: grid;
+	justify-items: center;
+	gap: 0.2rem;
+	width: 100%;
+	min-height: 4.5rem;
+	padding: 0.6rem 0.8rem;
+	border: 1px solid color-mix(in srgb, var(--praca) 45%, transparent);
+	border-radius: 1rem;
+	background: color-mix(in srgb, var(--praca) 8%, var(--karta));
+	color: #fff;
+	text-align: center;
+}
+.podpis-celu {
+	color: var(--praca-napis);
+	font-size: 0.75rem;
+	font-weight: 800;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+.tresc-celu {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+	font-size: clamp(1.35rem, 6.4vw, 1.85rem);
+	font-weight: 800;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+.cel-teraz[data-pusty='true'] .tresc-celu {
+	color: var(--tekst-drugi);
+	font-size: 1.05rem;
+	font-weight: 700;
+}
+.notatka-kroku {
+	min-width: 0;
+	min-height: 3rem;
+	padding: 0 0.8rem;
+	border: 1px solid var(--ramka);
+	border-radius: 0.8rem;
+	background: var(--lcd);
+	color: #fff;
+	font: inherit;
+	font-size: max(16px, 1rem);
+}
+.notatka-kroku::placeholder {
+	color: var(--przygaszony);
+}
+.karta-kroku:is([data-faza='domykanie'], [data-faza='zwolnij']) .notatka-kroku {
+	border-color: var(--bursztyn);
+}
+.karta-kroku .domknij {
+	min-height: 4rem;
+	border: 2px solid var(--przerwa);
+	border-radius: 1rem;
+	background: linear-gradient(180deg, color-mix(in srgb, var(--przerwa) 55%, #0b0d0c), color-mix(in srgb, var(--przerwa) 30%, #0b0d0c));
+	box-shadow: 0 4px 0 color-mix(in srgb, var(--przerwa) 35%, #000);
+	color: #fff;
+	font-size: 1.3rem;
+	font-weight: 800;
+	letter-spacing: 0.02em;
+}
+.karta-kroku .domknij:active {
+	transform: translateY(3px);
+	box-shadow: 0 1px 0 color-mix(in srgb, var(--przerwa) 35%, #000);
+}
+.karta-kroku .przerwij {
+	justify-self: center;
+	min-height: 2.75rem;
+	min-width: 8rem;
+	padding: 0 1rem;
+	border: 0;
+	background: none;
+	color: var(--tekst-drugi);
+	font-size: 0.95rem;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.start-kroku {
+	margin-bottom: max(0.75rem, calc(var(--inset-dolu) + var(--klawiatura, 0px)));
+}
+.start-kroku form {
+	gap: 0.5rem;
+}
+.start-kroku h2 {
+	color: #fff;
+	font-size: 1.2rem;
+}
+.start-kroku .cel-kroku {
+	min-height: 3.25rem;
+	padding: 0 0.9rem;
+	border: 1px solid var(--ramka);
+	border-radius: 0.8rem;
+	background: #000;
+	color: #fff;
+	font: inherit;
+	font-size: max(16px, 1.1rem);
+}
+.start-kroku .cel-kroku::placeholder {
+	color: var(--przygaszony);
+}
+.start-kroku .start {
+	min-height: 3.5rem;
+	background: var(--praca);
+	color: #fff;
+	font-size: 1.2rem;
+	font-weight: 800;
+}
+.podpowiedz-kroku {
+	min-height: 2.75rem;
+	padding: 0 0.8rem;
+	overflow: hidden;
+	border: 1px dashed var(--ramka);
+	border-radius: 0.7rem;
+	background: none;
+	color: var(--akcent-napis);
+	font-weight: 700;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.glowny[data-rodzaj='praca'] .etap {
+	min-height: 6rem;
+	max-height: 11rem;
+}
+.glowny:has(.karta-kroku:not([hidden])):has(.karta-rytualu:not([hidden])) .cel-teraz {
+	min-height: 0;
+	padding-block: 0.4rem;
+}
+.glowny:has(.karta-kroku:not([hidden])):has(.karta-rytualu:not([hidden])) .karta-kroku .domknij {
+	min-height: 3.25rem;
+}
+@media (max-height: 700px) {
+	.cel-teraz {
+		min-height: 3.5rem;
+		padding-block: 0.4rem;
+	}
+	.tresc-celu {
+		-webkit-line-clamp: 2;
+		font-size: 1.25rem;
+	}
+	.karta-kroku .domknij {
+		min-height: 3.5rem;
+		font-size: 1.15rem;
+	}
+	.podsumowanie {
+		font-size: 0.85rem;
+	}
+	.bloki-dnia > summary {
+		min-height: 2rem;
+		margin-block: -0.35rem -0.25rem;
+	}
+}
+@media (max-height: 640px) {
+	.karta-kroku {
+		gap: 0.25rem;
+	}
+	.cel-teraz {
+		min-height: 2.75rem;
+		padding: 0.3rem 0.6rem;
+	}
+	.podpis-celu {
+		display: none;
+	}
+	.tresc-celu {
+		font-size: 1.1rem;
+	}
+	.karta-kroku .domknij {
+		min-height: 2.9rem;
+		font-size: 1.05rem;
+	}
+	.tor-dnia {
+		height: 0.6rem;
+	}
+	.podpisy-osi {
+		font-size: 0.7rem;
+	}
 }

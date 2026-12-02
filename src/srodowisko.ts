@@ -29,6 +29,7 @@ export interface Srodowisko {
 	co(ms: number, akcja: () => void): void;
 	poZmianieWidocznosci(akcja: () => void): void;
 	poDotyku(akcja: () => void): void;
+	poZmianieKlawiatury(akcja: (wysokosc: number) => void): void;
 	przeladuj(): void;
 	widoczna(): boolean;
 	dzwiek: Dzwiek;
@@ -42,6 +43,7 @@ export interface Srodowisko {
 	ustawienia: MagazynZapasu;
 	rytual: MagazynZapasu;
 	zagrane: MagazynZapasu;
+	bloki: MagazynZapasu;
 	schowek: Schowek;
 	potwierdz(pytanie: string): boolean;
 	udostepnij(plik: File): Promise<WynikEksportu>;
@@ -224,6 +226,10 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		poZmianieWidocznosci: (akcja) => document.addEventListener('visibilitychange', akcja),
 		widoczna: () => document.visibilityState === 'visible',
 		poDotyku: (akcja) => document.addEventListener('pointerdown', akcja, { passive: true }),
+		poZmianieKlawiatury: (akcja) => {
+			const widok = window.visualViewport;
+			widok?.addEventListener('resize', () => akcja(Math.max(0, innerHeight - widok.height - widok.offsetTop)));
+		},
 		przeladuj: () => location.reload(),
 		dzwiek: podrobki.dzwiek ?? webAudio(),
 		ekran: podrobki.ekran ?? blokadaWakeLock(),
@@ -236,6 +242,7 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		ustawienia: bezpiecznyKlucz('bak.ustawienia'),
 		rytual: bezpiecznyKlucz('bak.rytual'),
 		zagrane: bezpiecznyKlucz('bak.przypomnienia'),
+		bloki: bezpiecznyKlucz('bak.bloki'),
 		schowek: podrobki.schowek ?? schowekPrzegladarki,
 		potwierdz: (pytanie) => confirm(pytanie),
 		udostepnij: udostepnijLubPobierz,

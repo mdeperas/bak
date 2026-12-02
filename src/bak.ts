@@ -1,4 +1,4 @@
-import { MINUTA, odczyt, progMs, type Odczyt } from './stoper';
+import { czyFreestyle, MINUTA, odczyt, progMs, type Odczyt } from './stoper';
 
 export { MINUTA };
 
@@ -355,7 +355,8 @@ export function poprawBlok(stan: Stan, blok: number, pracaMs: number, teraz: num
 
 export function doSygnalu(stan: Stan, teraz: number): boolean {
 	const etap = normalizuj(stan, teraz).etap;
-	return !!etap && !etap.zasygnalizowany && zostaloEtapu(etap, teraz) <= 0;
+	if (!etap || etap.zasygnalizowany || (etap.rodzaj === 'praca' && czyFreestyle(etap.minuty))) return false;
+	return zostaloEtapu(etap, teraz) <= 0;
 }
 
 export function zasygnalizowany(stan: Stan): Stan {

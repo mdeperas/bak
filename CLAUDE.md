@@ -4,10 +4,12 @@ PWA na iPhone'a (nazwa widoczna „Rytm pracy” od 30.11.2026; w kodzie, adresi
 trzy rodzaje czasu — 🔴 **Głęboka** (`praca` w zapisie: jeden krok z jasnym końcem, pole „Dowiezione, gdy…”, max 75 min, „Domknięte ✓”/„Przerwij”),
 🟡 **Płytka** (`plytka`: spotkania, daily, review, czat, dokumentacja; bez kroku i limitu, licznik w górę, cichy sygnał po 60 min) i
 🟢 **Odpoczynek/ruch** (`przerwa`: długość dobrana do ostatniej głębokiej pracy, propozycja z menu przerw, ✓ z flagą ruch liczy „Ruch”).
-W lewym górnym rogu „Głęboka N” (domknięte kroki dziś, LCD) z drobnym „domknięte kroki · 1:20” (minuty głębokiej tylko jako informacja, bez normy),
-obok kolumna „Płytka H:MM”, „Odpocz. H:MM” (z „mało przerw”, gdy trzeba) i „Ruch N×”; pod nimi paski bloków 90 min tylko jako **oś dnia** (bez obcinania, bez celu „/ 4:30”).
-Na dole cztery przyciski w rzędzie: „Głęboka 25”, „Płytka”, „Odpocz. 10”, „■ Stop”, z drobnym podpisem (≥ 700 px wysokości) i „?” w nagłówku (okno „Trzy rodzaje czasu”).
-Stuknięcie rodzaju od razu go startuje albo przełącza z innego; stuknięcie w trwającą Głęboką/Odpoczynek rozwija długości (20/25/30/Freestyle, 5/10/15/20/Freestyle), w trwającą Płytką nic nie robi.
+Na górze karta dnia: podsumowanie jedną linijką („✓ 2 · głęboka 1:20 · płytka 0:30 · odpocz. 0:15 (mało) · ruch 1×”, zera ukryte, pusty dzień „Dziś jeszcze nic”; `src/podsumowanie.ts`),
+pod nim **oś dnia** 8:40–16:30 (`src/os-dnia.ts`: odcinki w kolorach rodzaju, znacznik „teraz”, kotwice 🏃 13:00 w dniu treningu i ✓ 16:30; praca poza godzinami rozciąga oś)
+i zwinięte „Bloki 90 min” (`<details>`, paski bloków jak dawniej; rozwinięcie pamięta `bak.bloki`, rozwinięte mogą przewijać ekran).
+Na dole cztery przyciski w rzędzie: „Głęboka” (bez minut, podpis „krok ≤ 75 min”), „Płytka”, „Odpocz. 10”, „■ Stop”, z drobnym podpisem (≥ 700 px wysokości) i „?” w nagłówku (okno „Trzy rodzaje czasu”).
+„Głęboka” otwiera arkusz od dołu „Kiedy krok jest dowieziony?” (jedno pole, podpowiedź ↻, „Start”/„Anuluj”; nad klawiaturą przez `--klawiatura` z `visualViewport`); w trakcie kroku cel stoi dużą czcionką pod zegarem (stuknięcie: ten sam arkusz z „Zapisz”), pod nim duży „Domknięte ✓” i mniejsze „Przerwij”.
+Płytka i Odpoczynek startują od razu; stuknięcie w trwający Odpoczynek rozwija długości (5/10/15/20/Freestyle), w trwającą Głęboką i Płytką nic nie robi.
 Licznik etapu zawsze liczy od 0:00 w górę. W UI nie ma ▶ ani ⏸ (od 1.12.2026); pauza zostaje tylko w logice i w zapisie (stary stan).
 Menu ☰: „Tydzień” (ekran z eksportem JSON), „Domknij dzień”, „Trening dziś: …” (zamiana rodzaju treningu na dziś), „Ustawienia”, „Popraw czas bloku”, „Przenieś dane”, „Resetuj dzień”.
 Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositories/minutnik/web`, tam nic nie zmieniamy).
@@ -26,7 +28,7 @@ Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositori
 - Ikony: źródło `ikona.svg` (panel LCD w metalowej ramce, 7 segmentów: 3 czerwone | 1 zielony | 3 czerwone = praca 30 | przerwa | praca 30),
   PNG w `public/` (32 favicon, 180 apple-touch, 192/512, `ikona-maskable-512.png` ze znakiem w 80%) z `bin/generuj-ikony` (render WebKitem Playwrighta);
   `bin/generuj-ikony <ścieżka.png>` dokłada AppIcon 1024 bez przezroczystości (JPEG → `sips`) dla `bak-ios`. Tytuł, manifest i ikony pilnuje `e2e/nazwa.spec.ts`.
-- Styl „zegarek LCD z lat 80”: fonty DSEG7/DSEG14 Classic Bold (OFL 1.1, `src/fonty/` z `DSEG-LICENSE.txt`, bez CDN; Vite dokłada je do `dist/assets`,
+- Styl „zegarek LCD z lat 80”: font DSEG7 Classic Bold tylko dla cyfr (tekst, także nazwa etapu w zegarze, zwykłą czcionką systemową) (OFL 1.1, `src/fonty/` z `DSEG-LICENSE.txt`, bez CDN; Vite dokłada je do `dist/assets`,
   więc trafiają do precache). Cyfry 7-segmentowe z bladymi „wyłączonymi” segmentami (`.cyfry::before` z `data-duch`, cyfry zamienione na 8),
   wyświetlacz w metalowej ramce (`--metal`, `--lcd`), złote nadruki (`--nadruk`). Bez nazw marek i kopii modeli.
   Pierścień etapu to segmentowy tor dookoła wyświetlacza (ścieżka SVG `pathLength="1"`, `preserveAspectRatio="none"`, przerwy rysuje `.segmenty`);
@@ -75,7 +77,7 @@ Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositori
   (bez dzielenia odcinków), przerwy po etapie, który zamknął blok (aż do następnej pracy), idą do „długiej
   przerwy” po tym bloku (oś max(30 min, czas)). Szablon bloku (`szablonBloku`) to 30|10|30|10|30 przeskalowane proporcjonalnie do pojemności
   (85 min → 105,9 min), a tor paska ma szerokość min(1, długość osi / 110 min) — blok z mniejszą pojemnością jest krótszy, podziałki w tych samych proporcjach. Sumy dnia: praca i przerwy. `trwa` ma tylko ostatni kawałek bieżącego etapu. Test: `src/os.test.ts`.
-- `src/stoper.ts`: czysty odczyt licznika etapu (`odczyt`): upływ od 0:00 w górę, próg = cel albo przypomnienie Freestyle (25 min pracy,
+- `src/stoper.ts`: czysty odczyt licznika etapu (`odczyt`): upływ od 0:00 w górę, próg = cel albo przypomnienie Freestyle (75 min Głębokiej, 60 min Płytkiej,
   10 min przerwy), nadwyżka po celu („+M:SS”), ułamek pierścienia i faza (`trwa`, `ostatniaMinuta`, `przekroczony`, `przypomniany`). Test: `src/stoper.test.ts`.
   - Freestyle w zapisie to `minuty: 0` (w `etap`, `ostatni` i odcinkach) — bez nowego pola, stara wersja apki czyta to jak etap 0 min.
   - Kolor etapu: praca czerwona (`--praca`), przerwa zielona (`--przerwa`) — pierścień, cyfry, sumatory, odcinki, przyciski. Po celu licznik nie staje: pierścień i „+M:SS” jasne (`--jasny`) i migają (bez migania przy `prefers-reduced-motion`),
@@ -85,9 +87,9 @@ Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositori
 - `src/zdarzenia.ts`: zdarzenia do mikroanimacji z porównania dwóch kolejnych rysowań (start etapu, koniec etapu = wejście w „po czasie”,
   bloki, które właśnie się zapełniły); pierwsze rysowanie niczego nie animuje. Widok dokłada klasy `zdarzenie-*`, CSS animuje tylko przy
   `prefers-reduced-motion: no-preference`. Test: `src/zdarzenia.test.ts`, `e2e/animacje.spec.ts`.
-- `src/sterowanie.ts`: `stuknijRodzaj` — bez etapu albo w etapie drugiego rodzaju (także w pauzie) startuje `wyborRodzaju` (`stan.ostatni` tego rodzaju,
-  inaczej najpóźniejszy odcinek tego rodzaju, bez historii 20 / 5; etap < 1 s nie trafia do historii, więc jego długość pamięta tylko `ostatni`);
-  w pauzie tego samego rodzaju wznawia (`wznow`); w trwającym etapie tego samego rodzaju zwraca `WYBIERZ_DLUGOSC` (widok rozwija długości). Test: `src/sterowanie.test.ts`.
+- `src/sterowanie.ts`: `stuknijRodzaj` — bez etapu albo w etapie drugiego rodzaju (także w pauzie) startuje `wyborRodzaju` (Głęboka i Płytka zawsze `minuty: 0`,
+  Odpoczynek z długości ostatniej pracy); w pauzie tego samego rodzaju wznawia (`wznow`); w trwającym Odpoczynku zwraca `WYBIERZ_DLUGOSC`, w Głębokiej i Płytkiej nic. Test: `src/sterowanie.test.ts`.
+  Głęboka nie dzwoni sama (`doSygnalu` pomija pracę Freestyle): 75 min pilnuje krok, a pierścień w Głębokiej pokazuje pracę kroku / 75 min (po 75 min bursztyn). Stary zapis z pracą 20/25/30 dalej sygnalizuje cel.
 - `src/paski.ts`: opis pasków (podpis „1”/„2”/„3”/„extra”, stan, etykieta dostępności „Blok 2: w toku, praca 0:45 z 1:25” (cel = pojemność bloku), obok paska praca
   zrobiona w bloku „0:45” w dół do minuty, zakończony blok „✓ 9:05–10:50” — sama „✓ 1:30”, gdy start znany tylko z korekty; `aktywny` = pierwszy
   niezrobiony blok, jego pasek jest wyższy; `blokSesji` = blok dla wyspy: aktywny, a po całym dniu ostatni) i długiej przerwy (`dlugaPrzerwa`: czas albo „20–30 min”, od 20 min `wystarczy`; pusta i nie najbliższa
@@ -115,7 +117,7 @@ Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositori
   `e2e/uklad.spec.ts` pilnuje 150–230 px wysokości i cyfr ≥ 44 px, większych o 30% od każdego innego napisu.
   Napisy rogu i „Dziś” mają ≥ 4,5:1 na tle karty (`e2e/kontrast.spec.ts`).
   W Głębokiej prawy górny róg zegara (na niskim ekranie prawy dolny) ma mały napis „krok 43:10” (praca w kroku), od 75 min bursztynowe „zwolnij +M:SS” (`.czas-kroku`).
-  Nad przyciskami jedna sekcja `.krok`: karta kroku w jednym rzędzie (pole celu albo notatki, „Domknięte ✓”, „Przerwij”; drugi rząd tylko z podpowiedzią), w Odpoczynku propozycja albo wersje treningu, linia rytuału, „Domknij dzień”. Pusta pigułka komunikatu nie zajmuje miejsca.
+  Nad przyciskami jedna sekcja `.krok`: karta kroku (cel dużą czcionką, pole notatki od 75 min albo po „Przerwij”, duży „Domknięte ✓”, mniejsze „Przerwij”; po Stop widoczna tylko, gdy krok ma cel albo notatkę), w Odpoczynku propozycja albo wersje treningu, karta rytuału, „Domknij dzień”. Pusta pigułka komunikatu nie zajmuje miejsca.
 - `src/akceptacja.ts`: „Akceptuję” po celu (przycisk pod „+M:SS” zamiast nazwy etapu, cel dotyku ≥ 44 pt przez `::after`, albo stuknięcie w zegar): miganie staje, licznik i „+M:SS” lecą dalej statycznie,
   obwódka zostaje jasna, ale bez migania i z mniejszą poświatą. Dotyczy tylko etapu o tym samym `start`; zapis w osobnym kluczu `localStorage` `bak.akceptacja`
   (sam start etapu jako liczba, brak albo śmieci = brak akceptacji), `bak.stan` bez zmian. Test: `src/akceptacja.test.ts`, `e2e/akceptacja.spec.ts`.
@@ -145,8 +147,8 @@ Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositori
 
 - W1 Instalacja: Safari → `https://mdeperas.github.io/bak/` → Udostępnij → „Do ekranu początkowego” → ikona: panel LCD z segmentami czerwony-zielony-czerwony, podpis „Rytm pracy”.
 - W2 Start z ikony: pełny ekran, ciemne tło pod paskiem stanu; cyfry 7-segmentowe od razu (bez mignięcia zwykłym fontem także offline).
-- W3 „Głęboka” → 20 → telefon odłożony → ekran nie gaśnie; licznik od 0:00 w górę na czerwono, pierścień się zapełnia, „krok” w zegarze i minuty głębokiej w rogu rosną co minutę;
-  po 20 min sygnał, licznik leci dalej („21:30”) czerwony, a pierścień i „+1:30” jasne i migają (przy „Ogranicz ruch” jasne bez migania).
+- W3 „Głęboka” → arkusz od dołu nad klawiaturą (pole widoczne, nic nie zasłania) → wpisz cel → „Start” → telefon odłożony → ekran nie gaśnie; licznik od 0:00 w górę na czerwono, cel dużą czcionką pod zegarem, pierścień zapełnia się do 75 min, „głęboka” w podsumowaniu rośnie co minutę;
+  „Odpocz.” → 20 → po 20 min sygnał, licznik leci dalej („21:30”) zielony, a pierścień i „+1:30” jasne i migają (przy „Ogranicz ruch” jasne bez migania).
 - W4 Blokada ekranu w trakcie etapu, powrót po czasie → licznik, sumy i paski zgodne z zegarem, jeden sygnał.
 - W5 Tryb samolotowy, zamknięcie i start z ikony → apka działa, stan zostaje.
 - W6 „Głęboka” → 20 → w ostatnich 3 s przed 20:00 trzy tyknięcia, potem sygnał końca. W 75. minucie kroku jeden cichy ton i „5 min na domknięcie · zapisz, gdzie jesteś” (słychać mimo wyciszenia).
@@ -154,12 +156,12 @@ Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositori
   od tego samego czasu; drugi raz z pauzą: „Przerwa” zaczyna przerwę od 0:00; „■” kończy etap.
 - W8 Start z ikony: „Rytm pracy”, data i ☰ ostre (bez rozmycia), wyraźny odstęp od paska stanu; tak samo po powrocie z tła.
 - W9 ☰ → „Tydzień”, „Domknij dzień”, „Trening dziś: …”, „Ustawienia”, „Popraw czas bloku”, „Resetuj dzień” (pytanie przed resetem); stuknięcie obok zamyka menu.
-- W10 Na dole „Głęboka 20”, „Płytka”, „Odpocz. 5” i „■ Stop” w jednym rzędzie, trafialne kciukiem jedną ręką, z drobnymi podpisami w apce z ekranu początkowego. „Praca” → od razu Praca 20, na przycisku „20 ▴”;
-  drugie stuknięcie „Praca” → 20/25/30/Freestyle nad przyciskami → 30 → licznik od 0:00, przycisk „Praca 30”. „Przerwa” w trakcie pracy → od razu przerwa
-  (ostatnia długość). ■ → koniec; „Praca” → znowu 30. „Praca” czerwona, „Przerwa” zielona, Stop jak jasny klawisz magnetowidu; nieaktywny Stop „wciśnięty”
+- W10 Na dole „Głęboka”, „Płytka”, „Odpocz. 5” i „■ Stop” w jednym rzędzie, trafialne kciukiem jedną ręką, z drobnymi podpisami w apce z ekranu początkowego. „Głęboka” bez minut → arkusz → „Start”;
+  drugie stuknięcie „Głęboka” nic nie robi. „Odpocz.” w trakcie pracy → od razu odpoczynek, drugie stuknięcie → 5/10/15/20/Freestyle nad przyciskami.
+  ■ → koniec. „Głęboka” czerwona, „Odpocz.” zielona, Stop jak jasny klawisz magnetowidu; nieaktywny Stop „wciśnięty”
   z przerywanym konturem i szarą ikoną, wyraźnie widoczny także w słońcu (`e2e/kontrast.spec.ts`: ≥ 3:1).
 - W11 Telefon wyciszony przełącznikiem, YouTube gra w tle → wejście do Rytmu pracy, stukanie, start etapu → YouTube gra dalej.
-  „Praca” → 20 bez dotykania telefonu: alarm 5 min i sygnał końca etapu słychać mimo wyciszenia; YouTube może się wtedy zatrzymać — tak ma być.
+  „Odpocz.” → 5 bez dotykania telefonu: sygnał końca etapu słychać mimo wyciszenia; YouTube może się wtedy zatrzymać — tak ma być.
 - W12 Paski: pusty pasek ma widoczne pięć slotów (praca 30, przerwa 10, praca 30, przerwa 10, praca 30); praca wypełnia go od lewej na czerwono,
   przerwa na zielono, w kolejności; praca dłuższa niż 30 min wchodzi czerwienią na zielony slot, a ciemna podziałka zostaje widoczna. Obok paska
   „0:45” (praca w bloku), zrobiony blok „✓ 9:05–10:50”, wszystko czytelne bez przybliżania. Pasek bloku w toku wyraźnie wyższy, z jasną krawędzią
@@ -171,25 +173,26 @@ Wzór techniczny i wizualny: PWA minutnika (`/Volumes/Main Drive Nowy/Repositori
 - W14 Godziny bloków: praca → przerwa → praca, aż blok się zapełni → pasek z czerwono-zielonym przebiegiem i jasnym konturem, obok „✓ HH:MM–HH:MM”.
   Przerwa zaraz po bloku napełnia „długą przerwę” pod paskiem na zielono i pokazuje „0:12”; od 20 min napis jaśnieje; suma „Przerwy” rośnie razem z nią. Stuknięcie → „Blok 1”: start, koniec, praca 1 h 30 min, przerwy i pauzy, lista etapów z godzinami (i „⏸ Pauza” przy starym zapisie z pauzą); „Zamknij” wraca do paska.
   Pasek w toku → arkusz z „Szczegóły”. Po „Oznacz jako wykonany” dopisana praca w szczegółach jako „korekta” bez godzin. Po zamknięciu i starcie z ikony to samo.
-- W15 Mikroanimacje: wybór „Praca 20” → pierścień lekko „wskakuje”; koniec etapu → pierścień podskakuje razem z sygnałem; blok się zapełnia →
+- W15 Mikroanimacje: start „Głębokiej” → pierścień lekko „wskakuje”; koniec etapu → pierścień podskakuje razem z sygnałem; blok się zapełnia →
   jego pasek błyska jasno. Ustawienia → Dostępność → Ruch → „Ogranicz ruch” → żadnej z nich (i bez pulsu ostatniej minuty).
   Sumatory i paski w jednej karcie, komunikat (np. „5 min na domknięcie”) w bursztynowej pigułce nad przyciskami.
-- W16 Freestyle: „Praca” → „Freestyle” → licznik od 0:00, pierścień zapełnia się przez 25 min; po 25 min jeden cichy ton (słychać mimo wyciszenia),
-  licznik leci dalej na bursztynowo, bez jasnej obwódki; ■ → „Praca” zaczyna znów Freestyle („Praca Free”). „Przerwa” → „Freestyle” → ton po 10 min, suma „Praca” stoi.
+- W16 Głęboka bez minut: pierścień zapełnia się przez 75 min kroku; w 75. minucie jeden cichy ton (słychać mimo wyciszenia),
+  licznik leci dalej na bursztynowo, bez jasnej obwódki. „Odpocz.” → „Freestyle” → ton po 10 min, suma „głęboka” stoi.
 - W17 Wygląd LCD w słońcu i w ciemności: cyfry etapu czytelne z odległości ręki, blade „ósemki” w tle widoczne, ale nie mylą się z czasem;
   praca czerwona i przerwa zielona rozróżnialne także w słońcu, przekroczenie celu (jasna migająca obwódka) nie myli się z pracą; segmentowy tor dookoła wyświetlacza rośnie od góry środka zgodnie z ruchem wskazówek.
 - W18 Przenieś dane: Safari → ☰ → „Przenieś dane” → „Kopiuj dane” → „Skopiowano…” (albo tekst do zaznaczenia). Skrót z ekranu początkowego (i `bak-ios`) → ☰ →
   „Przenieś dane” → „Wklej ze schowka” (iOS pokazuje dymek „Wklej”; bez niego: przytrzymaj pole → Wklej) → „Po wklejeniu: dzień 30.11, praca …, N dni historii”
   zgodne z Safari → „Zastąp dane na tym urządzeniu” → sumy, paski, etap w toku i Tydzień (także poprzedni) jak w Safari; po zamknięciu i starcie z ikony to samo.
   Wklejenie „abc” → czerwony błąd, dane bez zmian. „Przywróć poprzednie” wraca do stanu sprzed wklejenia.
-- W19 Róg i „Dziś”: „Głęboka” → 30 → po 47 min w lewym górnym rogu „Głęboka 0” i „domkniętych kroków · 0:47”, obok „Płytka”, „Odpocz.”, „Ruch”; bez „/ 4:30”.
-  Zegar etapu mniejszy niż połowa ekranu, ale jego cyfry wciąż największe i czytelne z odległości ręki; róg czytelny jednym spojrzeniem.
+- W19 Karta dnia: po pracy, odpoczynku i płytkiej jedna linijka „✓ 1 · głęboka 0:48 · płytka 0:25 · odpocz. 0:10”, bez zer; pod nią oś 8:40–16:30 z kolorowymi odcinkami,
+  białą kreską „teraz”, „🏃 13:00” (dzień treningu) i „✓ 16:30”; „Bloki 90 min ▾” rozwija paski i zostaje rozwinięte po starcie z ikony. Wszystko czytelne jednym spojrzeniem.
 - W20 Czas kroku: „Głęboka” → w prawym górnym rogu zegara mały szary „krok 0:00”, liczy w górę; „Odpocz.” → napis znika; po 75 min kroku bursztynowe „zwolnij +0:01”.
-- W21 Akceptacja: „Głęboka” → 20 → po celu miga obwódka i „+M:SS”, pod nimi „Akceptuję” → stuknięcie → miganie staje, licznik i „+M:SS” lecą dalej,
-  obwódka jasna i spokojna (inna niż czerwona przed celem); zamknięcie i start z ikony → dalej bez migania. Nowy etap po celu znowu miga;
+- W21 Akceptacja: „Odpocz.” → 5 → po celu miga obwódka i „+M:SS”, pod nimi „Akceptuję” → stuknięcie → miganie staje, licznik i „+M:SS” lecą dalej,
+  obwódka jasna i spokojna; zamknięcie i start z ikony → dalej bez migania. Nowy etap po celu znowu miga;
   stuknięcie w sam zegar też akceptuje; kciuk trafia „Akceptuję” także tuż nad i pod napisem.
-- W22 Krok: „Głęboka” → wpisz „PR gotowy” (klawiatura z „Gotowe”, nic nie zasłania pola) → „Domknięte ✓” → róg „Głęboka 1”, pole puste. Wpisz drugi cel → „Przerwij” → pole notatki → „zostały testy” → „Zapisz i przerwij”;
-  ■ → „Głęboka” → pod polem „↻ cel · zostały testy” → stuknięcie wpisuje cel i notatkę. Po zamknięciu i starcie z ikony to samo.
+- W22 Krok: „Głęboka” → w arkuszu wpisz „PR gotowy” (klawiatura z „Idź”, arkusz nad klawiaturą) → „Start” → cel dużą czcionką → „Domknięte ✓” → „✓ 1”, w karcie „Stuknij i wpisz…”.
+  Stuknięcie karty → arkusz z „Zapisz” → drugi cel → „Przerwij” → pole notatki → „zostały testy” → „Zapisz i przerwij”;
+  ■ → „Głęboka” → w arkuszu „↻ cel · zostały testy” → stuknięcie wpisuje cel → „Start” → notatka wraca. Po zamknięciu i starcie z ikony to samo.
 - W23 Odpoczynek: po 40 min głębokiej „Odpocz.” pokazuje 10, po 70 min 15; w Odpoczynku „Przerwa bez ekranu” i jedna propozycja z menu, „Inna” zmienia, ✓ przy pozycji z ruchem → „Ruch 1×” i minuty.
   Przy ponad godzinie głębokiej i mało przerw szare „mało przerw” obok „Odpocz.”, bez tonu.
 - W24 Płytka: „Płytka” → żółty licznik bez karty kroku; po 60 min jeden cichy ton; „Płytka H:MM” rośnie; Live Activity pokazuje ją jak pracę (bez zmian w `bak-ios`).

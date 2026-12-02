@@ -38,29 +38,25 @@
 				</div>
 			</header>
 			<section class="bak" aria-label="Dzień">
-				<div class="sumy">
-					<p class="sesja" data-rodzaj="krok">
-						<span class="nazwa-sumy">Głęboka</span>
-						<span class="wartosc-sumy"><b class="lcd" data-kroki></b></span>
-						<span class="opis-krokow"><span class="nazwa-krokow"></span> · <b data-suma="praca"></b></span>
-					</p>
-					<div class="dzien-sumy" role="group" aria-label="Dziś">
-						<span class="naglowek-dnia" aria-hidden="true">Dziś</span>
-						<p class="suma-dnia" data-rodzaj="plytka">
-							<span class="nazwa-sumy">Płytka</span>
-							<span class="wartosc-sumy"><b class="lcd" data-suma="plytka"></b></span>
-						</p>
-						<p class="suma-dnia" data-rodzaj="przerwa">
-							<span class="nazwa-sumy">Odpocz.</span>
-							<span class="wartosc-sumy"><b class="lcd" data-suma="przerwy"></b> <span class="uwaga-przerw"></span></span>
-						</p>
-						<p class="suma-dnia" data-rodzaj="ruch">
-							<span class="nazwa-sumy">Ruch</span>
-							<span class="wartosc-sumy"><b class="lcd" data-ruch></b> <span class="ruch-minuty"></span></span>
-						</p>
+				<p class="podsumowanie" role="group" aria-label="Dziś">
+					<span class="pozycja" data-pozycja="kroki">✓ <b data-kroki></b></span>
+					<span class="pozycja" data-pozycja="gleboka">głęboka <b data-suma="praca"></b></span>
+					<span class="pozycja" data-pozycja="plytka">płytka <b data-suma="plytka"></b></span>
+					<span class="pozycja" data-pozycja="przerwy">odpocz. <b data-suma="przerwy"></b> <span class="uwaga-przerw"></span></span>
+					<span class="pozycja" data-pozycja="ruch">ruch <b data-ruch></b></span>
+					<span class="pusty-dzien">Dziś jeszcze nic</span>
+				</p>
+				<div class="os-dnia" role="img">
+					<div class="tor-dnia" aria-hidden="true">
+						<span class="odcinki-dnia"></span>
+						<span class="teraz-dnia" hidden></span>
 					</div>
+					<div class="podpisy-osi" aria-hidden="true"></div>
 				</div>
-				<ol class="paski" aria-label="Bloki"></ol>
+				<details class="bloki-dnia">
+					<summary>Bloki 90 min</summary>
+					<ol class="paski" aria-label="Bloki"></ol>
+				</details>
 			</section>
 			<section class="etap" aria-label="Etap">
 				<div class="pierscien">
@@ -80,15 +76,13 @@
 			</section>
 			<section class="krok" aria-label="Krok">
 				<div class="karta-kroku" hidden>
-					<div class="wiersz-kroku">
-						<input class="cel-kroku" type="text" enterkeyhint="done" maxlength="140" autocomplete="off" aria-label="Krok dowieziony, gdy…" placeholder="Dowiezione, gdy… (opcjonalnie)" />
-						<input class="notatka-kroku" type="text" enterkeyhint="done" maxlength="200" autocomplete="off" aria-label="Gdzie jestem / co dalej" placeholder="Gdzie jestem / co dalej" hidden />
-						<button type="button" class="maly domknij" data-akcja="domknij">Domknięte ✓</button>
-						<button type="button" class="maly przerwij" data-akcja="przerwij">Przerwij</button>
-					</div>
-					<div class="wiersz-kroku dodatkowy">
-						<button type="button" class="podpowiedz-kroku" data-akcja="podpowiedz" hidden></button>
-					</div>
+					<button type="button" class="cel-teraz" data-akcja="edytuj-cel" aria-label="Zmień, kiedy krok jest dowieziony">
+						<span class="podpis-celu">Dowiezione, gdy</span>
+						<span class="tresc-celu"></span>
+					</button>
+					<input class="notatka-kroku" type="text" enterkeyhint="done" maxlength="200" autocomplete="off" aria-label="Gdzie jestem / co dalej" placeholder="Gdzie jestem / co dalej" hidden />
+					<button type="button" class="domknij" data-akcja="domknij">Domknięte ✓</button>
+					<button type="button" class="przerwij" data-akcja="przerwij">Przerwij</button>
 				</div>
 				<div class="propozycja" hidden>
 					<p class="nazwa-propozycji"><span class="zasada">Przerwa bez ekranu</span> <b class="tresc-propozycji"></b></p>
@@ -112,12 +106,10 @@
 			<p class="komunikat" role="status"></p>
 			<div class="sterowanie" role="group" aria-label="Sterowanie">
 				<div class="wybor" data-rodzaj="praca">
-					<button type="button" class="przycisk praca" aria-label="Głęboka" aria-describedby="dlugosc-praca podpis-praca" aria-expanded="false" aria-controls="opcje-praca">
+					<button type="button" class="przycisk praca" aria-label="Głęboka" aria-describedby="podpis-praca" aria-haspopup="dialog">
 						<span class="napis-przycisku" aria-hidden="true">Głęboka</span>
-						<span class="dlugosc" id="dlugosc-praca"></span>
 						<span class="podpis-przycisku" id="podpis-praca">krok ≤ 75 min</span>
 					</button>
-					<div class="opcje" id="opcje-praca" role="group" aria-label="Głęboka" hidden></div>
 				</div>
 				<div class="wybor" data-rodzaj="plytka">
 					<button type="button" class="przycisk plytka" aria-label="Płytka" aria-describedby="podpis-plytka" aria-expanded="false" aria-controls="opcje-plytka">
@@ -144,13 +136,22 @@
 			<dialog class="korekta pomoc-okno" id="pomoc" aria-labelledby="pomoc-tytul">
 				<form method="dialog">
 					<h2 id="pomoc-tytul">Trzy rodzaje czasu</h2>
-					<p><b class="znak-praca">● Głęboka</b> — jeden krok z jasnym końcem. Wpisz, kiedy jest dowieziony. Max 75 min, potem „zwolnij”. Kończysz przyciskiem „Domknięte ✓” albo „Przerwij” z notatką.</p>
+					<p><b class="znak-praca">● Głęboka</b> — jeden krok z jasnym końcem. Po stuknięciu wpisz, kiedy jest dowieziony, i Start. Bez minut: jedyny limit to 75 min kroku, potem „zwolnij”. Kończysz przyciskiem „Domknięte ✓” albo „Przerwij” z notatką.</p>
 					<p><b class="znak-plytka">● Płytka</b> — spotkania, daily, review, czat, dokumentacja, doglądanie testów. Bez kroku i bez limitu, licznik w górę, po 60 min cichy sygnał przerwy.</p>
 					<p><b class="znak-przerwa">● Odpoczynek/ruch</b> — przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu liczy się do „Ruch dziś”.</p>
 					<p>Jeden stuk przełącza rodzaj. ■ kończy etap. Dzień zamykasz przez „Domknij dzień”.</p>
 					<div class="korekta-przyciski">
 						<button type="submit" class="maly zatwierdz" value="zamknij">Rozumiem</button>
 					</div>
+				</form>
+			</dialog>
+			<dialog class="arkusz start-kroku" id="start-kroku" aria-labelledby="start-kroku-tytul">
+				<form method="dialog">
+					<h2 id="start-kroku-tytul">Kiedy krok jest dowieziony?</h2>
+					<input class="cel-kroku" name="cel" type="text" enterkeyhint="go" maxlength="140" autocomplete="off" aria-labelledby="start-kroku-tytul" placeholder="np. PR z testami wystawiony" />
+					<button type="button" class="podpowiedz-kroku" data-akcja="podpowiedz" hidden></button>
+					<button type="submit" class="przycisk-arkusza start" value="start">Start</button>
+					<button type="submit" class="przycisk-arkusza anuluj" value="anuluj">Anuluj</button>
 				</form>
 			</dialog>
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">

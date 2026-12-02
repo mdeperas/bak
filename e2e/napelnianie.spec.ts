@@ -3,7 +3,7 @@ import { blok, CZERWONY, etap, minie, odcinkiPaska, podrobGranice, przycisk, sum
 
 const zrzuty = process.env.BAK_QA;
 const zrzut = async (page: Page, nazwa: string) => void (zrzuty && (await page.screenshot({ path: `${zrzuty}/${nazwa}.png` })));
-const suma = (page: Page, rodzaj: 'praca' | 'przerwa') => page.locator(`.suma-dnia[data-rodzaj="${rodzaj}"]`);
+const suma = (page: Page, pozycja: 'gleboka' | 'plytka' | 'przerwy') => page.locator(`.podsumowanie [data-pozycja="${pozycja}"]`);
 const dlugaPrzerwa = (page: Page, poBloku: number) => blok(page, poBloku).locator('.dluga-przerwa');
 
 async function telefon(page: Page, czas: string) {
@@ -33,16 +33,17 @@ test('pusty pasek pokazuje szablon: praca 30, przerwa 10, praca 30, przerwa 10, 
 	await zrzut(page, 'napelnianie-pusty');
 });
 
-test('sumy dnia rosną na żywo z licznikiem etapu: Płytka na żółto, Odpoczynek na zielono, trwający rodzaj podświetlony', async ({ page }) => {
+test('podsumowanie w jednej linii rośnie na żywo, zera ukryte, trwający rodzaj w kolorze, zwykła czcionka', async ({ page }) => {
 	await telefon(page, '2026-11-30T08:00:00');
-	await expect(suma(page, 'plytka')).toHaveCSS('border-left-color', /rgb\(249, 202, 16\)/);
-	await expect(suma(page, 'przerwa')).toHaveCSS('border-left-color', ZIELONY);
-	await expect(sumaPrzerw(page)).toHaveCSS('font-family', /DSEG7/);
+	await expect(page.locator('.pusty-dzien')).toHaveText('Dziś jeszcze nic');
+	for (const p of ['gleboka', 'plytka', 'przerwy'] as const) await expect(suma(page, p)).toBeHidden();
+	await expect(page.locator('.podsumowanie')).not.toHaveCSS('font-family', /DSEG/);
 	await etap(page, 'Praca', 25);
 	await minie(page, 7);
+	await expect(page.locator('.pusty-dzien')).toBeHidden();
 	await expect(sumaPracy(page)).toHaveText('0:07');
-	await expect(suma(page, 'plytka')).toHaveAttribute('data-trwa', 'false');
-	await expect(suma(page, 'przerwa')).toHaveAttribute('data-trwa', 'false');
+	await expect(suma(page, 'gleboka')).toHaveAttribute('data-trwa', 'true');
+	await expect(suma(page, 'plytka')).toBeHidden();
 	await minie(page, 1);
 	await expect(sumaPracy(page)).toHaveText('0:08');
 
@@ -50,17 +51,21 @@ test('sumy dnia rosną na żywo z licznikiem etapu: Płytka na żółto, Odpoczy
 	await minie(page, 3);
 	await expect(sumaPracy(page)).toHaveText('0:08');
 	await expect(sumaPrzerw(page)).toHaveText('0:03');
-	await expect(suma(page, 'przerwa')).toHaveAttribute('data-trwa', 'true');
-	await expect(suma(page, 'plytka')).toHaveAttribute('data-trwa', 'false');
+	await expect(suma(page, 'przerwy')).toHaveAttribute('data-trwa', 'true');
+	await expect(suma(page, 'gleboka')).toHaveAttribute('data-trwa', 'false');
+	await expect(page.locator('.podsumowanie')).toHaveAccessibleName('Dziś: głęboka 0:08 · odpocz. 0:03');
+	const wysokosc = (await page.locator('.podsumowanie').boundingBox())!.height;
+	expect(wysokosc).toBeLessThan(2 * parseFloat(await page.locator('.podsumowanie').evaluate((e) => getComputedStyle(e).lineHeight)));
 	const odcinki = await odcinkiPaska(page, 1);
 	expect(odcinki.map((o) => o.rodzaj)).toEqual(['praca', 'przerwa']);
 	expect(odcinki[1].kolor).toMatch(ZIELONY);
 	await wstrzymajZapisem(page);
-	await expect(suma(page, 'przerwa')).toHaveAttribute('data-trwa', 'false');
+	await expect(suma(page, 'przerwy')).toHaveAttribute('data-trwa', 'false');
 	await przycisk(page, 'Stop').click();
 	await expect(przycisk(page, 'Stop')).toBeDisabled();
 	await zrzut(page, 'napelnianie-sumy');
 });
+
 
 test('po bloku 90 min długa przerwa między paskami napełnia się na zielono i pokazuje czas, od 20 min wystarczy', async ({ page }) => {
 	await telefon(page, '2026-11-30T08:00:00');

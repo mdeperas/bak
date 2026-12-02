@@ -3,7 +3,7 @@ import { blok, CZERWONY, dopisek, etap, JASNY, minie, nagranie, odcinkiPaska, ok
 
 const napelnienie = async (page: Page, numer: number) => (await odcinkiPaska(page, numer)).reduce((suma, o) => suma + o.szerokosc, 0);
 
-test('praca liczy w górę, pika raz przy celu, po celu jasna migająca obwódka z nadwyżką, suma pracy rośnie', async ({ page }) => {
+test('Głęboka liczy w górę bez celu w minutach i bez sygnału, suma pracy rośnie; odpoczynek pika przy celu', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(sumaPracy(page)).toHaveText('0:00');
@@ -11,7 +11,7 @@ test('praca liczy w górę, pika raz przy celu, po celu jasna migająca obwódka
 	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem')).toHaveCount(3);
 
 	await etap(page, 'Praca', 25);
-	await expect(page.locator('.nazwa')).toHaveText('Gleboka 25');
+	await expect(page.locator('.nazwa')).toHaveText('Głęboka');
 	await expect(page.getByRole('timer')).toHaveText(okolo('0:00'));
 	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: w toku, praca 0:00 z 1:30');
 	await expect(blok(page, 1).locator('.podpis')).toHaveText('1');
@@ -26,19 +26,18 @@ test('praca liczy w górę, pika raz przy celu, po celu jasna migająca obwódka
 	expect((await nagranie(page)).sygnaly).toEqual([]);
 	await minie(page, 12);
 	await expect(page.getByRole('timer')).toHaveText(okolo('32:00'));
-	await expect(dopisek(page)).toHaveText(okolo('+7:00'));
-	await expect(page.locator('.postep')).toHaveCSS('stroke', JASNY);
-	await expect(dopisek(page)).toHaveCSS('color', JASNY);
+	await expect(dopisek(page)).toBeHidden();
+	await expect(page.locator('.postep')).not.toHaveCSS('stroke', JASNY);
 	await expect(page.getByRole('timer')).toHaveCSS('color', /rgb\(255, 1\d\d, 1\d\d\)/);
 	await expect(sumaPracy(page)).toHaveText('0:32');
-	expect((await nagranie(page)).sygnaly).toEqual(['praca']);
+	expect((await nagranie(page)).sygnaly).toEqual([]);
 	expect((await nagranie(page)).trzymania).toBeGreaterThan(0);
 
 	await etap(page, 'Przerwa', 5);
 	await minie(page, 6);
 	await expect(sumaPracy(page)).toHaveText('0:32');
 	await expect(sumaPrzerw(page)).toHaveText('0:06');
-	expect((await nagranie(page)).sygnaly).toEqual(['praca', 'przerwa']);
+	expect((await nagranie(page)).sygnaly).toEqual(['przerwa']);
 
 	await expect(pasek(page, 1)).toHaveAccessibleName('Blok 1: zaczęty, praca 0:32 z 1:30');
 	await przycisk(page, 'Stop').click();
@@ -51,15 +50,15 @@ test('praca liczy w górę, pika raz przy celu, po celu jasna migająca obwódka
 test('etap przeżywa zamknięcie apki i liczy od startu, bez drugiego sygnału', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
-	await etap(page, 'Praca', 20);
+	await etap(page, 'Przerwa', 20);
 	await minie(page, 21);
-	expect((await nagranie(page)).sygnaly).toEqual(['praca']);
+	expect((await nagranie(page)).sygnaly).toEqual(['przerwa']);
 	await expect(page.getByRole('status')).toHaveText('');
 	await page.reload();
 	await minie(page, 1);
 	await expect(page.getByRole('timer')).toHaveText(okolo('22:00'));
 	await expect(dopisek(page)).toHaveText(okolo('+2:00'));
-	await expect(page.locator('.nazwa')).toHaveText('Gleboka 20 · po czasie');
+	await expect(page.locator('.nazwa')).toHaveText('Odpoczynek 20 · po czasie');
 	expect((await nagranie(page)).sygnaly).toEqual([]);
 });
 
@@ -161,7 +160,7 @@ test('o północy suma pracy wraca do zera, praca po północy idzie na nowy dzi
 	await minie(page, 25);
 	await expect(sumaPracy(page)).toHaveText('0:05');
 	await expect(page.getByRole('timer')).toHaveText(okolo('65:00'));
-	await expect(dopisek(page)).toHaveText(okolo('+35:00'));
+	await expect(dopisek(page)).toBeHidden();
 });
 
 for (const [opis, rozmiar, paskiTelefonu] of [
@@ -169,9 +168,9 @@ for (const [opis, rozmiar, paskiTelefonu] of [
 	['iPhone 15 z ekranu początkowego', { width: 393, height: 852 }, true],
 	['niski ekran 480 px', { width: 375, height: 480 }, false]
 ] as const) {
-	test(`${opis}: ekran główny z 6 paskami, otwartą Pracą i menu mieści się bez przewijania, przyciski mają co najmniej 44 pt`, async ({ page }) => {
+	test(`${opis}: ekran główny z osią dnia, trwającym krokiem, długościami odpoczynku i menu mieści się bez przewijania, przyciski mają co najmniej 44 pt`, async ({ page }) => {
 		if (rozmiar) await page.setViewportSize(rozmiar);
-		await podrobGranice(page, '2026-11-30T08:00:00');
+		await podrobGranice(page, '2026-11-30T08:00:00', { bloki: false });
 		await page.goto('');
 		if (paskiTelefonu) await udajPaskiTelefonu(page);
 		await expect(sumaPracy(page)).toHaveText('0:00');
@@ -180,12 +179,9 @@ for (const [opis, rozmiar, paskiTelefonu] of [
 		await minie(page, 1);
 		const przewijanie = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 		expect(await przewijanie()).toBeLessThanOrEqual(0);
-		for (let i = 1; i <= 6; i++) {
-			await expect(blok(page, i)).toBeInViewport();
-			const tor = (await blok(page, i).locator('.tor').boundingBox())!;
-			expect(tor.width).toBeGreaterThanOrEqual(rozmiar && rozmiar.height < 640 ? 50 : 200);
-			expect(tor.height).toBeGreaterThanOrEqual(8);
-		}
+		await expect(page.getByRole('list', { name: 'Bloki' })).toBeHidden();
+		await expect(page.getByRole('img', { name: /^Oś dnia 8:00–16:30, teraz 8:01/ })).toBeInViewport({ ratio: 1 });
+		await expect(page.locator('.cel-teraz')).toBeInViewport({ ratio: 1 });
 		const widoczneMaja44pt = async () => {
 			for (const p of await page.locator('#glowny button:visible').all()) {
 				await expect(p).toBeInViewport({ ratio: 1 });
@@ -193,8 +189,9 @@ for (const [opis, rozmiar, paskiTelefonu] of [
 			}
 		};
 		await widoczneMaja44pt();
-		await przycisk(page, 'Praca').click();
-		await expect(przycisk(page, 'Praca 25 min')).toBeVisible();
+		await przycisk(page, 'Przerwa').click();
+		await przycisk(page, 'Przerwa').click();
+		await expect(przycisk(page, 'Przerwa 10 min')).toBeVisible();
 		await widoczneMaja44pt();
 		expect(await przewijanie()).toBeLessThanOrEqual(0);
 		await przycisk(page, 'Menu').click();

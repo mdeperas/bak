@@ -7,7 +7,7 @@ test('zapisana pauza wczytuje się jako wstrzymany etap: Praca wznawia, Stop ko�
 	await etap(page, 'Praca', 25);
 	await minie(page, 10);
 	await wstrzymajZapisem(page);
-	await expect(page.locator('.nazwa')).toHaveText('Pauza · Gleboka wznawia');
+	await expect(page.locator('.nazwa')).toHaveText('Pauza · Głęboka wznawia');
 	await expect(przycisk(page, 'Praca')).toHaveAttribute('data-wybor', 'false');
 	await expect(przycisk(page, 'Stop')).toBeEnabled();
 	await minie(page, 30);
@@ -16,7 +16,7 @@ test('zapisana pauza wczytuje się jako wstrzymany etap: Praca wznawia, Stop ko�
 	await expect(page.getByRole('list', { name: 'Bloki' }).getByRole('listitem').first().getByRole('button')).toHaveAccessibleName('Blok 1: zaczęty, praca 0:10 z 1:30');
 
 	await przycisk(page, 'Praca').click();
-	await expect(page.locator('.nazwa')).toHaveText('Gleboka 25');
+	await expect(page.locator('.nazwa')).toHaveText('Głęboka');
 	await expect(page.getByRole('group', { name: 'Praca' }).getByRole('button')).toHaveCount(0);
 	await minie(page, 5);
 	await expect(page.getByRole('timer')).toHaveText(okolo('15:00'));

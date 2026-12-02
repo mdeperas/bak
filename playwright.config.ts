@@ -10,5 +10,5 @@ export default defineConfig({
 		{ name: 'iphone', use: { ...devices['iPhone 15'], browserName: 'webkit' } },
 		{ name: 'uklad-chromium', testMatch: 'uklad.spec.ts', use: { ...devices['iPhone 15'], browserName: 'chromium' } }
 	],
-	webServer: { command: `npm run build && npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}/bak/`, reuseExistingServer: false }
+	webServer: { command: `npm run build && npx vite preview --port ${port} --strictPort --bypass-lock`, url: `http://localhost:${port}/bak/`, reuseExistingServer: false }
 });

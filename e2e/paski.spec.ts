@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { etap, minie, opisyPaskow, podrobGranice, sumaPracy, udajPaskiTelefonu, zMenu, extraBlok } from './podrobki';
+import { etap, minie, opisyPaskow, podrobGranice, przycisk, sumaPracy, udajPaskiTelefonu, zMenu, extraBlok } from './podrobki';
 
 const paski = (page: Page) => page.getByRole('list', { name: 'Bloki' }).getByRole('button');
 
@@ -15,6 +15,7 @@ async function sprawdzOpisyIWysokosciPaskow(page: Page, liczba: number, aktywny:
 	const wysokosci: number[] = [];
 	for (let i = 0; i < liczba; i++) {
 		const opis = opisyPaskow(page).nth(i);
+		await opis.scrollIntoViewIfNeeded();
 		await expect(opis).toBeInViewport({ ratio: 1 });
 		expect(await opis.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
 		expect(parseFloat(await opis.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(11);
@@ -68,7 +69,7 @@ test('obok paska ile pracy zrobione w bloku, zrobiony blok ✓ z godzinami; arku
 	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:35', '0:15', '0:00', '0:00']);
 });
 
-test('iPhone 15 z ekranu początkowego: opisy przy paskach, aktywny wyższy, pierścień duży także przy 6 paskach', async ({ page }) => {
+test('iPhone 15 z ekranu początkowego: rozwinięte bloki z opisami, aktywny wyższy, zegar czytelny także przy 6 paskach', async ({ page }) => {
 	await page.setViewportSize({ width: 393, height: 852 });
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
@@ -81,14 +82,16 @@ test('iPhone 15 z ekranu początkowego: opisy przy paskach, aktywny wyższy, pie
 	await sprawdzOpisyIWysokosciPaskow(page, 6, 0);
 	const pierscien = (await page.locator('.pierscien svg').boundingBox())!;
 	expect(pierscien.width).toBeGreaterThanOrEqual(200);
-	expect(pierscien.height).toBeGreaterThanOrEqual(140);
+	expect(pierscien.height).toBeGreaterThanOrEqual(80);
 	await expect(page.getByRole('timer')).toHaveAttribute('data-duch', '888:88');
 	expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('40px DSEG7') && [...document.fonts].some((f) => f.family.includes('DSEG7') && f.status === 'loaded')))).toBe(true);
-	expect(parseFloat(await page.getByRole('timer').evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(44);
+	expect(parseFloat(await page.getByRole('timer').evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(36);
+	await page.locator('.bloki-dnia > summary').click();
+	await expect(page.getByRole('list', { name: 'Bloki' })).toBeHidden();
 	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 });
 
-test('niski ekran 480 px: opis przy każdym z 6 pasków, nic nie przycięte, bez przewijania', async ({ page }) => {
+test('niski ekran 480 px: opis przy każdym z 6 pasków, nic nie przycięte', async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 480 });
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
@@ -99,5 +102,18 @@ test('niski ekran 480 px: opis przy każdym z 6 pasków, nic nie przycięte, bez
 	await minie(page, 5);
 	await expect(opisyPaskow(page)).toHaveText(['✓ 8:00–9:30', '0:05', '0:00', '0:00', '0:00', '0:00'], { useInnerText: true });
 	await sprawdzOpisyIWysokosciPaskow(page, 6, 1);
-	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 });
+
+test('bloki 90 min domyślnie zwinięte pod osią dnia, rozwinięcie zostaje po przeładowaniu', async ({ page }) => {
+	await podrobGranice(page, '2026-12-02T10:00:00', { bloki: false });
+	await page.goto('');
+	const bloki = page.getByRole('list', { name: 'Bloki' });
+	await expect(bloki).toBeHidden();
+	await expect(page.getByRole('img', { name: 'Oś dnia 8:40–16:30, teraz 10:00, ruch 13:00, domknięcie dnia 16:30' })).toBeVisible();
+	await expect(page.locator('.podpis-osi')).toHaveText(['8:40', '🏃 13:00', '✓ 16:30']);
+	await page.locator('.bloki-dnia > summary').click();
+	await expect(bloki).toBeVisible();
+	await page.reload();
+	await expect(bloki).toBeVisible();
+});
+

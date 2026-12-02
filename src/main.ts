@@ -1,4 +1,4 @@
-import { cofnijOdhaczenie, czas, plytkaDzisiaj, RODZAJE, ustawOknoRuchu, ustawStartJutro, ustawTreningDzis, WERSJE_RUCHU, type WersjaRuchu, dekoduj, MINUTA, najwiecejWBloku, doSygnalu, kluczDnia, krotko, normalizuj, odhaczPrzerwe, PLAN, poniedzialek, poprawBlok, pustyStan, ruchDzisiaj, tydzien, ustawZmeczenie, widokDnia, wyzeruj, zacznij, zamknijKrok, zasygnalizowany, zatrzymaj, zmeczenieDzisiaj, zmienKrok, type Blok, type DzienTygodnia, type Rodzaj, type Stan, type WidokDnia } from './bak';
+import { cofnijOdhaczenie, czas, wPauzie, wznow, plytkaDzisiaj, RODZAJE, ustawOknoRuchu, ustawStartJutro, ustawTreningDzis, WERSJE_RUCHU, type WersjaRuchu, dekoduj, MINUTA, najwiecejWBloku, doSygnalu, kluczDnia, krotko, normalizuj, odhaczPrzerwe, PLAN, poniedzialek, poprawBlok, pustyStan, ruchDzisiaj, tydzien, ustawZmeczenie, widokDnia, wyzeruj, zacznij, zamknijKrok, zasygnalizowany, zatrzymaj, zmeczenieDzisiaj, zmienKrok, type Blok, type DzienTygodnia, type Rodzaj, type Stan, type WidokDnia } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujAkceptacje, moznaZaakceptowac, zaakceptowany } from './akceptacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
@@ -10,7 +10,9 @@ import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './prz
 import { stuknijRodzaj, WYBIERZ_DLUGOSC, wyborRodzaju } from './sterowanie';
 import { maloPrzerw } from './przerwy';
 import { chwila, ostatniaMinuta, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
-import { czasKroku, domknieteDzisiaj, komunikatKroku, liczbaKrokow, podpowiedz, sygnalKroku, widokKroku, type WidokKroku } from './kroki';
+import { czasKroku, domknieteDzisiaj, KROK_MS, komunikatKroku, liczbaKrokow, podpowiedz, sygnalKroku, widokKroku, type WidokKroku } from './kroki';
+import { osDnia } from './os-dnia';
+import { podsumowanie, tekstPodsumowania, type DaneDnia } from './podsumowanie';
 import { dekodujUstawienia, dekodujZagrane, doZagrania, komunikatPrzypomnienia, nastepnyTrening, NAZWA_TRENINGU, ocenaDnia, OPIS_OCENY, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, TRENINGI, treningDnia, WERSJE_RUCHU_OPIS, wOknieRuchu, type Trening, type Ustawienia } from './dzien';
 import { dekodujMenu, dekodujPropozycje, DOMYSLNE_MENU, propozycja, ZAKRESY, zakoduj as zakodujMenu, type PozycjaMenu, type WybranaPropozycja } from './menu-przerw';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
@@ -89,15 +91,14 @@ const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 
 const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Głęboka', plytka: 'Płytka', przerwa: 'Odpoczynek' };
-const nazwaNaZegarze: Record<Rodzaj, string> = { praca: 'Gleboka', plytka: 'Plytka', przerwa: 'Odpoczynek' };
 const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
-const dlugosciEtapow: Record<Rodzaj, readonly number[]> = { praca: [...PLAN.praca, FREESTYLE], plytka: [], przerwa: [...PLAN.przerwy, FREESTYLE] };
+const dlugosciPrzerwy: readonly number[] = [...PLAN.przerwy, FREESTYLE];
 const nazwyZakresow = Object.fromEntries(ZAKRESY.map((z) => [z.zakres, z.opis]));
 const opisFazy: Partial<Record<Faza, string>> = { przekroczony: ' · po czasie' };
 const nazwaDlugosci = (minuty: number) => (minuty === FREESTYLE ? 'Freestyle' : `${minuty} min`);
 const krotkaDlugosc = (minuty: number) => (minuty === FREESTYLE ? 'Free' : String(minuty));
 
-type Rozwijane = Rodzaj | 'menu';
+type Rozwijane = 'plytka' | 'przerwa' | 'menu';
 
 interface Rozwijany {
 	przycisk: HTMLButtonElement;
@@ -113,16 +114,13 @@ function rozwijany(selektor: string): Rozwijany {
 
 const rozwijane: Record<Rozwijane, Rozwijany> = {
 	menu: rozwijany('.menu'),
-	praca: rozwijany('.wybor[data-rodzaj="praca"]'),
 	plytka: rozwijany('.wybor[data-rodzaj="plytka"]'),
 	przerwa: rozwijany('.wybor[data-rodzaj="przerwa"]')
 };
 let rozwiniete: Rozwijane | undefined;
-const dlugosciNaPrzyciskach: Record<Rodzaj, HTMLElement> = {
-	praca: $<HTMLElement>(rozwijane.praca.przycisk, '.dlugosc'),
-	plytka: $<HTMLElement>(rozwijane.plytka.przycisk, '.dlugosc'),
-	przerwa: $<HTMLElement>(rozwijane.przerwa.przycisk, '.dlugosc')
-};
+const przyciskGlebokiej = $<HTMLButtonElement>(glowny, '.przycisk.praca');
+const przyciskiRodzajow: Record<Rodzaj, HTMLButtonElement> = { praca: przyciskGlebokiej, plytka: rozwijane.plytka.przycisk, przerwa: rozwijane.przerwa.przycisk };
+const dlugoscPrzerwyNaPrzycisku = $<HTMLElement>(rozwijane.przerwa.przycisk, '.dlugosc');
 
 const pozycjeMenu = () => [...listaMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([hidden])')];
 
@@ -157,8 +155,8 @@ for (const [klucz, { przycisk, obszar }] of Object.entries(rozwijane) as [Rozwij
 	});
 }
 
-const przyciskiEtapow = RODZAJE.flatMap((rodzaj) => {
-	const opcje = dlugosciEtapow[rodzaj].map((minuty) => {
+const przyciskiEtapow = (['przerwa'] as const).flatMap((rodzaj) => {
+	const opcje = dlugosciPrzerwy.map((minuty) => {
 		const opcja = document.createElement('button');
 		opcja.type = 'button';
 		opcja.className = `przycisk opcja ${rodzaj}`;
@@ -327,27 +325,69 @@ function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
 }
 
-const rodzajSumy = { plytka: 'plytka', przerwy: 'przerwa' } as const;
+const podsumowanieDnia = $<HTMLElement>(glowny, '.podsumowanie');
+const pustyDzien = $<HTMLElement>(podsumowanieDnia, '.pusty-dzien');
+const wartoscPodsumowania = (selektor: string) => $<HTMLElement>(podsumowanieDnia, selektor);
 
-function pokazSume(suma: keyof typeof rodzajSumy, ms: number, etap: WidokDnia['etap']) {
-	const wartosc = $<HTMLElement>(glowny, `[data-suma="${suma}"]`);
-	wartosc.textContent = krotko(ms);
-	wartosc.dataset.duch = duchCyfr(wartosc.textContent);
-	wartosc.closest<HTMLElement>('.suma-dnia')!.dataset.trwa = String(etap?.rodzaj === rodzajSumy[suma] && !etap.pauza);
+function daneDnia(teraz: number, glebokaMs: number, przerwyMs: number): DaneDnia {
+	return { kroki: domknieteDzisiaj(stan, teraz), glebokaMs, plytkaMs: plytkaDzisiaj(stan, teraz), przerwyMs, ruch: ruchDzisiaj(stan, teraz).razy, maloPrzerw: maloPrzerw(glebokaMs, przerwyMs) };
 }
 
-const uwagaPrzerw = $<HTMLElement>(glowny, '.uwaga-przerw');
-const polaRuchu = { razy: $<HTMLElement>(glowny, '[data-ruch]'), minuty: $<HTMLElement>(glowny, '.ruch-minuty') };
-
-function pokazPrzerwyIRuch(pracaMs: number, przerwyMs: number, teraz: number) {
-	const malo = maloPrzerw(pracaMs, przerwyMs);
-	uwagaPrzerw.textContent = malo ? 'mało przerw' : '';
-	uwagaPrzerw.closest<HTMLElement>('.suma-dnia')!.dataset.malo = String(malo);
-	const ruch = ruchDzisiaj(stan, teraz);
-	polaRuchu.razy.textContent = `${ruch.razy}×`;
-	polaRuchu.razy.dataset.duch = duchCyfr(String(ruch.razy)) + '×';
-	polaRuchu.minuty.textContent = ruch.razy > 0 ? `${Math.round(ruch.ms / MINUTA)} min` : '';
+function pokazPodsumowanie(teraz: number, glebokaMs: number, przerwyMs: number) {
+	const d = daneDnia(teraz, glebokaMs, przerwyMs);
+	const widoczne = new Set(podsumowanie(d).map((p) => p.klucz));
+	for (const pozycja of podsumowanieDnia.querySelectorAll<HTMLElement>('[data-pozycja]')) pozycja.hidden = !widoczne.has(pozycja.dataset.pozycja as never);
+	pustyDzien.hidden = widoczne.size > 0;
+	wartoscPodsumowania('[data-kroki]').textContent = String(d.kroki);
+	wartoscPodsumowania('[data-suma="praca"]').textContent = krotko(glebokaMs);
+	wartoscPodsumowania('[data-suma="plytka"]').textContent = krotko(d.plytkaMs);
+	const przerwy = wartoscPodsumowania('[data-suma="przerwy"]');
+	przerwy.textContent = krotko(przerwyMs);
+	przerwy.hidden = krotko(przerwyMs) === '0:00';
+	wartoscPodsumowania('.uwaga-przerw').textContent = d.maloPrzerw ? '(mało)' : '';
+	wartoscPodsumowania('[data-ruch]').textContent = `${d.ruch}×`;
+	const etap = stan.etap && !wPauzie(stan.etap) ? stan.etap.rodzaj : undefined;
+	for (const [pozycja, rodzaj] of [['gleboka', 'praca'], ['plytka', 'plytka'], ['przerwy', 'przerwa']] as const) wartoscPodsumowania(`[data-pozycja="${pozycja}"]`).dataset.trwa = String(etap === rodzaj);
+	podsumowanieDnia.setAttribute('aria-label', `Dziś: ${tekstPodsumowania(d)}`);
 }
+
+const osDniaElement = $<HTMLElement>(glowny, '.os-dnia');
+const odcinkiDnia = $<HTMLElement>(osDniaElement, '.odcinki-dnia');
+const terazDnia = $<HTMLElement>(osDniaElement, '.teraz-dnia');
+const podpisyOsi = $<HTMLElement>(osDniaElement, '.podpisy-osi');
+const ZNAK_KOTWICY = { ruch: '🏃', domkniecie: '✓' } as const;
+const OPIS_KOTWICY = { ruch: 'ruch', domkniecie: 'domknięcie dnia' } as const;
+
+function rysujOsDnia(teraz: number) {
+	const os = osDnia(stan, teraz, ustawienia);
+	dopasujLiczbe(odcinkiDnia, os.segmenty.length, () => element('odcinek-dnia'));
+	os.segmenty.forEach((segment, i) => {
+		const e = odcinkiDnia.children[i] as HTMLElement;
+		e.dataset.rodzaj = segment.rodzaj;
+		e.dataset.trwa = String(segment.trwa);
+		e.style.left = `${segment.od * 100}%`;
+		e.style.width = `${segment.szerokosc * 100}%`;
+	});
+	terazDnia.hidden = os.teraz === undefined;
+	if (os.teraz !== undefined) terazDnia.style.left = `${os.teraz * 100}%`;
+	const podpisy = [{ rodzaj: 'od', pozycja: 0, tekst: os.od }, ...os.kotwice.map((k) => ({ rodzaj: k.rodzaj, pozycja: k.pozycja, tekst: `${ZNAK_KOTWICY[k.rodzaj]} ${k.godzina.replace(/^0/, '')}` }))];
+	dopasujLiczbe(podpisyOsi, podpisy.length, () => element('podpis-osi'));
+	podpisy.forEach((p, i) => {
+		const e = podpisyOsi.children[i] as HTMLElement;
+		e.dataset.rodzaj = p.rodzaj;
+		e.dataset.krawedz = p.pozycja >= 0.9 ? 'prawa' : p.pozycja <= 0.1 ? 'lewa' : 'srodek';
+		e.style.left = `${p.pozycja * 100}%`;
+		e.textContent = p.tekst;
+	});
+	const kotwice = os.kotwice.map((k) => `${OPIS_KOTWICY[k.rodzaj]} ${k.godzina}`).join(', ');
+	osDniaElement.setAttribute('aria-label', `Oś dnia ${os.od}–${os.do}${os.teraz === undefined ? '' : `, teraz ${godzina(teraz)}`}, ${kotwice}`);
+}
+
+const pierscienEtapu = (etap: NonNullable<WidokDnia['etap']>, krok: WidokKroku | undefined) => (etap.rodzaj === 'praca' && krok ? Math.min(1, krok.praca / KROK_MS) : etap.pierscien);
+
+const blokiDnia = $<HTMLDetailsElement>(glowny, '.bloki-dnia');
+blokiDnia.open = srodowisko.bloki.wczytaj() === 'otwarte';
+blokiDnia.addEventListener('toggle', () => srodowisko.bloki.zapisz(blokiDnia.open ? 'otwarte' : 'zwiniete'));
 
 const przyciskAkceptacji = $<HTMLButtonElement>(glowny, '.akceptuj');
 
@@ -366,12 +406,10 @@ const polaKroku = {
 	podpis: $<HTMLElement>(glowny, '.podpis-czasu-kroku'),
 	wartosc: $<HTMLElement>(glowny, '.wartosc-czasu-kroku'),
 	karta: $<HTMLElement>(glowny, '.karta-kroku'),
-	cel: $<HTMLInputElement>(glowny, '.cel-kroku'),
+	celTeraz: $<HTMLButtonElement>(glowny, '.cel-teraz'),
+	trescCelu: $<HTMLElement>(glowny, '.tresc-celu'),
 	notatka: $<HTMLInputElement>(glowny, '.notatka-kroku'),
-	podpowiedz: $<HTMLButtonElement>(glowny, '.podpowiedz-kroku'),
 	przerwij: $<HTMLButtonElement>(glowny, '[data-akcja="przerwij"]'),
-	licznik: $<HTMLElement>(glowny, '[data-kroki]'),
-	opis: $<HTMLElement>(glowny, '.opis-krokow'),
 	propozycja: $<HTMLElement>(glowny, '.propozycja'),
 	trescPropozycji: $<HTMLElement>(glowny, '.tresc-propozycji'),
 	zrobione: $<HTMLButtonElement>(glowny, '[data-akcja="zrobione"]'),
@@ -387,15 +425,6 @@ function ustawPole(pole: HTMLInputElement, wartosc: string | undefined) {
 	if (document.activeElement !== pole && pole.value !== (wartosc ?? '')) pole.value = wartosc ?? '';
 }
 
-function pokazLicznikKrokow(teraz: number, glebokaMs: number) {
-	const n = domknieteDzisiaj(stan, teraz);
-	polaKroku.licznik.textContent = String(n);
-	polaKroku.licznik.dataset.duch = duchCyfr(String(n));
-	polaKroku.opis.querySelector('.nazwa-krokow')!.textContent = liczbaKrokow(n);
-	polaKroku.opis.querySelector('[data-suma="praca"]')!.textContent = krotko(glebokaMs);
-	polaKroku.licznik.closest<HTMLElement>('.sesja')!.setAttribute('aria-label', `Głęboka: ${n} ${liczbaKrokow(n)}, ${czas(glebokaMs)}`);
-}
-
 function pokazCzasKroku(krok: WidokKroku | undefined) {
 	polaKroku.czas.hidden = !krok?.pracaTrwa;
 	if (!krok) return;
@@ -406,21 +435,58 @@ function pokazCzasKroku(krok: WidokKroku | undefined) {
 }
 
 function pokazKarteKroku(krok: WidokKroku | undefined, przerwa: boolean) {
-	polaKroku.karta.hidden = !krok || przerwa;
+	polaKroku.karta.hidden = !krok || przerwa || (stan.etap?.rodzaj !== 'praca' && !krok.cel && !krok.notatka);
 	if (!krok || !stan.krok) return;
 	const uzbrojony = przerwijUzbrojonyDla === stan.krok.start;
 	const notatkaWidoczna = uzbrojony || krok.faza !== 'trwa' || !!krok.notatka || document.activeElement === polaKroku.notatka;
-	const podpowiedzKroku = krok.cel || notatkaWidoczna ? undefined : podpowiedz(stan, srodowisko.teraz());
-	ustawPole(polaKroku.cel, krok.cel);
+	polaKroku.trescCelu.textContent = krok.cel ?? 'Stuknij i wpisz, kiedy krok jest dowieziony';
+	polaKroku.celTeraz.dataset.pusty = String(!krok.cel);
 	ustawPole(polaKroku.notatka, krok.notatka);
 	polaKroku.notatka.hidden = !notatkaWidoczna;
-	polaKroku.cel.hidden = notatkaWidoczna;
-	polaKroku.notatka.placeholder = krok.cel ? `Gdzie jestem / co dalej · ${krok.cel}` : 'Gdzie jestem / co dalej';
-	polaKroku.podpowiedz.hidden = !podpowiedzKroku;
-	if (podpowiedzKroku) polaKroku.podpowiedz.textContent = `↻ ${podpowiedzKroku.cel ?? 'Dokończ poprzedni'}${podpowiedzKroku.notatka ? ` · ${podpowiedzKroku.notatka}` : ''}`;
 	polaKroku.przerwij.textContent = uzbrojony ? 'Zapisz i przerwij' : 'Przerwij';
 	polaKroku.karta.dataset.faza = krok.faza;
 }
+
+const arkuszKroku = $<HTMLDialogElement>(glowny, '#start-kroku');
+const poleCelu = $<HTMLInputElement>(arkuszKroku, '.cel-kroku');
+const podpowiedzCelu = $<HTMLButtonElement>(arkuszKroku, '.podpowiedz-kroku');
+const przyciskStartu = $<HTMLButtonElement>(arkuszKroku, '.start');
+let notatkaZPodpowiedzi: string | undefined;
+let samaEdycjaCelu = false;
+
+function pokazPodpowiedzCelu() {
+	const p = poleCelu.value.trim() ? undefined : podpowiedz(stan, srodowisko.teraz());
+	podpowiedzCelu.hidden = !p;
+	if (p) podpowiedzCelu.textContent = `↻ ${p.cel ?? 'Dokończ poprzedni'}${p.notatka ? ` · ${p.notatka}` : ''}`;
+}
+
+function otworzArkuszKroku(edycja: boolean) {
+	samaEdycjaCelu = edycja;
+	poleCelu.value = stan.krok?.cel ?? '';
+	notatkaZPodpowiedzi = undefined;
+	przyciskStartu.textContent = edycja ? 'Zapisz' : 'Start';
+	pokazPodpowiedzCelu();
+	arkuszKroku.returnValue = '';
+	arkuszKroku.showModal();
+	poleCelu.focus();
+}
+
+poleCelu.addEventListener('input', pokazPodpowiedzCelu);
+arkuszKroku.addEventListener('close', () => {
+	if (arkuszKroku.returnValue === 'start') {
+		const teraz = srodowisko.teraz();
+		const wynik = samaEdycjaCelu ? stan : stuknijRodzaj(stan, 'praca', teraz);
+		if (wynik !== WYBIERZ_DLUGOSC) zmien(zmienKrok(wynik, { cel: poleCelu.value, ...(notatkaZPodpowiedzi !== undefined ? { notatka: notatkaZPodpowiedzi } : {}) }));
+	}
+	(samaEdycjaCelu && !polaKroku.karta.hidden ? polaKroku.celTeraz : przyciskGlebokiej).focus();
+});
+
+przyciskGlebokiej.addEventListener('click', () => {
+	rozwin();
+	const etap = stan.etap;
+	if (etap?.rodzaj === 'praca' && wPauzie(etap)) return zmien(wznow(stan, srodowisko.teraz()));
+	if (etap?.rodzaj !== 'praca') otworzArkuszKroku(false);
+});
 
 function biezacaPropozycja(start: number, minuty: number): WybranaPropozycja | undefined {
 	if (wybranaPropozycja?.start === start && menuPrzerw.some((p) => p.nazwa === wybranaPropozycja?.nazwa)) return wybranaPropozycja;
@@ -505,7 +571,7 @@ function rysujDomkniecie(teraz: number) {
 	wynik.dataset.ocena = ocena;
 	for (const li of ekranDomkniecia.querySelectorAll<HTMLElement>('.progi li')) li.dataset.osiagniety = String(li.dataset.prog === ocena);
 	const t = tydzien(stan, teraz, 0).find((d) => d.klucz === kluczDnia(teraz))!;
-	$<HTMLElement>(ekranDomkniecia, '.podsumowanie-dnia').textContent = `Głęboka: ${n} ${liczbaKrokow(n)} (${krotko(t.praca)}) · Płytka: ${krotko(t.plytka)} · Ruch: ${t.ruch.razy}`;
+	$<HTMLElement>(ekranDomkniecia, '.podsumowanie-dnia').textContent = tekstPodsumowania({ kroki: n, glebokaMs: t.praca, plytkaMs: t.plytka, przerwyMs: t.przerwy, ruch: t.ruch.razy, maloPrzerw: false });
 	ustawPole($<HTMLInputElement>(ekranDomkniecia, '.start-jutro'), stan.dni[kluczDnia(teraz)]?.startJutro);
 	const ocenaZm = zmeczenieDzisiaj(stan, teraz);
 	for (const przycisk of ekranDomkniecia.querySelectorAll<HTMLButtonElement>('.zmeczenie button')) przycisk.setAttribute('aria-pressed', String(Number(przycisk.dataset.ocena) === ocenaZm));
@@ -517,7 +583,8 @@ function rysujGlowny(teraz: number) {
 	const os = rysujPaski(w.bloki, teraz);
 	const etap = w.etap;
 	const krok = widokKroku(stan, teraz);
-	pokazLicznikKrokow(teraz, os.praca);
+	pokazPodsumowanie(teraz, os.praca, os.przerwy);
+	rysujOsDnia(teraz);
 	pokazCzasKroku(krok);
 	pokazKarteKroku(krok, etap?.rodzaj === 'przerwa');
 	const trening = pokazTrening(teraz);
@@ -525,15 +592,13 @@ function rysujGlowny(teraz: number) {
 	if (!trening) pokazPropozycje();
 	pokazRytual(teraz);
 	pokazDomkniecieDnia(teraz, os.praca + plytkaDzisiaj(stan, teraz));
-	pokazSume('plytka', plytkaDzisiaj(stan, teraz), etap);
-	pokazSume('przerwy', os.przerwy, etap);
-	pokazPrzerwyIRuch(os.praca, os.przerwy, teraz);
 	const poCzasie = etap?.faza === 'przekroczony';
+	const krokPoLimicie = etap?.rodzaj === 'praca' && !!krok && krok.faza !== 'trwa';
 	glowny.dataset.rodzaj = etap?.rodzaj ?? 'brak';
 	glowny.dataset.poCzasie = String(poCzasie);
 	glowny.dataset.zaakceptowany = String(poCzasie && zaakceptowany(stan.etap, akceptacja));
 	przyciskAkceptacji.hidden = !moznaZaakceptowac(stan.etap, etap?.faza, !!etap?.pauza, akceptacja);
-	glowny.dataset.przypomniany = String(etap?.faza === 'przypomniany');
+	glowny.dataset.przypomniany = String(etap?.rodzaj === 'praca' && krok ? krokPoLimicie : etap?.faza === 'przypomniany');
 	glowny.dataset.pauza = String(!!etap?.pauza);
 	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
 	dopisekNadwyzki.textContent = poCzasie ? dopisek(etap.nadwyzka) : '';
@@ -545,18 +610,19 @@ function rysujGlowny(teraz: number) {
 		postep.setAttribute('stroke-dashoffset', '1');
 	} else {
 		cyfry.textContent = stoper(etap.uplynelo);
-		const dlugosc = etap.rodzaj === 'plytka' ? '' : etap.freestyle ? ' · Freestyle' : ` ${etap.minuty}`;
-		nazwa.textContent = etap.pauza ? `Pauza · ${nazwaNaZegarze[etap.rodzaj]} wznawia` : `${nazwaNaZegarze[etap.rodzaj]}${dlugosc}${opisFazy[etap.faza] ?? ''}`;
-		postep.setAttribute('stroke-dashoffset', String(1 - etap.pierscien));
+		const dlugosc = etap.rodzaj !== 'przerwa' || etap.freestyle ? '' : ` ${etap.minuty}`;
+		nazwa.textContent = etap.pauza ? `Pauza · ${nazwaRodzaju[etap.rodzaj]} wznawia` : `${nazwaRodzaju[etap.rodzaj]}${dlugosc}${opisFazy[etap.faza] ?? ''}`;
+		postep.setAttribute('stroke-dashoffset', String(1 - pierscienEtapu(etap, krok)));
 	}
 	for (const { przycisk, rodzaj, minuty } of przyciskiEtapow) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === rodzaj && etap.minuty === minuty));
 	for (const rodzaj of RODZAJE) {
-		const { przycisk } = rozwijane[rodzaj];
+		const przycisk = przyciskiRodzajow[rodzaj];
 		przycisk.dataset.trwa = String(etap?.rodzaj === rodzaj);
 		przycisk.dataset.wybor = String(etap?.rodzaj === rodzaj && !etap.pauza);
-		const minutyNaPrzycisku = etap?.rodzaj === rodzaj ? etap.minuty : wyborRodzaju(stan, rodzaj, teraz).minuty;
-		dlugosciNaPrzyciskach[rodzaj].textContent = rodzaj === 'plytka' ? '' : krotkaDlugosc(minutyNaPrzycisku);
 	}
+	const minutyPrzerwy = etap?.rodzaj === 'przerwa' ? etap.minuty : wyborRodzaju(stan, 'przerwa', teraz).minuty;
+	dlugoscPrzerwyNaPrzycisku.textContent = krotkaDlugosc(minutyPrzerwy);
+	dlugoscPrzerwyNaPrzycisku.dataset.slowo = String(minutyPrzerwy === FREESTYLE);
 	stop.disabled = !etap;
 	pozycjaTreningu.textContent = `Trening dziś: ${NAZWA_TRENINGU[treningDzis(teraz)]}`;
 	pozycjaPoprawy.setAttribute('aria-disabled', String(!!stan.etap));
@@ -952,12 +1018,11 @@ function pilnujPrzypomnien(teraz: number) {
 
 function zapiszPolaKroku() {
 	if (!stan.krok) return;
-	const cel = polaKroku.cel.value;
 	const notatka = polaKroku.notatka.value;
-	if ((stan.krok.cel ?? '') !== cel.trim() || (stan.krok.notatka ?? '') !== notatka.trim()) zmien(zmienKrok(stan, { cel, notatka }));
+	if ((stan.krok.notatka ?? '') !== notatka.trim()) zmien(zmienKrok(stan, { notatka }));
 }
 
-for (const pole of [polaKroku.cel, polaKroku.notatka]) {
+for (const pole of [polaKroku.notatka]) {
 	pole.addEventListener('input', zapiszPolaKroku);
 	pole.addEventListener('keydown', (zdarzenie) => {
 		if (zdarzenie.key === 'Enter') pole.blur();
@@ -1065,8 +1130,13 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 	},
 	podpowiedz: () => {
 		const p = podpowiedz(stan, srodowisko.teraz());
-		if (p) zmien(zmienKrok(stan, { cel: p.cel, notatka: p.notatka }));
+		if (!p) return;
+		poleCelu.value = p.cel ?? '';
+		notatkaZPodpowiedzi = p.notatka;
+		pokazPodpowiedzCelu();
+		poleCelu.focus();
 	},
+	'edytuj-cel': () => otworzArkuszKroku(true),
 	inna: () => {
 		const etap = stan.etap;
 		if (etap?.rodzaj !== 'przerwa') return;
@@ -1206,6 +1276,7 @@ srodowisko.poZmianieWidocznosci(() => {
 	tik();
 });
 srodowisko.poDotyku(() => srodowisko.dzwiek.odblokuj());
+srodowisko.poZmianieKlawiatury((wysokosc) => document.documentElement.style.setProperty('--klawiatura', `${wysokosc}px`));
 srodowisko.co(250, tik);
 pilnujEkranu();
 tik();

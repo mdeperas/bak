@@ -75,13 +75,15 @@ test('nieaktywny Stop: kontur i ikona co najmniej 3:1, wyraźnie inny niż aktyw
 	await sprawdzNieaktywny(page.getByRole('button', { name: 'Następny tydzień' }));
 });
 
-test('róg, „Dziś” i czas do końca bloku: napisy i liczby co najmniej 4,5:1 na tle karty', async ({ page }) => {
+test('podsumowanie dnia, podpisy osi i „Bloki”: napisy i liczby co najmniej 4,5:1 na tle karty', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await etap(page, 'Praca', 25);
 	await minie(page, 3);
+	await przycisk(page, 'Przerwa').click();
+	await minie(page, 1);
 	const LCD: Rgba = [11, 16, 13, 1];
-	for (const selektor of ['.sesja .nazwa-sumy', '.numer-sesji', '[data-sesja]', '.cel-sesji', '.naglowek-dnia', '.dzien-sumy .nazwa-sumy', '.dzien-sumy .lcd', '.cel-dnia', '.cel-przerw', '.podpis-do-konca', '.czas-do-konca']) {
+	for (const selektor of ['.podsumowanie', '.podsumowanie b', '.pozycja', '.podpis-osi', '.bloki-dnia > summary', '.podpis-do-konca', '.czas-do-konca']) {
 		for (const e of await page.locator(selektor).all()) {
 			const { znak, tla } = await e.evaluate((el) => {
 				const tla: string[] = [];

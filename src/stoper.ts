@@ -2,7 +2,7 @@ import type { Rodzaj } from './bak';
 
 export const MINUTA = 60_000;
 export const FREESTYLE = 0;
-export const PRZYPOMNIENIE_MIN: Record<Rodzaj, number> = { praca: 25, plytka: 60, przerwa: 10 };
+export const PRZYPOMNIENIE_MIN: Record<Rodzaj, number> = { praca: 75, plytka: 60, przerwa: 10 };
 
 export type Faza = 'trwa' | 'ostatniaMinuta' | 'przekroczony' | 'przypomniany';
 

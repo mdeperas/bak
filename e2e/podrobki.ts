@@ -8,8 +8,9 @@ export interface Nagranie {
 	puszczenia: number;
 }
 
-export async function podrobGranice(page: Page, czas: string) {
+export async function podrobGranice(page: Page, czas: string, { bloki = true } = {}) {
 	await page.clock.install({ time: new Date(`${czas}+01:00`) });
+	if (bloki) await blokiOtwarte(page);
 	await page.addInitScript(() => {
 		const nagranie = { sygnaly: [] as string[], odblokowania: 0, trzymania: 0, puszczenia: 0 };
 		Object.assign(window, { __nagranie: nagranie });
@@ -56,7 +57,31 @@ export const nazwaWUi = (nazwa: string) => nazwa.replace(/^Praca/, 'Głęboka').
 
 export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwaWUi(nazwa), exact: true });
 
+export const arkuszKroku = (page: Page) => page.getByRole('dialog', { name: 'Kiedy krok jest dowieziony?' });
+export const poleCelu = (page: Page) => arkuszKroku(page).getByRole('textbox', { name: 'Kiedy krok jest dowieziony?' });
+
+const narysowany = (page: Page) => page.locator('#glowny .dzis').filter({ hasText: /\S/ }).waitFor();
+
+export async function gleboka(page: Page, cel?: string) {
+	await narysowany(page);
+	const glowny = przycisk(page, 'Praca');
+	if ((await glowny.getAttribute('data-wybor')) === 'true') return;
+	await glowny.click();
+	if (!(await arkuszKroku(page).isVisible())) return;
+	if (cel !== undefined) await poleCelu(page).fill(cel);
+	await arkuszKroku(page).getByRole('button', { name: 'Start', exact: true }).click();
+	await arkuszKroku(page).waitFor({ state: 'hidden' });
+}
+
 export async function etap(page: Page, rodzaj: 'Praca' | 'Przerwa', minuty: number | 'Freestyle') {
+	if (rodzaj === 'Praca') {
+		await narysowany(page);
+		if ((await przycisk(page, 'Praca').getAttribute('data-wybor')) === 'true') {
+			await przycisk(page, 'Stop').click();
+			await page.clock.fastForward(2000);
+		}
+		return gleboka(page);
+	}
 	const glowny = przycisk(page, rodzaj);
 	const opcja = przycisk(page, `${rodzaj} ${typeof minuty === 'number' ? `${minuty} min` : minuty}`);
 	const trwa = async () => (await glowny.getAttribute('data-wybor')) === 'true';
@@ -66,6 +91,10 @@ export async function etap(page: Page, rodzaj: 'Praca' | 'Przerwa', minuty: numb
 	}
 	await glowny.click();
 	await opcja.click();
+}
+
+export async function blokiOtwarte(page: Page) {
+	await page.addInitScript(() => localStorage.setItem('bak.bloki', 'otwarte'));
 }
 
 export async function wstrzymajZapisem(page: Page) {

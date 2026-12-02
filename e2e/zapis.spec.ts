@@ -23,7 +23,7 @@ test('stan dnia zapisany przez poprzednią wersję trwa dalej po aktualizacji', 
 	await podrobGranice(page, '2026-11-30T10:00:00');
 	await page.addInitScript((zapis) => localStorage.setItem('bak.stan', zapis), ZAPIS_Z_236D253);
 	await page.goto('');
-	await expect(page.locator('.nazwa')).toHaveText('Gleboka 25');
+	await expect(page.locator('.nazwa')).toHaveText('Głęboka');
 	await expect(page.getByRole('timer')).toHaveText(okolo('10:00'));
 	await expect(sumaPracy(page)).toHaveText('1:05');
 	await expect(sumaPrzerw(page)).toHaveText('0:05');

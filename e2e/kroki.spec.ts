@@ -1,22 +1,48 @@
 import { expect, test } from '@playwright/test';
-import { etap, minie, nagranie, podrobGranice, przycisk, zMenu } from './podrobki';
+import { arkuszKroku, etap, minie, nagranie, podrobGranice, poleCelu, przycisk, zMenu } from './podrobki';
 
 const licznik = (page: Parameters<typeof przycisk>[0]) => page.locator('[data-kroki]');
 
-test('krok: cel przy starcie, „Domknięte ✓” liczy krok, przerwany zostaje z notatką i wraca jako podpowiedź', async ({ page }) => {
+test('krok: Głęboka bez minut pyta w arkuszu o koniec kroku, cel na środku, „Domknięte ✓” liczy krok, przerwany wraca jako podpowiedź', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await expect(licznik(page)).toHaveText('0');
+	await expect(page.locator('.pusty-dzien')).toBeVisible();
 	await expect(page.locator('.karta-kroku')).toBeHidden();
-	await etap(page, 'Praca', 25);
-	await page.locator('.cel-kroku').fill('PR z migracją otwarty');
-	await minie(page, 20);
-	await przycisk(page, 'Domknięte ✓').click();
-	await expect(licznik(page)).toHaveText('1');
-	await expect(page.locator('.nazwa-krokow')).toHaveText('domknięty krok');
-	await expect(page.locator('.cel-kroku')).toHaveValue('');
+	await expect(przycisk(page, 'Praca')).toHaveAccessibleDescription('krok ≤ 75 min');
+	await przycisk(page, 'Praca').click();
+	await expect(arkuszKroku(page)).toBeVisible();
+	await expect(poleCelu(page)).toBeFocused();
+	await expect(page.getByRole('timer')).toHaveText('—');
+	await przycisk(page, 'Anuluj').click();
+	await expect(arkuszKroku(page)).toBeHidden();
+	await expect(page.getByRole('timer')).toHaveText('—');
 
-	await page.locator('.cel-kroku').fill('Testy e2e zielone');
+	await przycisk(page, 'Praca').click();
+	await poleCelu(page).fill('PR z migracją otwarty');
+	await poleCelu(page).press('Enter');
+	await expect(arkuszKroku(page)).toBeHidden();
+	await expect(page.locator('.nazwa')).toHaveText('Głęboka');
+	await expect(page.locator('.tresc-celu')).toHaveText('PR z migracją otwarty');
+	const domknij = przycisk(page, 'Domknięte ✓');
+	const ramkaDomknij = (await domknij.boundingBox())!;
+	const ramkaPrzerwij = (await przycisk(page, 'Przerwij').boundingBox())!;
+	expect(ramkaDomknij.height).toBeGreaterThanOrEqual(56);
+	expect(ramkaDomknij.width).toBeGreaterThan(ramkaPrzerwij.width * 1.5);
+	expect(ramkaPrzerwij.height).toBeGreaterThanOrEqual(44);
+	await przycisk(page, 'Praca').click();
+	await expect(arkuszKroku(page)).toBeHidden();
+	await minie(page, 20);
+	await domknij.click();
+	await expect(licznik(page)).toHaveText('1');
+	await expect(page.locator('.podsumowanie')).toHaveAccessibleName('Dziś: ✓ 1 · głęboka 0:20');
+	await expect(page.locator('.cel-teraz')).toHaveAttribute('data-pusty', 'true');
+
+	await page.locator('.cel-teraz').click();
+	await expect(przycisk(page, 'Zapisz')).toBeVisible();
+	await poleCelu(page).fill('Testy e2e zielone');
+	await przycisk(page, 'Zapisz').click();
+	await expect(page.locator('.tresc-celu')).toHaveText('Testy e2e zielone');
 	await minie(page, 10);
 	await przycisk(page, 'Przerwij').click();
 	await expect(page.locator('.notatka-kroku')).toBeFocused();
@@ -24,16 +50,21 @@ test('krok: cel przy starcie, „Domknięte ✓” liczy krok, przerwany zostaje
 	await przycisk(page, 'Zapisz i przerwij').click();
 	await expect(licznik(page)).toHaveText('1');
 	await przycisk(page, 'Stop').click();
+	await expect(page.locator('.karta-kroku')).toBeHidden();
 
 	await page.reload();
-	await etap(page, 'Praca', 25);
-	const podpowiedz = page.locator('.podpowiedz-kroku');
+	await przycisk(page, 'Praca').click();
+	const podpowiedz = arkuszKroku(page).locator('.podpowiedz-kroku');
 	await expect(podpowiedz).toHaveText('↻ Testy e2e zielone · zostały 3 testy');
 	await podpowiedz.click();
-	await expect(page.locator('.cel-kroku')).toHaveValue('Testy e2e zielone');
+	await expect(poleCelu(page)).toHaveValue('Testy e2e zielone');
 	await expect(podpowiedz).toBeHidden();
+	await przycisk(page, 'Start').click();
+	await expect(page.locator('.tresc-celu')).toHaveText('Testy e2e zielone');
+	await expect(page.locator('.notatka-kroku')).toHaveValue('zostały 3 testy');
 	const stan = await page.evaluate(() => JSON.parse(localStorage.getItem('bak.stan')!));
 	expect(stan.wersja).toBe(2);
+	expect(stan.etap).toMatchObject({ rodzaj: 'praca', minuty: 0 });
 	expect(stan.dni['2026-11-30'].kroki.map((k: { domkniety: boolean }) => k.domkniety)).toEqual([true, false]);
 });
 
@@ -57,7 +88,7 @@ test('odpoczynek: długość z ostatniej pracy, propozycja z menu, „Inna”, �
 	await page.goto('');
 	await etap(page, 'Praca', 30);
 	await minie(page, 70);
-	await expect(page.locator('.uwaga-przerw')).toHaveText('mało przerw');
+	await expect(page.locator('.uwaga-przerw')).toHaveText('(mało)');
 	await expect(przycisk(page, 'Przerwa')).toHaveAccessibleDescription('15 bez ekranu');
 	await przycisk(page, 'Przerwa').click();
 	await expect(page.locator('.nazwa')).toHaveText('Odpoczynek 15');
@@ -76,8 +107,8 @@ test('odpoczynek: długość z ostatniej pracy, propozycja z menu, „Inna”, �
 	await expect(przycisk(page, 'Zrobione')).toHaveAttribute('aria-pressed', 'true');
 	await minie(page, 15);
 	await expect(page.locator('[data-ruch]')).toHaveText('1×');
-	await expect(page.locator('.ruch-minuty')).toHaveText('15 min');
 	await expect(page.locator('.uwaga-przerw')).toHaveText('');
+	await expect(page.locator('.podsumowanie')).toHaveAccessibleName('Dziś: głęboka 1:10 · odpocz. 0:15 · ruch 1×');
 });
 
 test('dzień treningowy: rytuał krok po kroku, w oknie ruchu trzy wersje treningu, wybrana liczy się jako ruch', async ({ page }) => {
@@ -132,8 +163,8 @@ test('domknięcie dnia: progi, „start jutro” i zmęczenie; Stop po 16:30 otw
 	await przycisk(page, 'Wróć').click();
 
 	await minie(page, 16 * 60);
-	await etap(page, 'Praca', 25);
-	await expect(page.locator('.podpowiedz-kroku')).toHaveText('↻ Raport dla zespołu');
+	await przycisk(page, 'Praca').click();
+	await expect(arkuszKroku(page).locator('.podpowiedz-kroku')).toHaveText('↻ Raport dla zespołu');
 });
 
 test('ustawienia: godziny i rytuał zapisują się, menu przerw można dopisać', async ({ page }) => {

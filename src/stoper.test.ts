@@ -28,11 +28,11 @@ describe('stoper etapu', () => {
 		expect(odczyt('praca', 20, 20 * min, true).faza).toBe('przekroczony');
 	});
 
-	it('Freestyle: bez celu, przypomnienie po 25 min pracy albo 10 min przerwy, bez czerwieni i ostatniej minuty', () => {
-		expect(progMs('praca', 0)).toBe(25 * min);
+	it('Freestyle: bez celu, Głęboka do 75 min kroku, przerwa do 10 min, bez czerwieni i ostatniej minuty', () => {
+		expect(progMs('praca', 0)).toBe(75 * min);
 		expect(progMs('przerwa', 0)).toBe(10 * min);
-		expect(odczyt('praca', 0, 24 * min + 30 * s, false)).toMatchObject({ freestyle: true, faza: 'trwa', pierscien: 0.98 });
-		expect(odczyt('praca', 0, 25 * min, false)).toMatchObject({ faza: 'przypomniany', nadwyzka: 0, pierscien: 1 });
+		expect(odczyt('praca', 0, 74 * min + 15 * s, false)).toMatchObject({ freestyle: true, faza: 'trwa', pierscien: 0.99 });
+		expect(odczyt('praca', 0, 75 * min, false)).toMatchObject({ faza: 'przypomniany', nadwyzka: 0, pierscien: 1 });
 		expect(odczyt('przerwa', 0, 40 * min, false)).toMatchObject({ faza: 'przypomniany', nadwyzka: 0, pierscien: 1 });
 		expect(odczyt('przerwa', 0, 5 * min, false).pierscien).toBe(0.5);
 	});
