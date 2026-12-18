@@ -1,0 +1,138 @@
+import { expect, test } from '@playwright/test';
+import { etap, minie, nagranie, podrobGranice, przycisk, zMenu } from './podrobki';
+
+test('Głęboka bez celu: start od razu, bez karty kroku, pola i „Domknięte”; stary zapis z celem wczytuje się bez śladu celu', async ({ page }) => {
+	const ms = (g: string) => new Date(`2026-11-30T${g}:00+01:00`).getTime();
+	const stary = JSON.stringify({
+		wersja: 2,
+		dni: { '2026-11-30': { odcinki: [{ rodzaj: 'praca', minuty: 0, start: ms('08:00'), koniec: ms('08:30') }], dolewki: 0, kroki: [{ start: ms('07:00'), cel: 'Stary cel', koniec: ms('07:30'), domkniety: true }] } },
+		krok: { start: ms('08:00'), cel: 'PR z migracją', notatka: 'zostały testy' },
+		ostatni: { rodzaj: 'praca', minuty: 0 }
+	});
+	await podrobGranice(page, '2026-11-30T09:00:00');
+	await page.addInitScript((zapis) => {
+		if (!sessionStorage.getItem('zasiane')) localStorage.setItem('bak.stan', zapis);
+		sessionStorage.setItem('zasiane', '1');
+	}, stary);
+	await page.goto('');
+	await expect(page.locator('.podsumowanie')).toHaveAccessibleName('Dziś: głęboka 0:30');
+	await expect(przycisk(page, 'Praca')).toHaveAccessibleDescription('≤ 75 min');
+	await przycisk(page, 'Praca').click();
+	await expect(page.locator('.nazwa')).toHaveText('Głęboka');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await minie(page, 1);
+	await expect(page.getByText(/dowiezion|Stary cel|PR z migracją|zostały testy/)).toHaveCount(0);
+	await expect(page.getByRole('textbox')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Domknięte|Przerwij/ })).toHaveCount(0);
+	await expect(page.locator('.podpowiedzi')).toBeHidden();
+	await expect(page.getByRole('status')).toHaveText('');
+	const stan = await page.evaluate(() => JSON.parse(localStorage.getItem('bak.stan')!));
+	expect(stan.krok).toBeUndefined();
+	expect(stan.dni['2026-11-30'].kroki.map((k: { cel: string; domkniety: boolean }) => [k.cel, k.domkniety])).toEqual([['Stary cel', true], ['PR z migracją', false]]);
+});
+
+test('zapis wersji 1 działa po aktualizacji: praca to głęboka, pierwszy zapis podnosi wersję', async ({ page }) => {
+	const ms = (g: string) => new Date(`2026-11-30T${g}:00+01:00`).getTime();
+	const v1 = JSON.stringify({ wersja: 1, dni: { '2026-11-30': { odcinki: [{ rodzaj: 'praca', minuty: 30, start: ms('08:00'), koniec: ms('08:45') }], dolewki: 0 } }, ostatni: { rodzaj: 'praca', minuty: 30 } });
+	await podrobGranice(page, '2026-11-30T09:00:00');
+	await page.addInitScript((zapis) => {
+		if (!sessionStorage.getItem('zasiane')) localStorage.setItem('bak.stan', zapis);
+		sessionStorage.setItem('zasiane', '1');
+	}, v1);
+	await page.goto('');
+	await expect(page.locator('[data-suma="praca"]')).toHaveText('0:45');
+	await expect(przycisk(page, 'Przerwa')).toHaveAccessibleDescription(/^10/);
+	await etap(page, 'Praca', 30);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bak.stan')!).wersja)).toBe(2);
+});
+
+test('odpoczynek: długość z ostatniej pracy, propozycja z menu, „Inna”, ✓ z ruchem liczy „Ruch”; mało przerw', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await etap(page, 'Praca', 30);
+	await minie(page, 70);
+	await expect(page.locator('.uwaga-przerw')).toHaveText('(mało)');
+	await expect(przycisk(page, 'Przerwa')).toHaveAccessibleDescription('15 bez ekranu');
+	await przycisk(page, 'Przerwa').click();
+	await expect(page.locator('.nazwa')).toHaveText('Odpoczynek 15');
+	const propozycja = page.locator('.tresc-propozycji');
+	await expect(page.locator('.zasada')).toHaveText('Przerwa bez ekranu');
+	await expect(propozycja).toHaveText(/^(Spacer z Mrówką dookoła bloku · ruch|Szybkie zadanie domowe|Krótka seria ćwiczeń · ruch)$/);
+	const pierwsza = await propozycja.textContent();
+	await przycisk(page, 'Inna').click();
+	await expect(propozycja).not.toHaveText(pierwsza!);
+	await page.reload();
+	const poPrzeladowaniu = await propozycja.textContent();
+	await page.reload();
+	await expect(propozycja).toHaveText(poPrzeladowaniu!);
+	while (!(await propozycja.textContent())!.endsWith('ruch')) await przycisk(page, 'Inna').click();
+	await przycisk(page, 'Zrobione').click();
+	await expect(przycisk(page, 'Zrobione')).toHaveAttribute('aria-pressed', 'true');
+	await minie(page, 15);
+	await expect(page.locator('[data-ruch]')).toHaveText('1×');
+	await expect(page.locator('.uwaga-przerw')).toHaveText('');
+	await expect(page.locator('.podsumowanie')).toHaveAccessibleName('Dziś: głęboka 1:10 · odpocz. 0:15 · ruch 1×');
+});
+
+test('dzień treningowy: rytuał krok po kroku, w oknie ruchu trzy wersje treningu, wybrana liczy się jako ruch', async ({ page }) => {
+	await podrobGranice(page, '2026-12-01T12:30:00');
+	await page.goto('');
+	const karta = page.getByRole('region', { name: 'Rytuał treningu' });
+	await expect(karta).toBeHidden();
+	await minie(page, 6);
+	await expect(karta).toBeHidden();
+	await minie(page, 4);
+	await expect(karta).toBeVisible();
+	await expect(karta).toContainText('12:40 · 1/6');
+	await expect(karta).toContainText('Domknij krok');
+	expect((await nagranie(page)).sygnaly).toEqual(['przypomnienie']);
+	await expect(page.getByRole('status')).toHaveText('');
+	await przycisk(page, 'Dalej ✓').click();
+	await expect(karta).toBeHidden();
+	await minie(page, 11);
+	await expect(karta).toContainText('Przejście');
+	await przycisk(page, 'Dalej ✓').click();
+	await minie(page, 10);
+	await etap(page, 'Przerwa', 'Freestyle');
+	await expect(page.locator('.nazwa-treningu')).toHaveText('Trening: siłowe · siłowe 30 min / 3 serie');
+	await expect(page.locator('.propozycja')).toBeHidden();
+	await przycisk(page, 'Pół gwizdka: 3 serie').click();
+	await expect(page.locator('[data-ruch]')).toHaveText('1×');
+	await zMenu(page, 'Trening dziś: siłowe');
+	await przycisk(page, 'Menu').click();
+	await expect(page.getByRole('menuitem', { name: 'Trening dziś: bez treningu' })).toBeVisible();
+});
+
+test('domknięcie dnia: podsumowanie i zmęczenie, bez progów kroków i pola „start jutro”; Stop po 16:30 otwiera ekran', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T16:00:00');
+	await page.goto('');
+	await etap(page, 'Praca', 25);
+	await minie(page, 35);
+	await przycisk(page, 'Stop').click();
+	await expect(page.getByRole('heading', { name: 'Domknięcie dnia' })).toBeVisible();
+	await expect(page.locator('.podsumowanie-dnia')).toHaveText('głęboka 0:35');
+	await expect(page.locator('#domkniecie').getByRole('textbox')).toHaveCount(0);
+	await expect(page.locator('#domkniecie')).not.toContainText(/krok|przestrzelony|zaliczony/);
+	await przycisk(page, '3').click();
+	await przycisk(page, 'Gotowe').click();
+	await expect(page.locator('.domknij-dzien')).toBeHidden();
+	await zMenu(page, 'Tydzień');
+	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 0:35 · zmęczenie 3/5');
+});
+
+test('ustawienia: godziny i rytuał zapisują się, menu przerw można dopisać', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await zMenu(page, 'Ustawienia');
+	await page.locator('[data-ustawienie="domkniecie"]').fill('17:15');
+	await page.getByRole('combobox').nth(0).selectOption('bieg');
+	await przycisk(page, '+ Dodaj (5 min)').click();
+	await page.keyboard.type('Herbata bez telefonu');
+	await page.reload();
+	await zMenu(page, 'Ustawienia');
+	await expect(page.locator('[data-ustawienie="domkniecie"]')).toHaveValue('17:15');
+	await expect(page.locator('.grupa-menu[data-zakres="krotka"] input[type="text"]').last()).toHaveValue('Herbata bez telefonu');
+	await przycisk(page, 'Wróć').last().click();
+	await przycisk(page, 'Menu').click();
+	await expect(page.getByRole('menuitem', { name: 'Trening dziś: bieg' })).toBeVisible();
+});

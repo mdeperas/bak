@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cel="${1:-$(cd .. && pwd)/bak-publiczne}"
+for plik in lokalne/srodowisko.sh lokalne/zakazane.txt; do
+  [ -f "$plik" ] || { echo "Brak $plik: bez niego nie sprawdzę, czy nic prywatnego nie wycieka." >&2; exit 1; }
+done
+[ ! -e "$cel" ] || { echo "$cel już istnieje. Usuń go albo podaj inny katalog." >&2; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "Najpierw commit: eksportuję HEAD, a drzewo ma zmiany." >&2; exit 1; }
+source lokalne/srodowisko.sh
+nazwa="${PUBLICZNY_AUTOR% <*}"
+email="${PUBLICZNY_AUTOR##*<}"
+email="${email%>}"
+
+mkdir -p "$cel"
+git archive HEAD | tar -x -C "$cel"
+git -C "$cel" init -q -b master
+git -C "$cel" add -A
+GIT_AUTHOR_NAME="$nazwa" GIT_AUTHOR_EMAIL="$email" GIT_COMMITTER_NAME="$nazwa" GIT_COMMITTER_EMAIL="$email" \
+  git -C "$cel" -c commit.gpgsign=false commit -q -m "Rytm pracy: wersja $(git rev-parse --short HEAD)"
+PUBLICZNY_EMAIL="$email" node --no-warnings bin/sprawdz-publiczne.ts "$cel"
+echo "$cel: jeden commit, gotowe do przeglądu przed pushem"

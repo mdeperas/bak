@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test';
+import { etap, minie, podrobGranice, pozycjaMenu, przycisk, sumaPracy, zMenu } from './podrobki';
+
+test('menu ☰ zamiast przycisków: dostępność, Esc, stuknięcie obok, klawisze strzałek', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	const menu = przycisk(page, 'Menu');
+	await expect(page.getByRole('button', { name: /Tydzień|Resetuj|1,5 h|extra/ })).toHaveCount(0);
+	await expect(menu).toHaveAttribute('aria-haspopup', 'menu');
+	await expect(menu).toHaveAttribute('aria-expanded', 'false');
+	const naglowek = (await page.locator('#glowny > .pasek').boundingBox())!;
+	const ramkaMenu = (await menu.boundingBox())!;
+	expect(ramkaMenu.x + ramkaMenu.width).toBeGreaterThan(naglowek.x + naglowek.width - 2);
+	expect(ramkaMenu.height).toBeGreaterThanOrEqual(44);
+
+	await menu.click();
+	await expect(menu).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByRole('menu')).toBeVisible();
+	await expect(page.getByRole('menuitem')).toHaveText(['Tydzień', 'Domknij dzień', 'Trening dziś: bez treningu', 'Ustawienia', 'Popraw czas bloku', 'Przenieś dane', 'Resetuj dzień']);
+	await expect(pozycjaMenu(page, 'Tydzień')).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(pozycjaMenu(page, 'Domknij dzień')).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await page.keyboard.press('ArrowUp');
+	await expect(pozycjaMenu(page, 'Resetuj dzień')).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(menu).toHaveAttribute('aria-expanded', 'false');
+	await expect(menu).toBeFocused();
+
+	await menu.click();
+	await page.keyboard.press('End');
+	await page.keyboard.press('Alt+Tab');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+	await menu.click();
+	await page.mouse.click(4, 400);
+	await expect(page.getByRole('menu')).toBeHidden();
+	await menu.click();
+	await menu.click();
+	await expect(page.getByRole('menu')).toBeHidden();
+});
+
+test('menu: trening dziś przełącza rodzaj, reset z potwierdzeniem, Tydzień i powrót', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await zMenu(page, 'Trening dziś: bez treningu');
+	await przycisk(page, 'Menu').click();
+	await expect(pozycjaMenu(page, 'Trening dziś: bieg')).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	await etap(page, 'Praca', 20);
+	await minie(page, 1);
+	let pytanie = '';
+	page.once('dialog', (d) => {
+		pytanie = d.message();
+		void d.dismiss();
+	});
+	await zMenu(page, 'Resetuj dzień');
+	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.');
+	await expect(sumaPracy(page)).toHaveText('0:01');
+	page.once('dialog', (d) => void d.accept());
+	await zMenu(page, 'Resetuj dzień');
+	await expect(sumaPracy(page)).toHaveText('0:00');
+	await expect(page.getByRole('timer')).toHaveText('—');
+
+	await zMenu(page, 'Tydzień');
+	await expect(page.getByRole('heading', { name: 'Tydzień' })).toBeVisible();
+	await przycisk(page, 'Wróć').click();
+	await expect(przycisk(page, 'Menu')).toBeFocused();
+	await expect(page.getByRole('menu')).toBeHidden();
+});
