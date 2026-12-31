@@ -1,4 +1,4 @@
-import type { WersjaRuchu } from './bak';
+import { aktywnoscEtapu, kluczDnia, type Stan, type WersjaRuchu } from './bak';
 
 export type Trening = 'bieg' | 'silowe' | 'brak';
 export const TRENINGI: readonly Trening[] = ['bieg', 'silowe', 'brak'];
@@ -42,6 +42,7 @@ export const DOMYSLNE_USTAWIENIA: Ustawienia = {
 export const TEKST_PRZYGOTOWANIA = 'Jutro trening: przygotuj strój, plan treningu, naładowane słuchawki, butelkę';
 const SPOZNIENIE_MS = 60_000;
 const KOMUNIKAT_MS = 10 * 60_000;
+const RYTUAL_PO_OKNIE_MS = 15 * 60_000;
 
 const godzina = (w: unknown): w is string => typeof w === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(w);
 const trening = (w: unknown): w is Trening => TRENINGI.includes(w as Trening);
@@ -91,6 +92,19 @@ export const WERSJE_RUCHU_OPIS: Record<WersjaRuchu, { znak: string; nazwa: strin
 
 export const wOknieRuchu = (teraz: number, u: Ustawienia) => teraz >= chwilaDnia(teraz, u.oknoRuchu.od) && teraz < chwilaDnia(teraz, u.oknoRuchu.do);
 
+export const treningDzis = (stan: Stan, teraz: number, u: Ustawienia): Trening => treningDnia(teraz, u, stan.dni[kluczDnia(teraz)]?.trening);
+
+export function treningWPrzerwie(stan: Stan, teraz: number, u: Ustawienia): Exclude<Trening, 'brak'> | undefined {
+	const trening = treningDzis(stan, teraz, u);
+	return stan.etap?.rodzaj === 'przerwa' && trening !== 'brak' && wOknieRuchu(teraz, u) ? trening : undefined;
+}
+
+export function kafelkiWidoczne(stan: Stan, teraz: number, u: Ustawienia): boolean {
+	if (stan.etap?.rodzaj !== 'przerwa') return false;
+	const czekaNaWersje = !!treningWPrzerwie(stan, teraz, u) && !stan.dni[kluczDnia(teraz)]?.oknoRuchu;
+	return !czekaNaWersje || !!aktywnoscEtapu(stan);
+}
+
 export interface Przypomnienie {
 	id: string;
 	chwila: number;
@@ -137,9 +151,11 @@ export interface KrokRytualuDzis {
 	z: number;
 }
 
-export function biezacyKrokRytualu(lista: Przypomnienie[], teraz: number, odhaczone: string[]): KrokRytualuDzis | undefined {
+export function biezacyKrokRytualu(lista: Przypomnienie[], teraz: number, odhaczone: string[], u: Ustawienia): KrokRytualuDzis | undefined {
 	const kroki = lista.filter((p) => p.id.startsWith('rytual-'));
-	const numer = kroki.findIndex((p) => p.chwila <= teraz && !odhaczone.includes(p.id));
+	const koniecOkna = chwilaDnia(teraz, u.oknoRuchu.do);
+	const aktualny = (p: Przypomnienie) => p.chwila <= teraz && teraz < Math.max(koniecOkna, p.chwila) + RYTUAL_PO_OKNIE_MS;
+	const numer = kroki.findIndex((p) => aktualny(p) && !odhaczone.includes(p.id));
 	return numer < 0 ? undefined : { przypomnienie: kroki[numer], numer: numer + 1, z: kroki.length };
 }
 

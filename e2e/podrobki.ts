@@ -135,9 +135,10 @@ export async function extraBlok(page: Page, ile = 1) {
 }
 
 export const PASKI_IPHONE_15 = { gora: 59, dol: 34 };
+export const PASKI_IPHONE_SE = { gora: 20, dol: 0 };
 
-export async function udajPaskiTelefonu(page: Page) {
-	await page.addStyleTag({ content: `:root { --inset-gory: ${PASKI_IPHONE_15.gora}px; --inset-dolu: ${PASKI_IPHONE_15.dol}px; }` });
+export async function udajPaskiTelefonu(page: Page, paski = PASKI_IPHONE_15) {
+	await page.addStyleTag({ content: `:root { --inset-gory: ${paski.gora}px; --inset-dolu: ${paski.dol}px; }` });
 }
 
 export const sumaPracy = (page: Page) => page.locator('[data-suma="praca"]');

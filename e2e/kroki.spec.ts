@@ -105,6 +105,33 @@ test('dzień treningowy: rytuał krok po kroku, w oknie ruchu trzy wersje trenin
 	await expect(page.getByRole('menuitem', { name: 'Trening dziś: bez treningu' })).toBeVisible();
 });
 
+test('karta rytuału z nieodhaczonym krokiem znika 15 min po oknie ruchu, także po przeładowaniu; na jej miejscu „Trening i obiad”, potem „Domknij dzień”', async ({ page }) => {
+	await podrobGranice(page, '2026-12-01T12:30:00');
+	await page.goto('');
+	const karta = page.getByRole('region', { name: 'Rytuał treningu' });
+	const kartaPolowy = page.getByRole('region', { name: 'Przerwa po pierwszej połowie' });
+	const domknijDzien = page.locator('.domknij-dzien');
+	await etap(page, 'Praca', 25);
+	await minie(page, 10);
+	await przycisk(page, 'Dalej ✓').click();
+	await przycisk(page, 'Stop').click();
+	await minie(page, 94);
+	await expect(karta).toContainText('12:50 · 2/6');
+	await expect(kartaPolowy).toBeHidden();
+	await minie(page, 1);
+	await expect(karta).toBeHidden();
+	await expect(kartaPolowy).toContainText('Trening i obiad · do 14:30');
+	await expect(domknijDzien).toBeHidden();
+	await page.reload();
+	await expect(kartaPolowy).toBeVisible();
+	await expect(karta).toBeHidden();
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bak.rytual')!))).toEqual({ dzien: '2026-12-01', id: ['rytual-0'] });
+	await minie(page, 15);
+	await expect(kartaPolowy).toBeHidden();
+	await expect(karta).toBeHidden();
+	await expect(domknijDzien).toBeVisible();
+});
+
 test('domknięcie dnia: podsumowanie i zmęczenie, bez progów kroków i pola „start jutro”; Stop po 16:30 otwiera ekran', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T16:00:00');
 	await page.goto('');

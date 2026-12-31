@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dekodujUstawienia, dekodujZagrane, DOMYSLNE_USTAWIENIA, doZagrania, komunikatPrzypomnienia, nastepnyTrening, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, treningDnia, wOknieRuchu } from './dzien';
+import { wybierzAktywnosc, ustawOknoRuchu, ustawTreningDzis, zacznij, zatrzymaj, zmienDlugoscPrzerwy, type Stan } from './bak';
+import { dekodujUstawienia, dekodujZagrane, DOMYSLNE_USTAWIENIA, doZagrania, kafelkiWidoczne, komunikatPrzypomnienia, nastepnyTrening, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, treningDnia, wOknieRuchu } from './dzien';
 
 const o = (dzien: number, godzina: number, minuta = 0, sekunda = 0) => new Date(2026, 11, dzien, godzina, minuta, sekunda).getTime();
 const u = DOMYSLNE_USTAWIENIA;
@@ -54,11 +55,56 @@ describe('przypomnienia', () => {
 		expect(komunikatPrzypomnienia(lista, o(1, 12, 52))).toMatch(/^Przejście/);
 		expect(komunikatPrzypomnienia(lista, o(1, 13, 40))).toBeUndefined();
 		expect(komunikatPrzypomnienia(lista, o(1, 20, 55))).toMatch(/^Jutro trening/);
-		expect(biezacyKrokRytualu(lista, o(1, 12, 39), [])).toBeUndefined();
-		expect(biezacyKrokRytualu(lista, o(1, 12, 52), [])).toMatchObject({ przypomnienie: { id: 'rytual-0' }, numer: 1, z: 6 });
-		expect(biezacyKrokRytualu(lista, o(1, 12, 52), ['rytual-0'])).toMatchObject({ przypomnienie: { id: 'rytual-1' }, numer: 2 });
-		expect(biezacyKrokRytualu(lista, o(1, 12, 52), ['rytual-0', 'rytual-1'])).toBeUndefined();
+		expect(biezacyKrokRytualu(lista, o(1, 12, 39), [], u)).toBeUndefined();
+		expect(biezacyKrokRytualu(lista, o(1, 12, 52), [], u)).toMatchObject({ przypomnienie: { id: 'rytual-0' }, numer: 1, z: 6 });
+		expect(biezacyKrokRytualu(lista, o(1, 12, 52), ['rytual-0'], u)).toMatchObject({ przypomnienie: { id: 'rytual-1' }, numer: 2 });
+		expect(biezacyKrokRytualu(lista, o(1, 12, 52), ['rytual-0', 'rytual-1'], u)).toBeUndefined();
 		expect([o(1, 12, 59), o(1, 13), o(1, 14)].map((t) => wOknieRuchu(t, u))).toEqual([false, true, false]);
 		expect([poDomknieciu(o(1, 16, 29), u), poDomknieciu(o(1, 16, 30), u)]).toEqual([false, true]);
+	});
+
+	it('karta rytuału znika 15 min po końcu okna, także z nieodhaczonym krokiem', () => {
+		const krok = (minuta: number) => biezacyKrokRytualu(przypomnieniaDnia(o(1, 8), u, undefined), o(1, 14, minuta, 59), [], u)?.przypomnienie.id;
+		expect([krok(13), krok(14), krok(15), krok(35)]).toEqual(['rytual-0', 'rytual-0', undefined, undefined]);
+	});
+
+	it('krok tuż po końcu okna też żyje 15 min od swojej godziny', () => {
+		const wlasne = { ...u, rytual: [{ godzina: '14:10', tekst: 'a', sygnal: true }] };
+		const krok = (minuta: number) => biezacyKrokRytualu(przypomnieniaDnia(o(1, 8), wlasne, undefined), o(1, 14, minuta), [], wlasne)?.numer;
+		expect([krok(9), krok(10), krok(24), krok(25)]).toEqual([undefined, 1, 1, undefined]);
+	});
+
+	it('własne okno i krok po nim: wcześniejsze kroki znikają 15 min po oknie, późniejszy żyje 15 min od swojej godziny', () => {
+		const wlasne = { ...u, oknoRuchu: { od: '17:00', do: '18:00' }, rytual: [{ godzina: '16:40', tekst: 'a', sygnal: true }, { godzina: '19:00', tekst: 'b', sygnal: true }] };
+		const krok = (h: number, m: number) => biezacyKrokRytualu(przypomnieniaDnia(o(1, 8), wlasne, undefined), o(1, h, m), [], wlasne)?.numer;
+		expect([krok(16, 39), krok(16, 40), krok(18, 14), krok(18, 15), krok(18, 59), krok(19, 0), krok(19, 14), krok(19, 15)]).toEqual([undefined, 1, 1, undefined, undefined, 2, 2, undefined]);
+	});
+});
+
+describe('kafelki przerwy w oknie ruchu', () => {
+	const pusty: Stan = { wersja: 2, dni: {} };
+	const przerwa = (start: number) => zacznij(pusty, 'przerwa', 0, start);
+
+	it('czekają na wersję treningu tylko w oknie; po wyborze są, także w następnej przerwie', () => {
+		const stan = przerwa(o(1, 12, 50));
+		expect([o(1, 12, 59), o(1, 13), o(1, 13, 59), o(1, 14)].map((t) => kafelkiWidoczne(stan, t, u))).toEqual([true, false, false, true]);
+		const poWyborze = ustawOknoRuchu(stan, 'pol', o(1, 13, 5));
+		expect(kafelkiWidoczne(poWyborze, o(1, 13, 5), u)).toBe(true);
+		expect(kafelkiWidoczne(ustawOknoRuchu(poWyborze, undefined, o(1, 13, 6)), o(1, 13, 6), u)).toBe(false);
+		const bezEtapu = zatrzymaj(poWyborze, o(1, 13, 10));
+		expect(kafelkiWidoczne(bezEtapu, o(1, 13, 10), u)).toBe(false);
+		expect(kafelkiWidoczne(zacznij(bezEtapu, 'przerwa', 10, o(1, 13, 20)), o(1, 13, 20), u)).toBe(true);
+	});
+
+	it('kafelek wybrany przed oknem trzyma je na ekranie, także po zmianie długości; odznaczony wraca do wyboru wersji', () => {
+		const stan = wybierzAktywnosc(przerwa(o(1, 12, 50)), 'zmywarka');
+		expect(kafelkiWidoczne(stan, o(1, 13, 5), u)).toBe(true);
+		expect(kafelkiWidoczne(wybierzAktywnosc(stan, 'zmywarka'), o(1, 13, 5), u)).toBe(false);
+		expect(kafelkiWidoczne(zmienDlugoscPrzerwy(stan, 15, o(1, 13, 5)), o(1, 13, 6), u)).toBe(true);
+	});
+
+	it('dzień bez treningu, także z „Trening dziś”: kafelki od razu', () => {
+		expect(kafelkiWidoczne(przerwa(o(5, 13, 5)), o(5, 13, 5), u)).toBe(true);
+		expect(kafelkiWidoczne(ustawTreningDzis(przerwa(o(1, 13, 5)), 'brak', o(1, 13, 5)), o(1, 13, 5), u)).toBe(true);
 	});
 });

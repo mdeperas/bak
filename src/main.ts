@@ -15,7 +15,7 @@ import { rozmiescPodpisy } from './podpisy-osi';
 import { AKTYWNOSCI_PO_POLOWIE, planDzisiaj, tekstKartyPolowy, tekstPlanu, type PlanDnia } from './plan-dnia';
 import { OBECNOSC_MS } from './obecnosc';
 import { podsumowanie, tekstPodsumowania, type DaneDnia } from './podsumowanie';
-import { dekodujUstawienia, dekodujZagrane, doZagrania, komunikatPrzypomnienia, nastepnyTrening, NAZWA_TRENINGU, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, TRENINGI, treningDnia, WERSJE_RUCHU_OPIS, wOknieRuchu, type Trening, type Ustawienia } from './dzien';
+import { dekodujUstawienia, dekodujZagrane, doZagrania, komunikatPrzypomnienia, nastepnyTrening, NAZWA_TRENINGU, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, TRENINGI, WERSJE_RUCHU_OPIS, kafelkiWidoczne, treningDzis, treningWPrzerwie, type Trening, type Ustawienia } from './dzien';
 import { AKTYWNOSCI } from './aktywnosci';
 import { dekodujMenu, dekodujPropozycje, DOMYSLNE_MENU, propozycja, ZAKRESY, zakoduj as zakodujMenu, type PozycjaMenu, type WybranaPropozycja } from './menu-przerw';
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
@@ -479,14 +479,12 @@ function pokazPropozycje() {
 	polaPodpowiedzi.propozycja.dataset.zrobiona = String(zrobiona);
 }
 
-const treningDzis = (teraz: number): Trening => treningDnia(teraz, ustawienia, stan.dni[kluczDnia(teraz)]?.trening);
 const przypomnieniaDzis = (teraz: number) => przypomnieniaDnia(teraz, ustawienia, stan.dni[kluczDnia(teraz)]?.trening);
 
 function pokazTrening(teraz: number): boolean {
-	const trening = treningDzis(teraz);
-	polaPodpowiedzi.trening.hidden = true;
-	if (stan.etap?.rodzaj !== 'przerwa' || trening === 'brak' || !wOknieRuchu(teraz, ustawienia)) return false;
-	polaPodpowiedzi.trening.hidden = false;
+	const trening = treningWPrzerwie(stan, teraz, ustawienia);
+	polaPodpowiedzi.trening.hidden = !trening;
+	if (!trening) return false;
 	const wybrana = stan.dni[kluczDnia(teraz)]?.oknoRuchu;
 	polaPodpowiedzi.nazwaTreningu.textContent = `Trening: ${NAZWA_TRENINGU[trening]}${wybrana ? '' : ' · wybierz wersję'}`;
 	if (polaPodpowiedzi.wersjeTreningu.childElementCount === 0)
@@ -530,9 +528,9 @@ function pokazKartePolowy(plan: PlanDnia | undefined) {
 	$<HTMLElement>(karta, '.tekst-polowy').textContent = tekstKartyPolowy(plan);
 }
 
-function pokazAktywnosci(plan: PlanDnia | undefined) {
+function pokazAktywnosci(teraz: number, plan: PlanDnia | undefined) {
 	const kafelki = polaPodpowiedzi.aktywnosci;
-	kafelki.hidden = stan.etap?.rodzaj !== 'przerwa';
+	kafelki.hidden = !kafelkiWidoczne(stan, teraz, ustawienia);
 	if (kafelki.hidden) return;
 	if (kafelki.childElementCount === 0)
 		kafelki.append(
@@ -560,7 +558,7 @@ function pokazAktywnosci(plan: PlanDnia | undefined) {
 
 function pokazRytual(teraz: number) {
 	if (rytualOdhaczony.dzien !== kluczDnia(teraz)) rytualOdhaczony = { dzien: kluczDnia(teraz), id: [] };
-	const krok = biezacyKrokRytualu(przypomnieniaDzis(teraz), teraz, rytualOdhaczony.id);
+	const krok = biezacyKrokRytualu(przypomnieniaDzis(teraz), teraz, rytualOdhaczony.id, ustawienia);
 	const karta = polaPodpowiedzi.rytual;
 	const bylaUkryta = karta.hidden;
 	karta.hidden = !krok;
@@ -600,7 +598,7 @@ function rysujGlowny(teraz: number) {
 	if (!trening) pokazPropozycje();
 	const plan = planDzisiaj(stan, teraz, ustawienia);
 	pokazPlan(plan);
-	pokazAktywnosci(plan);
+	pokazAktywnosci(teraz, plan);
 	pokazRytual(teraz);
 	pokazKartePolowy(plan);
 	pokazDomkniecieDnia(teraz, os.praca + plytkaDzisiaj(stan, teraz), plan);
@@ -635,7 +633,7 @@ function rysujGlowny(teraz: number) {
 	dlugoscPrzerwyNaPrzycisku.textContent = krotkaDlugosc(minutyPrzerwy);
 	dlugoscPrzerwyNaPrzycisku.dataset.slowo = String(minutyPrzerwy === FREESTYLE);
 	stop.disabled = !etap;
-	pozycjaTreningu.textContent = `Trening dziś: ${NAZWA_TRENINGU[treningDzis(teraz)]}`;
+	pozycjaTreningu.textContent = `Trening dziś: ${NAZWA_TRENINGU[treningDzis(stan, teraz, ustawienia)]}`;
 	pozycjaPoprawy.setAttribute('aria-disabled', String(!!stan.etap));
 	podpowiedzPoprawy.hidden = !stan.etap;
 
@@ -1169,7 +1167,7 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 	},
 	'trening-dzis': () => {
 		const teraz = srodowisko.teraz();
-		zmien(ustawTreningDzis(stan, nastepnyTrening(treningDzis(teraz)), teraz));
+		zmien(ustawTreningDzis(stan, nastepnyTrening(treningDzis(stan, teraz, ustawienia)), teraz));
 	},
 	'wersja-treningu': (cel) => {
 		const teraz = srodowisko.teraz();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { etap, minie, pasek, podrobGranice, przycisk } from './podrobki';
+import { etap, minie, pasek, PASKI_IPHONE_15, PASKI_IPHONE_SE, podrobGranice, przycisk, udajPaskiTelefonu, zMenu } from './podrobki';
 
 const kafelki = (page: Page) => page.getByRole('group', { name: 'Co robię w przerwie' });
 const kafelek = (page: Page, nazwa: string) => kafelki(page).getByRole('button', { name: nazwa, exact: true });
@@ -58,6 +58,89 @@ test('kafelki przerwy: tylko w Odpoczynku, duże, wybór zmienia się i zostaje,
 		'9:00–9:05 Przerwa 5 min · 🐕 Spacer z psem'
 	]);
 });
+
+test('okno ruchu: kafelki czekają na wersję treningu, po wyborze zostają także po przeładowaniu i w następnej przerwie', async ({ page }) => {
+	await podrobGranice(page, '2026-12-01T12:58:00', { bloki: false });
+	await page.goto('');
+	await etap(page, 'Przerwa', 'Freestyle');
+	await expect(kafelki(page)).toBeVisible();
+	await minie(page, 1);
+	await expect(kafelki(page)).toBeVisible();
+	await minie(page, 1);
+	await expect(page.locator('.nazwa-treningu')).toHaveText('Trening: siłowe · wybierz wersję');
+	await expect(kafelki(page)).toBeHidden();
+	await page.reload();
+	await expect(page.locator('.nazwa-treningu')).toBeVisible();
+	await expect(kafelki(page)).toBeHidden();
+	await przycisk(page, 'Awaria: 3 przekąski siłowe po południu').click();
+	await expect(kafelki(page)).toBeVisible();
+	await kafelek(page, 'Trening siłowy').click();
+	await expect(page.locator('[data-ruch]')).toHaveText('1×');
+	await page.reload();
+	await expect(kafelek(page, 'Trening siłowy')).toHaveAttribute('aria-pressed', 'true');
+	await minie(page, 10);
+	await przycisk(page, 'Stop').click();
+	await minie(page, 10);
+	await przycisk(page, 'Przerwa').click();
+	await expect(page.locator('.nazwa-treningu')).toBeVisible();
+	await expect(kafelki(page)).toBeVisible();
+});
+
+test('okno ruchu bez wyboru wersji: kafelki wracają z końcem okna', async ({ page }) => {
+	await podrobGranice(page, '2026-12-01T13:58:00', { bloki: false });
+	await page.goto('');
+	await etap(page, 'Przerwa', 'Freestyle');
+	await minie(page, 1);
+	await expect(kafelki(page)).toBeHidden();
+	await minie(page, 1);
+	await expect(kafelki(page)).toBeVisible();
+	await expect(page.locator('.trening')).toBeHidden();
+});
+
+test('kafelek wybrany przed oknem ruchu zostaje na ekranie i w zapisie; „bez treningu” z menu odsłania kafelki od razu', async ({ page }) => {
+	await podrobGranice(page, '2026-12-01T12:55:00', { bloki: false });
+	await page.goto('');
+	await etap(page, 'Przerwa', 'Freestyle');
+	await kafelek(page, 'Zmywarka').click();
+	await minie(page, 10);
+	await expect(page.locator('.nazwa-treningu')).toBeVisible();
+	await expect(kafelek(page, 'Zmywarka')).toHaveAttribute('aria-pressed', 'true');
+	await page.reload();
+	await expect(kafelek(page, 'Zmywarka')).toHaveAttribute('aria-pressed', 'true');
+	await przycisk(page, 'Stop').click();
+	await minie(page, 5);
+	await przycisk(page, 'Przerwa').click();
+	await expect(kafelki(page)).toBeHidden();
+	await zMenu(page, 'Trening dziś: siłowe');
+	await expect(page.locator('.trening')).toBeHidden();
+	await expect(kafelki(page)).toBeVisible();
+	await expect(kafelek(page, 'Zmywarka')).toHaveAttribute('aria-pressed', 'false');
+});
+
+for (const [rozmiar, paski] of [[{ width: 393, height: 852 }, PASKI_IPHONE_15], [{ width: 375, height: 667 }, PASKI_IPHONE_SE]] as const) {
+	test(`okno ruchu na ${rozmiar.width} × ${rozmiar.height} z ekranu początkowego: przed wyborem wersji i po nim ekran ma dokładnie wysokość telefonu, cele ≥ 44 px`, async ({ page }) => {
+		await page.setViewportSize(rozmiar);
+		await podrobGranice(page, '2026-12-01T13:05:00', { bloki: false });
+		await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { configurable: true, value: true }));
+		await page.goto('');
+		await udajPaskiTelefonu(page, paski);
+		await etap(page, 'Przerwa', 'Freestyle');
+		await minie(page, 1);
+		const uklad = async () => {
+			expect(await page.evaluate(() => [document.documentElement.scrollHeight, Math.round(document.querySelector('#glowny')!.getBoundingClientRect().height)])).toEqual([rozmiar.height, rozmiar.height]);
+			for (const cel of await page.locator('#glowny button:visible').all()) {
+				await expect(cel).toBeInViewport({ ratio: 1 });
+				const ramka = (await cel.boundingBox())!;
+				expect(Math.min(ramka.width, ramka.height)).toBeGreaterThanOrEqual(44);
+			}
+		};
+		await expect(kafelki(page)).toBeHidden();
+		await uklad();
+		await przycisk(page, 'Pełna: siłowe 30 min').click();
+		await expect(kafelki(page)).toBeVisible();
+		await uklad();
+	});
+}
 
 for (const [szerokosc, wysokosc, czcionka] of [[393, 659, 16], [393, 640, 16], [393, 568, 16], [393, 640, 20], [375, 480, 16], [393, 659, 17], [375, 480, 17]] as const) {
 	test(`kafelki na ${szerokosc} × ${wysokosc}, czcionka ${czcionka}: rzędy 5 i 4 z podpisami, każdy ≥ 44 px, nic nie nachodzi ani nie przewija przy najdłuższej propozycji`, async ({ page }) => {
