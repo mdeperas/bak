@@ -1,5 +1,6 @@
 import { dekoduj, kluczDnia, krotko, normalizuj, odcinkiDnia, type Stan } from './bak';
 import { bezWpisow, dekodujNawyki, dniNawykow, type Nawyki } from './nawyki';
+import { maPosilki, zPosilkami } from './posilki';
 
 export const PREFIKS = 'RYTM1:';
 export const MAKS_ZNAKOW = 3_000_000;
@@ -8,6 +9,7 @@ export interface Paczka {
 	stan: string;
 	dziennik?: string;
 	nawyki?: string;
+	posilki?: true;
 }
 
 export interface Wczytane {
@@ -15,6 +17,7 @@ export interface Wczytane {
 	paczka: Paczka;
 	stan: Stan;
 	nawyki?: Nawyki;
+	sprzedPosilkow?: true;
 }
 
 export type Odczyt = Wczytane | { ok: false; blad: string };
@@ -80,18 +83,28 @@ export function odczytaj(wklejone: string): Odczyt {
 	if (!stan || (w.nawyki !== undefined && !zNawykami?.nawyki)) return { ok: false, blad: BLEDY.ksztalt };
 	return {
 		ok: true,
-		paczka: { stan: w.stan, ...(w.dziennik === undefined ? {} : { dziennik: w.dziennik }), ...(zNawykami ? { nawyki: zNawykami.tekst } : {}) },
+		paczka: { stan: w.stan, ...(w.dziennik === undefined ? {} : { dziennik: w.dziennik }), ...(zNawykami ? { nawyki: zNawykami.tekst, ...(w.posilki === true ? { posilki: true as const } : {}) } : {}) },
 		stan,
-		...(zNawykami ? { nawyki: zNawykami.nawyki } : {})
+		...(zNawykami ? { nawyki: zNawykami.nawyki, ...(w.posilki === true ? {} : { sprzedPosilkow: true as const }) } : {})
 	};
 }
 
 const ileDni = (liczba: number) => `${liczba} ${liczba === 1 ? 'dzień' : 'dni'}`;
 
-export function opisNawykowPaczki(wPaczce: Nawyki | undefined, obecne: Nawyki): string {
-	if (wPaczce && !bezWpisow(wPaczce)) return `, czytanie i ruch: ${ileDni(dniNawykow(wPaczce).length)}`;
+type NawykiPaczki = Pick<Wczytane, 'nawyki' | 'sprzedPosilkow'>;
+
+export function nawykiPoWklejeniu({ nawyki, sprzedPosilkow }: NawykiPaczki, obecne: Nawyki): Nawyki {
+	if (!nawyki) return obecne;
+	return sprzedPosilkow ? zPosilkami(nawyki, obecne) : nawyki;
+}
+
+export function opisNawykowPaczki({ nawyki, sprzedPosilkow }: NawykiPaczki, obecne: Nawyki): string {
+	const posilkiZostaja = sprzedPosilkow && maPosilki(obecne);
+	const co = posilkiZostaja ? 'czytanie i ruch' : 'czytanie, ruch i posiłki';
+	const reszta = posilkiZostaja ? ', posiłki bez zmian' : '';
+	if (nawyki && !bezWpisow(nawyki)) return `, ${co}: ${ileDni(dniNawykow(nawyki).length)}${reszta}`;
 	if (bezWpisow(obecne)) return '';
-	return wPaczce ? ', czytanie i ruch: brak' : ', czytanie i ruch bez zmian';
+	return nawyki ? `, ${co}: brak${reszta}` : ', czytanie, ruch i posiłki bez zmian';
 }
 
 const dataKrotka = (klucz: string) => `${klucz.slice(8, 10)}.${klucz.slice(5, 7)}`;

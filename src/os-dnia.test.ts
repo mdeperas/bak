@@ -72,4 +72,26 @@ describe('oś dnia', () => {
 		expect(os).toMatchObject({ od: '14:00', do: '20:00' });
 		expect(os.kotwice.at(-1)).toEqual({ rodzaj: 'koniec', pozycja: 1, godzina: '20:00' });
 	});
+
+	it('posiłek w minucie startu i końca leży na osi, minutę obok już przed albo po, w kolejności czasu', () => {
+		const start = o(9, 10) + 32_000;
+		const s = zacznij(pustyStan(), 'praca', 0, start);
+		const posilki = osDnia(s, o(17, 30), u, [o(9, 9), o(9, 10), o(13, 10), o(17, 10), o(17, 11)]).posilki;
+		expect(posilki.map((p) => [p.godzina, p.miejsce])).toEqual([['9:09', 'przed'], ['9:10', 'na'], ['13:10', 'na'], ['17:10', 'na'], ['17:11', 'po']]);
+		expect(posilki.map((p) => p.pozycja)).toEqual([0, 0, expect.closeTo(0.5, 2), expect.closeTo(1, 2), 1]);
+	});
+
+	it('posiłki nie wydłużają osi ani nie zmieniają jej początku', () => {
+		const { posilki: _, ...bez } = osDnia(pustyStan(), o(8), u);
+		expect(osDnia(pustyStan(), o(8), u, [o(7), o(7, 30)])).toMatchObject(bez);
+	});
+
+	it('dzień bez pracy: posiłek z 7:00, 14:00 i 21:00 stoi przed osią, a zjedzony teraz na jej starcie', () => {
+		const miejsca = (teraz: number, posilek: number) => osDnia(pustyStan(), teraz, u, [posilek]).posilki[0].miejsce;
+		expect(miejsca(o(7), o(7))).toBe('przed');
+		for (const godzina of [14, 21]) {
+			expect(miejsca(o(godzina), o(godzina))).toBe('na');
+			expect(miejsca(o(godzina, 1), o(godzina))).toBe('przed');
+		}
+	});
 });

@@ -8,6 +8,8 @@ export interface Aktywnosc {
 	ruch: boolean;
 }
 
+export const ID_POSILKU = 'posilek';
+
 export const AKTYWNOSCI: readonly Aktywnosc[] = [
 	{ id: 'toaleta', znak: '🚽', nazwa: 'Toaleta', podpis: 'Toaleta', ruch: false },
 	{ id: 'zmywarka', znak: '🍽️', nazwa: 'Zmywarka', podpis: 'Zmywarka', ruch: false },
@@ -17,7 +19,7 @@ export const AKTYWNOSCI: readonly Aktywnosc[] = [
 	{ id: 'silowy', znak: '🏋️', nazwa: 'Trening siłowy', podpis: 'Siłowy', ruch: true },
 	{ id: 'bieg', znak: '🏃', nazwa: 'Bieg', podpis: 'Bieg', ruch: true },
 	{ id: 'pies', znak: '🐕', nazwa: 'Spacer z psem', podpis: 'Spacer', ruch: true },
-	{ id: 'posilek', znak: '🍳', nazwa: 'Obiad / posiłek', podpis: 'Posiłek', ruch: false }
+	{ id: ID_POSILKU, znak: '🍳', nazwa: 'Obiad / posiłek', podpis: 'Posiłek', ruch: false }
 ];
 
 export const aktywnoscWgId = (id: string | undefined) => AKTYWNOSCI.find((a) => a.id === id);

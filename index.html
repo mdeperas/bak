@@ -61,13 +61,16 @@
 					<span class="pozycja" data-pozycja="ruch">ruch <b data-ruch></b></span>
 					<span class="pusty-dzien">Dziś jeszcze nic</span>
 				</p>
-				<div class="os-dnia" role="img">
-					<div class="tor-dnia" aria-hidden="true">
-						<span class="odcinki-dnia"></span>
-						<span class="znaczniki-osi"></span>
-						<span class="teraz-dnia" hidden></span>
+				<div class="os-z-posilkami">
+					<div class="os-dnia" role="img">
+						<div class="tor-dnia" aria-hidden="true">
+							<span class="odcinki-dnia"></span>
+							<span class="znaczniki-osi"></span>
+							<span class="teraz-dnia" hidden></span>
+						</div>
+						<div class="podpisy-osi" aria-hidden="true"></div>
 					</div>
-					<div class="podpisy-osi" aria-hidden="true"></div>
+					<button type="button" class="otworz-posilki" data-akcja="posilki" aria-label="Posiłki dziś" aria-haspopup="dialog"></button>
 				</div>
 				<details class="bloki-dnia">
 					<summary><span class="nazwa-blokow">Bloki 90 min</span><span class="plan-dnia" hidden></span></summary>
@@ -168,6 +171,14 @@
 					</form>
 				</details>
 				<button type="button" class="przycisk-arkusza anuluj" data-akcja="zamknij-ruch">Zamknij</button>
+			</dialog>
+			<dialog class="arkusz okno-posilkow" id="posilki" aria-labelledby="posilki-tytul">
+				<h2 id="posilki-tytul">Posiłki dziś</h2>
+				<p class="brak-posilkow">Dziś bez posiłku</p>
+				<ul class="lista-posilkow" aria-label="Posiłki"></ul>
+				<p class="blad-posilku" role="alert"></p>
+				<button type="button" class="przycisk-arkusza zjadlem" data-akcja="zjadlem" autofocus>🍳 Zjadłem teraz</button>
+				<button type="button" class="przycisk-arkusza anuluj" data-akcja="zamknij-posilki">Zamknij</button>
 			</dialog>
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">
 				<form method="dialog">

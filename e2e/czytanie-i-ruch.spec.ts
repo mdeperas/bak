@@ -193,14 +193,14 @@ test('Przenieś dane: kopia niesie czytanie, stara paczka go nie kasuje, a zapas
 	await expect(przenies.getByRole('status').first()).toHaveText(/^Skopiowano/);
 	const kopia = (await schowek(page))!;
 
-	await wklej(zakoduj({ stan: JSON.stringify({ wersja: 1, dni: {} }) }), 'czytanie i ruch bez zmian');
+	await wklej(zakoduj({ stan: JSON.stringify({ wersja: 1, dni: {} }) }), 'czytanie, ruch i posiłki bez zmian');
 	expect(await zapis(page)).toEqual(przed);
-	await wklej(zakoduj({ stan: JSON.stringify({ wersja: 2, dni: {} }), nawyki: JSON.stringify(nawykiZCzytaniem('2026-12-30', 1)) }), 'czytanie i ruch: 1 dzień');
+	await wklej(zakoduj({ stan: JSON.stringify({ wersja: 2, dni: {} }), nawyki: JSON.stringify(nawykiZCzytaniem('2026-12-30', 1)) }), 'czytanie, ruch i posiłki: 1 dzień');
 	await expect(seria(page)).toHaveText('seria 1/7');
 	page.once('dialog', (d) => void d.accept());
 	await przenies.getByRole('button', { name: 'Przywróć poprzednie' }).click();
 	await expect(seria(page)).toHaveText('seria 3/7');
-	await wklej(kopia, 'czytanie i ruch: 3 dni');
+	await wklej(kopia, 'czytanie, ruch i posiłki: 3 dni');
 	expect(await zapis(page)).toEqual(przed);
 });
 

@@ -322,6 +322,20 @@ export function cofnijOdhaczenie(stan: Stan): Stan {
 
 export const aktywnoscEtapu = (stan: Stan) => stan.etap && aktywnoscPrzerwy(stan.dni[kluczDnia(liczonyOd(stan.etap))], stan.etap.start);
 
+export function poczatekCiaguPrzerw(stan: Stan): number | undefined {
+	const etap = stan.etap;
+	if (etap?.rodzaj !== 'przerwa') return undefined;
+	const wczesniejsze = dzien(stan, kluczDnia(etap.start))
+		.odcinki.filter((o) => o.start < etap.start)
+		.sort((a, b) => b.start - a.start);
+	let poczatek = etap.start;
+	for (const o of wczesniejsze) {
+		if (o.rodzaj !== 'przerwa' || poczatek - o.koniec >= MINUTA) break;
+		poczatek = o.start;
+	}
+	return poczatek;
+}
+
 export function wybierzAktywnosc(stan: Stan, id: string): Stan {
 	const etap = stan.etap;
 	if (etap?.rodzaj !== 'przerwa') return stan;

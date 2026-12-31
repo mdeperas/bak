@@ -1763,7 +1763,7 @@ body:has(.glowny:not([hidden])) {
 	position: relative;
 	height: 1.25rem;
 	color: var(--tekst-drugi);
-	font-size: min(0.8rem, 4.4vw);
+	font-size: min(0.8rem, 3.8vw);
 	font-weight: 700;
 	line-height: 1.25rem;
 	white-space: nowrap;
@@ -1775,18 +1775,19 @@ body:has(.glowny:not([hidden])) {
 }
 .znacznik-osi {
 	--kolor-znacznika: var(--przerwa-napis);
+	--polowa: 1px;
 	position: absolute;
 	top: 0;
 	bottom: -0.15rem;
-	width: 2px;
-	margin-left: -1px;
+	width: calc(2 * var(--polowa));
+	margin-left: calc(-1 * var(--polowa));
 	background: var(--kolor-znacznika);
 }
 .znacznik-osi::after {
 	content: '';
 	position: absolute;
 	bottom: 0;
-	left: min(1px, 1px + var(--lacznik));
+	left: min(var(--polowa), var(--polowa) + var(--lacznik));
 	width: max(var(--lacznik), -1 * var(--lacznik));
 	height: 2px;
 	background: var(--kolor-znacznika);
@@ -1794,12 +1795,35 @@ body:has(.glowny:not([hidden])) {
 .znacznik-osi[data-rodzaj='pelna'] {
 	--kolor-znacznika: var(--akcent-napis);
 }
+.znacznik-osi[data-rodzaj='posilek'] {
+	--kolor-znacznika: var(--akcent);
+	--polowa: 2px;
+	top: -0.15rem;
+	box-shadow: 0 0 0 1.5px var(--lcd);
+}
+.podpis-osi[data-rodzaj='posilek'],
+.podpis-osi[data-rodzaj='zacheta'] {
+	color: var(--akcent);
+}
 .podpis-osi[data-rodzaj='ruch'] {
 	color: var(--przerwa-napis);
 }
 .podpis-osi[data-rodzaj='koniec'],
 .podpis-osi[data-rodzaj='pelna'] {
 	color: var(--akcent-napis);
+}
+.os-z-posilkami {
+	position: relative;
+}
+.otworz-posilki {
+	position: absolute;
+	inset: auto 0 0.2rem;
+	height: 100%;
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 0.7rem;
+	background: none;
 }
 .plan-dnia {
 	color: var(--tekst-drugi);
@@ -1875,7 +1899,7 @@ body:has(.glowny:not([hidden])) {
 		height: 0.6rem;
 	}
 	.podpisy-osi {
-		font-size: min(0.7rem, 4.4vw);
+		font-size: min(0.7rem, 3.8vw);
 	}
 }
 
@@ -2004,12 +2028,63 @@ body:has(.glowny:not([hidden])) {
 		padding: 0 0.35rem;
 	}
 }
-.okno-ruchu {
+:is(.okno-ruchu, .okno-posilkow) {
 	max-height: calc(100dvh - 1.5rem - var(--inset-gory));
 	overflow-y: auto;
 }
 .okno-ruchu[open] {
 	display: grid;
+}
+.okno-posilkow[open] {
+	display: flex;
+	flex-direction: column;
+}
+.okno-posilkow > * {
+	flex: none;
+}
+.okno-posilkow > .lista-posilkow {
+	flex: 0 1 auto;
+	min-height: 3.5rem;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+}
+.okno-posilkow > .lista-posilkow:empty {
+	display: none;
+}
+.lista-posilkow li {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.35rem 0.6rem;
+	border-bottom: 1px solid var(--ramka);
+}
+.lista-posilkow input {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+.brak-posilkow,
+.blad-posilku {
+	margin: 0.4rem 0;
+	color: var(--tekst-drugi);
+	text-align: center;
+}
+.blad-posilku {
+	color: var(--praca-napis);
+	font-weight: 700;
+}
+.blad-posilku:empty {
+	display: none;
+}
+.przycisk-arkusza.zjadlem {
+	min-height: 4rem;
+	margin-top: 0.4rem;
+	background: var(--akcent);
+	color: #0b1a1e;
+	font-size: 1.2rem;
 }
 .wiersz-nawyku {
 	display: grid;
@@ -2064,7 +2139,7 @@ body:has(.glowny:not([hidden])) {
 	font-size: 0.85rem;
 	font-weight: 700;
 }
-.popraw-minuty input {
+:is(.popraw-minuty, .lista-posilkow) input {
 	width: 100%;
 	min-height: 2.75rem;
 	padding: 0 0.6rem;

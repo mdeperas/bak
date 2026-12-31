@@ -114,7 +114,7 @@ test('oś dnia to 8 h obecności od pierwszego zadania; czas po Stop przesuwa ko
 	await minie(page, 30);
 	await gleboka(page);
 	await minie(page, 10);
-	await expect(page.locator('.podpis-osi')).toHaveText(['9:00', '🏃 13:00', 'koniec 17:30']);
+	await expect(page.locator('.podpis-osi')).toHaveText(['9:00', '+ 🍳', '🏃 13:00', 'koniec 17:30']);
 	await expect(page.locator('.odcinek-dnia[data-rodzaj="nieobecnosc"]')).toHaveCount(1);
 });
 
@@ -124,7 +124,7 @@ test('bloki 90 min domyślnie zwinięte pod osią dnia, rozwinięcie zostaje po 
 	const bloki = page.getByRole('list', { name: 'Bloki' });
 	await expect(bloki).toBeHidden();
 	await expect(page.getByRole('img', { name: 'Oś dnia 10:00–18:00, teraz 10:00, ruch 13:00, koniec obecności 18:00' })).toBeVisible();
-	await expect(page.locator('.podpis-osi')).toHaveText(['10:00', '🏃 13:00', 'koniec 18:00']);
+	await expect(page.locator('.podpis-osi')).toHaveText(['10:00', '+ 🍳', '🏃 13:00', 'koniec 18:00']);
 	await page.locator('.bloki-dnia > summary').click();
 	await expect(bloki).toBeVisible();
 	await page.reload();

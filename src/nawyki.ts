@@ -10,10 +10,17 @@ export interface Sesja extends Przedzial {
 	rodzaj: RodzajStopera;
 }
 
+export interface Posilek {
+	o: number;
+	kafelek?: true;
+	stuknietyO?: number;
+}
+
 export interface DzienNawykow {
 	sesje: Sesja[];
 	korekty?: Partial<Record<RodzajStopera, number>>;
 	silowy?: true;
+	posilki?: Posilek[];
 }
 
 export interface Stoper {
@@ -36,10 +43,10 @@ export interface NawykiDnia {
 export const pusteNawyki = (): Nawyki => ({ wersja: 1, dni: {} });
 export const bezWpisow = (n: Nawyki) => Object.keys(n.dni).length === 0 && !n.stoper;
 
-function zDniem(n: Nawyki, klucz: string, zmiana: (d: DzienNawykow) => DzienNawykow): Nawyki {
+export function zDniem(n: Nawyki, klucz: string, zmiana: (d: DzienNawykow) => DzienNawykow): Nawyki {
 	const d = zmiana(n.dni[klucz] ?? { sesje: [] });
 	const { [klucz]: _, ...inne } = n.dni;
-	const pusty = d.sesje.length === 0 && !d.korekty && !d.silowy;
+	const pusty = d.sesje.length === 0 && !d.korekty && !d.silowy && !d.posilki;
 	return { ...n, dni: pusty ? inne : { ...inne, [klucz]: d } };
 }
 
@@ -109,7 +116,9 @@ const liczba = (w: unknown): w is number => typeof w === 'number' && Number.isFi
 const rodzajStopera = (w: unknown): w is RodzajStopera => RODZAJE_STOPERA.includes(w as RodzajStopera);
 const sesja = (w: unknown) => obiekt(w) && rodzajStopera(w.rodzaj) && liczba(w.start) && liczba(w.koniec) && w.koniec >= w.start;
 const korekty = (w: unknown) => w === undefined || (obiekt(w) && Object.entries(w).every(([rodzaj, ms]) => rodzajStopera(rodzaj) && liczba(ms)));
-const dzien = (w: unknown) => obiekt(w) && Array.isArray(w.sesje) && w.sesje.every(sesja) && korekty(w.korekty) && (w.silowy === undefined || w.silowy === true);
+const posilek = (w: unknown) => obiekt(w) && liczba(w.o) && (w.kafelek === undefined || w.kafelek === true) && (w.stuknietyO === undefined || liczba(w.stuknietyO));
+const posilki = (w: unknown) => w === undefined || (Array.isArray(w) && w.every(posilek));
+const dzien = (w: unknown) => obiekt(w) && Array.isArray(w.sesje) && w.sesje.every(sesja) && korekty(w.korekty) && (w.silowy === undefined || w.silowy === true) && posilki(w.posilki);
 const stoper = (w: unknown) => w === undefined || (obiekt(w) && rodzajStopera(w.rodzaj) && liczba(w.start));
 
 export function dekodujNawyki(tekst: string | null): Nawyki | undefined {

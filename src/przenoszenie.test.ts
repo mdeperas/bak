@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dekoduj, pustyStan, wstrzymaj, zacznij, zatrzymaj, type Stan } from './bak';
 import { przelaczSilowy, przelaczStoper, pusteNawyki } from './nawyki';
-import { BLEDY, MAKS_ZNAKOW, opisDanych, opisNawykowPaczki, odczytaj, PREFIKS, zakoduj } from './przenoszenie';
+import { dodajPosilek } from './posilki';
+import { BLEDY, MAKS_ZNAKOW, nawykiPoWklejeniu, opisDanych, opisNawykowPaczki, odczytaj, PREFIKS, zakoduj, type Paczka } from './przenoszenie';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -99,9 +100,27 @@ describe('przenoszenie danych', () => {
 
 	it('opis paczki mówi, co stanie się z czytaniem i ruchem', () => {
 		const pelne = przelaczStoper(przelaczSilowy(pusteNawyki(), o(9, 0, 29)), 'bieg', o(9));
-		expect(opisNawykowPaczki(pelne, pusteNawyki())).toBe(', czytanie i ruch: 2 dni');
-		expect(opisNawykowPaczki(undefined, pelne)).toBe(', czytanie i ruch bez zmian');
-		expect(opisNawykowPaczki(pusteNawyki(), pelne)).toBe(', czytanie i ruch: brak');
-		expect(opisNawykowPaczki(undefined, pusteNawyki())).toBe('');
+		expect(opisNawykowPaczki({ nawyki: pelne }, pusteNawyki())).toBe(', czytanie, ruch i posiłki: 2 dni');
+		expect(opisNawykowPaczki({}, pelne)).toBe(', czytanie, ruch i posiłki bez zmian');
+		expect(opisNawykowPaczki({ nawyki: pusteNawyki() }, pelne)).toBe(', czytanie, ruch i posiłki: brak');
+		expect(opisNawykowPaczki({}, pusteNawyki())).toBe('');
+	});
+
+	it('paczka z apki bez posiłków zostawia posiłki z urządzenia, nowa zastępuje je swoimi', () => {
+		const stan = JSON.stringify(pustyStan());
+		const tutaj = dodajPosilek(pusteNawyki(), o(9));
+		const zPaczki = przelaczSilowy(pusteNawyki(), o(10));
+		const wczytaj = (paczka: Paczka) => {
+			const wynik = odczytaj(zakoduj(paczka));
+			if (!wynik.ok) throw new Error(wynik.blad);
+			return wynik;
+		};
+		const stara = wczytaj({ stan, nawyki: JSON.stringify(zPaczki) });
+		expect(nawykiPoWklejeniu(stara, tutaj)).toEqual(dodajPosilek(zPaczki, o(9)));
+		expect(opisNawykowPaczki(stara, tutaj)).toBe(', czytanie i ruch: 1 dzień, posiłki bez zmian');
+		const nowa = wczytaj({ stan, nawyki: JSON.stringify(zPaczki), posilki: true });
+		expect(nawykiPoWklejeniu(nowa, tutaj)).toEqual(zPaczki);
+		expect(nawykiPoWklejeniu(wczytaj({ stan }), tutaj)).toBe(tutaj);
+		expect(nawykiPoWklejeniu(wczytaj({ stan, nawyki: JSON.stringify(tutaj), posilki: true }), zPaczki)).toEqual(tutaj);
 	});
 });

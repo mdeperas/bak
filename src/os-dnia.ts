@@ -1,6 +1,8 @@
 import { koniecLiczenia, kluczDnia, normalizuj, odcinkiDnia, pauzyDnia, type Rodzaj, type Stan } from './bak';
 import { chwilaDnia, treningDnia, type Ustawienia } from './dzien';
 import { obecnosc, OBECNOSC_MS, type Obecnosc } from './obecnosc';
+import { poczatekMinuty } from './stoper';
+import { godzina } from './szczegoly';
 
 export interface SegmentOsi {
 	rodzaj: Rodzaj | 'nieobecnosc';
@@ -15,21 +17,23 @@ export interface KotwicaOsi {
 	godzina: string;
 }
 
+export interface PosilekOsi {
+	miejsce: 'przed' | 'na' | 'po';
+	pozycja: number;
+	godzina: string;
+}
+
 export interface OsDnia {
 	od: string;
 	do: string;
 	segmenty: SegmentOsi[];
 	teraz?: number;
 	kotwice: KotwicaOsi[];
+	posilki: PosilekOsi[];
 	obecnosc?: Pick<Obecnosc, 'obecnoscMs' | 'pelna'>;
 }
 
-const hhmm = (ms: number) => {
-	const d = new Date(ms);
-	return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
-
-export function osDnia(surowy: Stan, teraz: number, u: Ustawienia): OsDnia {
+export function osDnia(surowy: Stan, teraz: number, u: Ustawienia, posilki: readonly number[] = []): OsDnia {
 	const stan = normalizuj(surowy, teraz);
 	const klucz = kluczDnia(teraz);
 	const odcinki = odcinkiDnia(stan, klucz, teraz);
@@ -46,16 +50,18 @@ export function osDnia(surowy: Stan, teraz: number, u: Ustawienia): OsDnia {
 	const kotwice: KotwicaOsi[] = [];
 	const ruch = chwilaDnia(teraz, u.oknoRuchu.od);
 	if (treningDnia(teraz, u, stan.dni[klucz]?.trening) !== 'brak' && ruch >= poczatek && ruch <= koniec) kotwice.push({ rodzaj: 'ruch', pozycja: pozycja(ruch), godzina: u.oknoRuchu.od });
-	kotwice.push({ rodzaj: obecnoscDnia?.pelna ? 'pelna' : 'koniec', pozycja: pozycja(koniec), godzina: hhmm(koniec) });
+	kotwice.push({ rodzaj: obecnoscDnia?.pelna ? 'pelna' : 'koniec', pozycja: pozycja(koniec), godzina: godzina(koniec) });
+	const miejsce = (o: number): PosilekOsi['miejsce'] => (o < poczatekMinuty(poczatek) ? 'przed' : o > koniec ? 'po' : 'na');
 	return {
-		od: hhmm(poczatek),
-		do: hhmm(koniec),
+		od: godzina(poczatek),
+		do: godzina(koniec),
 		segmenty: [
 			...(obecnoscDnia?.nieobecnosci ?? []).map((n) => segment('nieobecnosc', n.start, n.koniec)),
 			...odcinki.map((o, i) => segment(o.rodzaj, o.start, o.koniec, i === ostatni && !!etap && !etap.pauzaOd && o.koniec >= teraz))
 		],
 		...(teraz >= poczatek && teraz <= koniec ? { teraz: pozycja(teraz) } : {}),
 		kotwice,
+		posilki: posilki.map((o) => ({ miejsce: miejsce(o), pozycja: pozycja(o), godzina: godzina(o) })),
 		...(obecnoscDnia ? { obecnosc: { obecnoscMs: obecnoscDnia.obecnoscMs, pelna: obecnoscDnia.pelna } } : {})
 	};
 }

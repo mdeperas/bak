@@ -3,7 +3,7 @@ import { gleboka, minie, podrobGranice, przycisk, udajPaskiTelefonu } from './po
 
 const PIATEK_TRENINGOWY = '2026-12-11';
 const MIN_ODSTEP_PX = 6;
-const podpisy = (page: Page) => page.locator('.podpis-osi');
+const podpisy = (page: Page) => page.locator('.podpis-osi:not([data-rodzaj="zacheta"])');
 
 const pomiarOsi = (page: Page) =>
 	page.evaluate(() => {
@@ -12,7 +12,7 @@ const pomiarOsi = (page: Page) =>
 		const r = znacznik?.getBoundingClientRect();
 		return {
 			tor: { left: tor.left, right: tor.right, width: tor.width },
-			etykiety: [...document.querySelectorAll<HTMLElement>('.podpis-osi')]
+			etykiety: [...document.querySelectorAll<HTMLElement>('.podpis-osi:not([hidden])')]
 				.map((e) => ({ rodzaj: e.dataset.rodzaj!, tekst: e.textContent!, left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right, font: parseFloat(getComputedStyle(e).fontSize) }))
 				.sort((a, b) => a.left - b.left),
 			ruch: znacznik && r ? { x: r.left + r.width / 2, koniecLacznika: r.left + r.width / 2 + parseFloat(znacznik.style.getPropertyValue('--lacznik')), widoczny: r.width > 0 && r.height > 0 } : undefined,

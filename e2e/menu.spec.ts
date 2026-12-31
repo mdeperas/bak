@@ -58,7 +58,7 @@ test('menu: trening dziś przełącza rodzaj, reset z potwierdzeniem, Tydzień i
 		void d.dismiss();
 	});
 	await zMenu(page, 'Resetuj dzień');
-	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, czytanie, ruch i siłowy znikną, razem z trwającym etapem i dzisiejszym stoperem.');
+	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, czytanie, ruch, siłowy i posiłki znikną, razem z trwającym etapem i dzisiejszym stoperem.');
 	await expect(sumaPracy(page)).toHaveText('0:01');
 	page.once('dialog', (d) => void d.accept());
 	await zMenu(page, 'Resetuj dzień');

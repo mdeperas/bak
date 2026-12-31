@@ -1,6 +1,7 @@
 import type { Rodzaj } from './bak';
 
 export const MINUTA = 60_000;
+export const poczatekMinuty = (ms: number) => Math.floor(ms / MINUTA) * MINUTA;
 export const FREESTYLE = 0;
 export const PRZYPOMNIENIE_MIN: Record<Rodzaj, number> = { praca: 75, plytka: 60, przerwa: 10 };
 
