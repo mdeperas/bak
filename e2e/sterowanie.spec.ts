@@ -102,7 +102,7 @@ test('Płytka ze starego zapisu dalej liczy się i widać ją w Tygodniu, Głęb
 	await expect(page.locator('.nazwa')).toHaveText('Głęboka');
 	await expect(page.locator('[data-suma="plytka"]')).toHaveText('0:12');
 	await zMenu(page, 'Tydzień');
-	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 0:00 · płytka 0:12');
+	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 0:00 płytka 0:12');
 	await expect(page.locator('.legenda-plytkiej')).toBeVisible();
 	await przycisk(page, 'Wróć').click();
 	await przycisk(page, 'Co robią przyciski').click();

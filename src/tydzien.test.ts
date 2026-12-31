@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { odhaczPrzerwe, pustyStan, ustawOknoRuchu, wybierzAktywnosc, zacznij, zatrzymaj, zmienDlugoscPrzerwy, type Stan } from './bak';
 import { DOMYSLNE_USTAWIENIA } from './dzien';
 import { poprawMinuty, przelaczSilowy, przelaczStoper, pusteNawyki, zatrzymajStoper, type Nawyki, type RodzajStopera } from './nawyki';
-import { opisNawykow, opisSumy, sumaNawykow, tydzienRazem } from './tydzien';
+import { opisSumy, pozycjeNawykow, sumaNawykow, tydzienRazem } from './tydzien';
 
 const min = 60_000;
 const o = (dzien: number, godzina: number, minuta = 0) => new Date(2026, 11, dzien, godzina, minuta).getTime();
@@ -22,8 +22,8 @@ describe('tydzień z czytaniem i ruchem', () => {
 		const dni = razem(pustyStan(), n, o(34, 22));
 		expect(dni.map((d) => d.klucz)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
 		expect(opisSumy(sumaNawykow(dni))).toEqual({ czytanie: 'Czytanie: 1:00 · cel 2/7 dni', ruch: 'Bieg: 0:40 · rower: 0:00 · siłowy 2/2' });
-		expect(opisNawykow(dni[0])).toBe('czytanie 30/30 min · bieg 20 min · siłowy ✓');
-		expect(opisNawykow(dni[1])).toBe('');
+		expect(pozycjeNawykow(dni[0])).toEqual(['czytanie 30/30 min', 'bieg 20 min', 'siłowy ✓']);
+		expect(pozycjeNawykow(dni[1])).toEqual([]);
 	});
 
 	it('każdy dzień pokazuje cel, który wtedy obowiązywał', () => {

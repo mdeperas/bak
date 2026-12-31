@@ -87,6 +87,31 @@ test('✕ zaraz po zmianie godziny usuwa ten sam wiersz, choć kolejność się 
 	expect(await posilki(page)).toEqual([{ o: o('09:00') }, { o: o('12:00') }]);
 });
 
+test('wiersze nie przestawiają się między wciśnięciem a puszczeniem ✕: znika wskazany posiłek, żaden inny', async ({ page }) => {
+	await podrobGranice(page, `${DZIS}T13:20:00`);
+	await zasiej(page, zPosilkami(['09:00', '12:00', '13:00']));
+	await page.goto('');
+	await otworz(page);
+	await page.clock.pauseAt(o('13:21'));
+	await pola(page).nth(2).fill('08:00');
+	await usun(page, '13:00').hover();
+	await page.mouse.down();
+	await page.clock.runFor(500);
+	expect(await posilki(page)).toEqual([{ o: o('08:00') }, { o: o('09:00') }, { o: o('12:00') }]);
+	await page.mouse.up();
+	await page.clock.runFor(500);
+	expect(await posilki(page)).toEqual([{ o: o('09:00') }, { o: o('12:00') }]);
+	expect(await wartosci(page)).toEqual(['09:00', '12:00']);
+
+	await pola(page).nth(1).fill('07:00');
+	await usun(page, '12:00').hover();
+	await page.mouse.down();
+	await okno(page).getByRole('heading').hover();
+	await page.mouse.up();
+	await page.clock.runFor(500);
+	expect(await wartosci(page)).toEqual(['07:00', '09:00']);
+});
+
 test('✕ po zmianie na zajętą godzinę zostawia wpis, który już tam był', async ({ page }) => {
 	await podrobGranice(page, `${DZIS}T13:20:00`);
 	await zasiej(page, zPosilkami(['09:00', '12:00', '13:00']));

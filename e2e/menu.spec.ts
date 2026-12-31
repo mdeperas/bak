@@ -99,3 +99,18 @@ for (const szerokosc of [393, 375]) {
 		}
 	});
 }
+
+test('Ustawienia: ✕ kroku rytuału działa od razu po wpisaniu godziny w innym polu', async ({ page }) => {
+	await podrobGranice(page, '2026-12-31T08:40:00');
+	await page.goto('');
+	await zMenu(page, 'Ustawienia');
+	const domkniecie = page.locator('[data-ustawienie="domkniecie"]');
+	const kroki = page.locator('.kroki-rytualu li');
+	const przed = await kroki.count();
+	await domkniecie.focus();
+	await page.keyboard.press('ArrowUp');
+	await przycisk(page, 'Usuń krok 1').click();
+	await expect(kroki).toHaveCount(przed - 1);
+	await expect(domkniecie).toHaveValue('17:30');
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bak.ustawienia')!).domkniecie)).toBe('17:30');
+});

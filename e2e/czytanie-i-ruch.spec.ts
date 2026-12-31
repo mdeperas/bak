@@ -139,7 +139,7 @@ test('okno ruchu: bieg przełącza się na rowerek, siłowy odhacza się i cofa,
 	await zMenu(page, 'Tydzień');
 	await expect(page.getByText('Czytanie: 0:00 · cel 0/7 dni')).toBeVisible();
 	await expect(page.getByText('Bieg: 0:15 · rower: 0:10 · siłowy 1/2')).toBeVisible();
-	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').nth(3)).toContainText('bieg 15 min · rower 10 min · siłowy ✓');
+	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').nth(3)).toContainText('bieg 15 min rower 10 min siłowy ✓');
 	await przycisk(page, 'Eksport').click();
 	await expect.poll(async () => (await udostepnione(page)).length).toBe(1);
 	const dane = JSON.parse((await udostepnione(page))[0].tekst);

@@ -95,3 +95,23 @@ test('podsumowanie dnia, podpisy osi i „Bloki”: napisy i liczby co najmniej 
 		}
 	}
 });
+
+test('pola w Ustawieniach i oknach: ramka co najmniej 3:1 na tle pola', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	const sprawdzPola = async (pola: Locator) => {
+		expect(await pola.count()).toBeGreaterThan(0);
+		for (const pole of await pola.all()) {
+			const w = await wyglad(pole);
+			expect(w.kontrastRamki).toBeGreaterThanOrEqual(3);
+		}
+	};
+	await zMenu(page, 'Popraw czas bloku');
+	await sprawdzPola(page.getByRole('dialog').locator('select, input'));
+	await przycisk(page, 'Anuluj').click();
+	await zMenu(page, 'Przenieś dane');
+	await sprawdzPola(page.getByRole('dialog').locator('textarea:visible'));
+	await przycisk(page, 'Zamknij').click();
+	await zMenu(page, 'Ustawienia');
+	await sprawdzPola(page.locator('#ustawienia :is(select, input:not([type="checkbox"]))'));
+});

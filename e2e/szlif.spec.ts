@@ -1,0 +1,90 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { etap, gleboka, minie, PASKI_IPHONE_SE, pasek, podrobGranice, przycisk, udajPaskiTelefonu, zMenu } from './podrobki';
+
+const MALY_TELEFON = { width: 375, height: 667 };
+
+const odstepNapisu = (przycisk: Locator) =>
+	przycisk.evaluate((p) => {
+		const ramka = p.getBoundingClientRect();
+		const zakres = document.createRange();
+		const boki = [...p.children].flatMap((e) => {
+			zakres.selectNodeContents(e);
+			const { left, right } = zakres.getBoundingClientRect();
+			return [left - ramka.left, ramka.right - right];
+		});
+		return Math.min(...boki);
+	});
+
+async function zapiszTydzien(page: Page) {
+	await page.addInitScript(() => {
+		const o = (godzina: string) => new Date(`2026-12-01T${godzina}:00+01:00`).getTime();
+		const odcinki = [{ rodzaj: 'praca', minuty: 0, start: o('08:40'), koniec: o('12:40') }];
+		localStorage.setItem('bak.stan', JSON.stringify({ wersja: 2, dni: { '2026-12-01': { odcinki, dolewki: 0, oknoRuchu: 'pol', zmeczenie: 4 } } }));
+		localStorage.setItem('bak.nawyki', JSON.stringify({ wersja: 1, dni: { '2026-12-01': { sesje: [{ rodzaj: 'czytanie', start: o('07:00'), koniec: o('07:12') }], silowy: true } } }));
+	});
+}
+
+test('okna otwierają się z fokusem na tytule, bez obwódki na pierwszym przycisku', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T09:00:00');
+	await page.goto('');
+	const sprawdz = async (nazwa: string, zamknij: string) => {
+		const tytul = page.getByRole('dialog', { name: nazwa }).getByRole('heading', { name: nazwa });
+		await expect(tytul).toBeFocused();
+		await expect(tytul).toHaveCSS('outline-style', 'none');
+		await page.getByRole('dialog', { name: nazwa }).getByRole('button', { name: zamknij, exact: true }).click();
+	};
+	await przycisk(page, 'Co robią przyciski').click();
+	await sprawdz('Dwa rodzaje czasu', 'Rozumiem');
+	await przycisk(page, 'Ruch').click();
+	await sprawdz('Czytanie i ruch', 'Zamknij');
+	await zMenu(page, 'Przenieś dane');
+	await sprawdz('Przenieś dane', 'Zamknij');
+	await zMenu(page, 'Popraw czas bloku');
+	await sprawdz('Popraw czas bloku', 'Anuluj');
+	await gleboka(page);
+	await minie(page, 10);
+	await pasek(page, 1).click();
+	await sprawdz('Blok 1', 'Szczegóły');
+	await sprawdz('Blok 1', 'Zamknij');
+});
+
+test('Tydzień na 375 × 667: sumy i początek listy dni bez przewijania, żaden wpis nie łamie się w środku', async ({ page }) => {
+	await page.setViewportSize(MALY_TELEFON);
+	await podrobGranice(page, '2026-12-01T17:00:00');
+	await zapiszTydzien(page);
+	await page.goto('');
+	await udajPaskiTelefonu(page, PASKI_IPHONE_SE);
+	await zMenu(page, 'Tydzień');
+	const wiersze = page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem');
+	await expect(wiersze.nth(1)).toHaveText('Wt głęboka 4:00 ruch 1× czytanie 12/30 min siłowy ✓ zmęczenie 4/5');
+	for (const e of [page.locator('.suma'), ...(await page.locator('.suma-nawykow').all()), wiersze.nth(1)]) await expect(e).toBeInViewport({ ratio: 1 });
+	const linieWpisow = await wiersze.nth(1).locator('.wpisy-dnia > span').evaluateAll((wpisy) =>
+		wpisy.map((w) => {
+			const zakres = document.createRange();
+			zakres.selectNodeContents(w);
+			return zakres.getClientRects().length;
+		})
+	);
+	expect(linieWpisow).toEqual([1, 1, 1, 1, 1]);
+});
+
+test('375 × 667: najdłuższe napisy kafelków i wersji treningu mają luz do ramki', async ({ page }) => {
+	await page.setViewportSize(MALY_TELEFON);
+	await podrobGranice(page, '2026-12-01T13:05:00', { bloki: false });
+	await page.goto('');
+	await etap(page, 'Przerwa', 'Freestyle');
+	expect(await odstepNapisu(przycisk(page, 'Pół gwizdka: 3 serie'))).toBeGreaterThanOrEqual(8);
+	await przycisk(page, 'Pół gwizdka: 3 serie').click();
+	for (const nazwa of ['Zmywarka', 'Prysznic', 'Toaleta']) expect(await odstepNapisu(przycisk(page, nazwa)), nazwa).toBeGreaterThanOrEqual(4);
+});
+
+test('375 × 667: zwinięte „Bloki” dają się trafić na wysokości ≥ 44 px, także tuż pod kartą dnia', async ({ page }) => {
+	await page.setViewportSize(MALY_TELEFON);
+	await podrobGranice(page, '2026-11-30T09:00:00', { bloki: false });
+	await page.goto('');
+	const trafialne = await page.locator('.bloki-dnia > summary').evaluate((s) => {
+		const { left, width, top } = s.getBoundingClientRect();
+		return Array.from({ length: 70 }, (_, y) => document.elementFromPoint(left + width / 4, top - 10 + y)).filter((e) => e && s.contains(e)).length;
+	});
+	expect(trafialne).toBeGreaterThanOrEqual(44);
+});

@@ -152,7 +152,7 @@ test('domknięcie dnia: podsumowanie i zmęczenie, bez progów kroków i pola �
 	await przycisk(page, 'Gotowe').click();
 	await expect(page.locator('.domknij-dzien')).toBeHidden();
 	await zMenu(page, 'Tydzień');
-	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 0:35 · zmęczenie 3/5');
+	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 0:35 zmęczenie 3/5');
 });
 
 test('ustawienia: godziny i rytuał zapisują się, menu przerw można dopisać', async ({ page }) => {

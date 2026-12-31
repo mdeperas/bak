@@ -8,6 +8,7 @@
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="Rytm pracy" />
 		<title>Rytm pracy</title>
+		<meta name="description" content="Zegar pracy: głęboka praca, odpoczynek i ruch w jednym rytmie dnia." />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="icon" type="image/png" sizes="32x32" href="/ikona-32.png" />
 		<link rel="apple-touch-icon" sizes="180x180" href="/ikona-180.png" />
@@ -146,10 +147,10 @@
 			<p class="instalacja" hidden>Instalacja: Udostępnij → Do ekranu początkowego</p>
 			<dialog class="korekta pomoc-okno" id="pomoc" aria-labelledby="pomoc-tytul">
 				<form method="dialog">
-					<h2 id="pomoc-tytul">Dwa rodzaje czasu</h2>
-					<p><b class="znak-praca">● Głęboka</b> — praca w skupieniu. Startuje od razu, bez minut: po 75 min jeden cichy ton, czas na odpoczynek.</p>
-					<p><b class="znak-przerwa">● Odpoczynek/ruch</b> — przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu dolicza „ruch” w podsumowaniu dnia.</p>
-					<p><b class="znak-czytanie">📖 Czytanie, 🏃 ruch</b> — osobne stopery, poza pracą i 8 h. Cel czytania: 30 min dziennie, po 7 dniach z rzędu +5 min.</p>
+					<h2 id="pomoc-tytul" tabindex="-1">Dwa rodzaje czasu</h2>
+					<p><b class="znak-praca">Głęboka</b>: praca w skupieniu. Startuje od razu, bez minut: po 75 min jeden cichy ton, czas na odpoczynek.</p>
+					<p><b class="znak-przerwa">Odpoczynek/ruch</b>: przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu dolicza „ruch” w podsumowaniu dnia.</p>
+					<p><b class="znak-czytanie">📖 Czytanie, 🏃 ruch</b>: osobne stopery, poza pracą i 8 h. Cel czytania: 30 min dziennie, po 7 dniach z rzędu +5 min.</p>
 					<p>Jeden stuk przełącza rodzaj. ■ kończy etap. Dzień zamykasz przez „Domknij dzień”.</p>
 					<div class="korekta-przyciski">
 						<button type="submit" class="maly zatwierdz" value="zamknij">Rozumiem</button>
@@ -157,7 +158,7 @@
 				</form>
 			</dialog>
 			<dialog class="arkusz okno-ruchu" id="ruch" aria-labelledby="ruch-tytul">
-				<h2 id="ruch-tytul">Czytanie i ruch</h2>
+				<h2 id="ruch-tytul" tabindex="-1">Czytanie i ruch</h2>
 				<div class="stopery"></div>
 				<div class="wiersz-nawyku">
 					<b>🏋️ Siłowy</b>
@@ -185,7 +186,7 @@
 			</dialog>
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">
 				<form method="dialog">
-					<h2 id="arkusz-tytul"></h2>
+					<h2 id="arkusz-tytul" tabindex="-1"></h2>
 					<button type="submit" class="przycisk-arkusza" value="szczegoly">Szczegóły</button>
 					<button type="submit" class="przycisk-arkusza" value="wykonany">Oznacz jako wykonany</button>
 					<button type="submit" class="przycisk-arkusza" value="popraw">Popraw czas…</button>
@@ -195,7 +196,7 @@
 			</dialog>
 			<dialog class="arkusz szczegoly" id="szczegoly-bloku" aria-labelledby="szczegoly-tytul">
 				<form method="dialog">
-					<h2 id="szczegoly-tytul"></h2>
+					<h2 id="szczegoly-tytul" tabindex="-1"></h2>
 					<dl class="podsumowanie-bloku">
 						<div><dt>Start</dt><dd data-pole="start"></dd></div>
 						<div><dt>Koniec</dt><dd data-pole="koniec"></dd></div>
@@ -210,7 +211,7 @@
 			</dialog>
 			<dialog class="korekta" id="korekta" aria-labelledby="korekta-tytul">
 				<form method="dialog">
-					<h2 id="korekta-tytul">Popraw czas bloku</h2>
+					<h2 id="korekta-tytul" tabindex="-1">Popraw czas bloku</h2>
 					<label>Blok <select name="blok"></select></label>
 					<label>Praca w bloku (min) <input name="zrobione" type="number" inputmode="numeric" min="0" max="90" step="1" required /></label>
 					<p class="wynik-przenoszenia" data-rodzaj="blad" role="alert"></p>
@@ -222,7 +223,7 @@
 			</dialog>
 			<dialog class="korekta przenies" id="przenies" aria-labelledby="przenies-tytul">
 				<form method="dialog">
-					<h2 id="przenies-tytul">Przenieś dane</h2>
+					<h2 id="przenies-tytul" tabindex="-1">Przenieś dane</h2>
 					<p class="opis-przenoszenia">Na tym urządzeniu: <span data-pole="tutaj"></span></p>
 					<button type="button" class="maly zatwierdz" data-przenies="kopiuj">Kopiuj dane</button>
 					<p class="wynik-przenoszenia" data-pole="wynik-kopii" role="status"></p>

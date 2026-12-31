@@ -53,8 +53,6 @@ export function pozycjeNawykow(d: DzienRazem): string[] {
 	].filter((p): p is string => !!p);
 }
 
-export const opisNawykow = (d: DzienRazem) => pozycjeNawykow(d).join(' · ');
-
 export const opisSumy = ({ nawyki, dniCzytania, silowe }: SumaNawykow) => ({
 	czytanie: `Czytanie: ${krotko(nawyki.czytanie)} · cel ${dniCzytania}/7 dni`,
 	ruch: `Bieg: ${krotko(nawyki.bieg)} · rower: ${krotko(nawyki.rower)} · siłowy ${silowe}/${CEL_SILOWYCH}`

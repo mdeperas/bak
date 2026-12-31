@@ -23,7 +23,7 @@ import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 import { wyspa } from './wyspa';
 import { ustawNapis } from './napis';
 import { bezWpisow, dekodujNawyki, normalizujNawyki, poprawMinuty, przelaczSilowy, przelaczStoper, pusteNawyki, wyzerujNawykiDnia, zatrzymajStoper, type Nawyki, type RodzajStopera } from './nawyki';
-import { opisNawykow, opisSumy, pozycjeNawykow, sumaNawykow, tydzienRazem, type DzienRazem } from './tydzien';
+import { opisSumy, pozycjeNawykow, sumaNawykow, tydzienRazem, type DzienRazem } from './tydzien';
 import { widokNawykow } from './widok-nawykow';
 import { dodajPosilek, poprawPosilek, posilekZKafelka, posilkiDnia, usunPosilek } from './posilki';
 import { widokPosilkow } from './widok-posilkow';
@@ -674,9 +674,9 @@ function rysujGlowny(teraz: number) {
 	animujZdarzenia(stan.etap, !!etap && etap.zostalo === 0, w.bloki);
 }
 
-const opisZmeczenia = (d: DzienRazem) => (d.zmeczenie === undefined ? '' : ` · zmęczenie ${d.zmeczenie}/5`);
+const opisZmeczenia = (d: DzienRazem) => (d.zmeczenie === undefined ? '' : `zmęczenie ${d.zmeczenie}/5`);
 const opisPlytkiej = (plytkaMs: number, format: (ms: number) => string, separator: string) => (plytkaMs > 0 ? `${separator}płytka ${format(plytkaMs)}` : '');
-const opisRuchu = (d: DzienRazem) => (d.ruch.razy > 0 ? ` · ruch ${d.ruch.razy}×${d.ruch.ms >= MINUTA ? ` ${Math.round(d.ruch.ms / MINUTA)} min` : ''}` : '');
+const opisRuchu = (d: DzienRazem) => (d.ruch.razy > 0 ? `ruch ${d.ruch.razy}×${d.ruch.ms >= MINUTA ? ` ${Math.round(d.ruch.ms / MINUTA)} min` : ''}` : '');
 
 function wierszDnia(d: DzienRazem, i: number, dzisiaj: string) {
 	const li = document.createElement('li');
@@ -687,8 +687,14 @@ function wierszDnia(d: DzienRazem, i: number, dzisiaj: string) {
 		li.append(nazwaDnia, ' —');
 		return li;
 	}
-	const nawykiDnia = opisNawykow(d);
-	li.append(nazwaDnia, ` głęboka ${krotko(d.praca)}${opisPlytkiej(d.plytka, krotko, ' · ')}${opisRuchu(d)}${nawykiDnia && ` · ${nawykiDnia}`}${opisZmeczenia(d)}`);
+	const wpisy = [`głęboka ${krotko(d.praca)}`, opisPlytkiej(d.plytka, krotko, ''), opisRuchu(d), ...pozycjeNawykow(d), opisZmeczenia(d)].filter(Boolean);
+	const opis = element('wpisy-dnia');
+	for (const tekst of wpisy) {
+		const wpis = document.createElement('span');
+		wpis.textContent = tekst;
+		opis.append(wpis, ' ');
+	}
+	li.append(nazwaDnia, ' ', opis);
 	return li;
 }
 
@@ -710,7 +716,7 @@ function rysujTydzien(teraz: number) {
 			li.className = 'dzien';
 			li.dataset.dzis = String(d.klucz === dzisiaj);
 			const przyszly = d.klucz > dzisiaj;
-			li.setAttribute('aria-label', przyszly ? `${nazwyDni[i]}: jeszcze przed Tobą` : `${nazwyDni[i]}: głęboka ${czas(d.praca)}${opisPlytkiej(d.plytka, czas, ', ')}${d.przerwy >= MINUTA ? `, przerwy ${czas(d.przerwy)}` : ''}${opisRuchu(d)}${opisZmeczenia(d)}`);
+			li.setAttribute('aria-label', przyszly ? `${nazwyDni[i]}: jeszcze przed Tobą` : [`${nazwyDni[i]}: głęboka ${czas(d.praca)}${opisPlytkiej(d.plytka, czas, ', ')}${d.przerwy >= MINUTA ? `, przerwy ${czas(d.przerwy)}` : ''}`, opisRuchu(d), opisZmeczenia(d)].filter(Boolean).join(' · '));
 			const os = document.createElement('div');
 			os.className = 'os-slupka';
 			const slupek = document.createElement('div');
@@ -1154,8 +1160,8 @@ ekranUstawien.addEventListener('change', (zdarzenie) => {
 	if (e.dataset.trening) return zapiszUstawienia({ ...ustawienia, treningi: ustawienia.treningi.map((t, i) => (i === Number(e.dataset.trening) ? (e.value as Trening) : t)) });
 	const nazwa = e.dataset.ustawienie;
 	if (nazwa && ok) {
-		if (nazwa === 'okno-od' || nazwa === 'okno-do') return zapiszUstawienia({ ...ustawienia, oknoRuchu: { ...ustawienia.oknoRuchu, [nazwa === 'okno-od' ? 'od' : 'do']: e.value } });
-		return zapiszUstawienia({ ...ustawienia, [nazwa]: e.value });
+		if (nazwa === 'okno-od' || nazwa === 'okno-do') return zapiszUstawienia({ ...ustawienia, oknoRuchu: { ...ustawienia.oknoRuchu, [nazwa === 'okno-od' ? 'od' : 'do']: e.value } }, false);
+		return zapiszUstawienia({ ...ustawienia, [nazwa]: e.value }, false);
 	}
 	const indeks = Number(e.closest<HTMLElement>('.kroki-rytualu li')?.dataset.indeks);
 	if (e.dataset.rytual === 'godzina' && ok) zapiszUstawienia({ ...ustawienia, rytual: ustawienia.rytual.map((k, i) => (i === indeks ? { ...k, godzina: e.value } : k)) }, false);

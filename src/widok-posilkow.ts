@@ -19,6 +19,7 @@ export function widokPosilkow(glowny: HTMLElement, popraw: (o: number, godzina: 
 	const zjadlem = okno.querySelector<HTMLButtonElement>('[data-akcja="zjadlem"]')!;
 	let wiersze: Wiersz[] = [];
 	let wierszZBledem: Wiersz | undefined;
+	let wcisniete = false;
 
 	function opisz(wiersz: Wiersz) {
 		wiersz.pole.value = wartoscPola(wiersz.o);
@@ -70,6 +71,8 @@ export function widokPosilkow(glowny: HTMLElement, popraw: (o: number, godzina: 
 	okno.addEventListener('pointerdown', zapomnijBlad, true);
 	okno.addEventListener('keydown', zapomnijBlad, true);
 	okno.addEventListener('close', zapiszEdycje);
+	okno.addEventListener('pointerdown', () => (wcisniete = true), true);
+	for (const koniec of ['pointerup', 'pointercancel']) window.addEventListener(koniec, () => (wcisniete = false), true);
 
 	return {
 		zapiszEdycje,
@@ -95,6 +98,7 @@ export function widokPosilkow(glowny: HTMLElement, popraw: (o: number, godzina: 
 		},
 		rysuj(posilki: readonly Posilek[]) {
 			pusto.hidden = posilki.length > 0;
+			if (wcisniete) return;
 			if (posilki.length === wiersze.length && posilki.every((p, i) => p.o === wiersze[i].o)) return;
 			const wEdycji = edytowany();
 			if (wEdycji && posilki.some((p) => p.o === wEdycji.o)) return;
