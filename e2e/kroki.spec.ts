@@ -171,3 +171,21 @@ test('ustawienia: godziny i rytuał zapisują się, menu przerw można dopisać'
 	await przycisk(page, 'Menu').click();
 	await expect(page.getByRole('menuitem', { name: 'Trening dziś: bieg' })).toBeVisible();
 });
+
+test('ustawienia: zmiana godziny i nazwy kroku rytuału nie rusza menu przerw', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await zMenu(page, 'Ustawienia');
+	const menuPrzerw = page.getByRole('textbox', { name: /^Pozycja/ });
+	const nazwy = () => menuPrzerw.evaluateAll((pola) => pola.map((p) => (p as HTMLInputElement).value));
+	const przed = await nazwy();
+	await page.getByLabel('Godzina kroku 1', { exact: true }).fill('12:35');
+	const krok2 = page.getByRole('textbox', { name: 'Krok 2', exact: true });
+	await krok2.fill('Szatnia');
+	await krok2.press('Enter');
+	await page.reload();
+	await zMenu(page, 'Ustawienia');
+	await expect(page.getByLabel('Godzina kroku 1', { exact: true })).toHaveValue('12:35');
+	await expect(krok2).toHaveValue('Szatnia');
+	expect(await nazwy()).toEqual(przed);
+});

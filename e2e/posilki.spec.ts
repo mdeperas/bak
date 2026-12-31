@@ -285,7 +285,7 @@ test('eksport i „Przenieś dane” niosą posiłki, paczka sprzed posiłków i
 	await page.goto('');
 	const przed = await zapis(page);
 	await zMenu(page, 'Tydzień');
-	await przycisk(page, 'Eksport').click();
+	await przycisk(page, 'Eksportuj dane').click();
 	await expect.poll(async () => (await udostepnione(page)).length).toBe(1);
 	expect(JSON.parse((await udostepnione(page))[0].tekst).nawyki).toEqual(przed);
 	await przycisk(page, 'Wróć').click();

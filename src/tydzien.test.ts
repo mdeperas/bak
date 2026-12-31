@@ -21,7 +21,7 @@ describe('tydzień z czytaniem i ruchem', () => {
 		for (const dzien of [27, 28, 34, 35]) n = przelaczSilowy(sesja(sesja(n, 'czytanie', o(dzien, 6), 30), 'bieg', o(dzien, 7), 20), o(dzien, 8));
 		const dni = razem(pustyStan(), n, o(34, 22));
 		expect(dni.map((d) => d.klucz)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
-		expect(opisSumy(sumaNawykow(dni))).toEqual({ czytanie: 'Czytanie: 1:00 · cel 2/7 dni', ruch: 'Bieg: 0:40 · rower: 0:00 · siłowy 2/2' });
+		expect(opisSumy(sumaNawykow(dni))).toEqual({ czytanie: 'Czytanie: 1:00 · cel 2/7 dni', ruch: 'Bieg: 0:40 · siłowy 2/2' });
 		expect(pozycjeNawykow(dni[0])).toEqual(['czytanie 30/30 min', 'bieg 20 min', 'siłowy ✓']);
 		expect(pozycjeNawykow(dni[1])).toEqual([]);
 	});

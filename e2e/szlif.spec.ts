@@ -147,3 +147,56 @@ test('Ustawienia na 375 × 667: godziny i treningi w tych samych dwóch kolumnac
 	const gory = await przypomnienia.evaluateAll((elementy) => elementy.map((e) => Math.round(e.getBoundingClientRect().top)));
 	expect(gory[0]).toBe(gory[1]);
 });
+
+for (const ekran of [{ width: 393, height: 852 }, MALY_TELEFON]) {
+	test(`${ekran.width} × ${ekran.height}: nazwa kroku rytuału pod godziną i ✕, na całą szerokość i w całości`, async ({ page }) => {
+		await page.setViewportSize(ekran);
+		await podrobGranice(page, '2026-11-30T09:00:00');
+		await page.goto('');
+		await zMenu(page, 'Ustawienia');
+		const kroki = page.locator('.kroki-rytualu li');
+		await expect(kroki).toHaveCount(6);
+		const listaBrzegi = await brzegi(page.locator('.kroki-rytualu'));
+		let dolPoprzedniego = -Infinity;
+		const sprawdzKrok = async (numer: number) => {
+			const nazwa = page.getByRole('textbox', { name: `Krok ${numer}`, exact: true });
+			expect(await brzegi(nazwa), `krok ${numer}`).toEqual(listaBrzegi);
+			const { brakWszerz, brakWzdluz } = await nazwa.evaluate((p) => ({ brakWszerz: p.scrollWidth - p.clientWidth, brakWzdluz: p.scrollHeight - p.clientHeight }));
+			expect([brakWszerz, brakWzdluz], `krok ${numer}`).toEqual([0, 0]);
+			const godzina = (await page.getByLabel(`Godzina kroku ${numer}`, { exact: true }).boundingBox())!;
+			const usun = (await przycisk(page, `Usuń krok ${numer}`).boundingBox())!;
+			const pole = (await nazwa.boundingBox())!;
+			expect(Math.round(godzina.x), `krok ${numer}: godzina`).toBe(listaBrzegi[0]);
+			expect(Math.round(usun.x + usun.width), `krok ${numer}: ✕`).toBe(listaBrzegi[1]);
+			expect(pole.y).toBeGreaterThanOrEqual(Math.max(godzina.y + godzina.height, usun.y + usun.height));
+			const wKroku = pole.y - (godzina.y + godzina.height);
+			expect(godzina.y - dolPoprzedniego, `krok ${numer} od poprzedniego`).toBeGreaterThanOrEqual(2 * wKroku);
+			dolPoprzedniego = pole.y + pole.height;
+		};
+		for (let numer = 1; numer <= 6; numer++) await sprawdzKrok(numer);
+
+		const ostatni = page.getByRole('textbox', { name: 'Krok 6', exact: true });
+		dolPoprzedniego = -Infinity;
+		await ostatni.fill('Obiad\nbez ekranu, '.repeat(8).slice(0, 140));
+		await sprawdzKrok(6);
+		await ostatni.press('Enter');
+		await expect(ostatni).not.toBeFocused();
+		const zapisany = await page.evaluate(() => JSON.parse(localStorage.getItem('bak.ustawienia')!).rytual[5].tekst);
+		expect(zapisany).toBe(await ostatni.inputValue());
+		expect(zapisany).not.toContain('\n');
+	});
+}
+
+test('Ustawienia: każda karta ma jedną ramkę LCD, bez kart w kartach, a menu przerw stoi w jednej', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T09:00:00');
+	await page.goto('');
+	await zMenu(page, 'Ustawienia');
+	const oprawione = await page.locator('#ustawienia section').evaluateAll((sekcje) => sekcje.filter((s) => parseFloat(getComputedStyle(s).borderTopWidth) > 0).map((s) => s.querySelector('h2, h3')?.textContent));
+	expect(oprawione).toEqual(['Okno ruchu', 'Plan dnia', 'Rytuał treningu', 'Przypomnienia', 'Menu przerw']);
+	const menuPrzerw = page.getByRole('region', { name: 'Menu przerw' });
+	await expect(menuPrzerw.getByRole('heading', { level: 3 })).toHaveText(['5 min', '10–15 min', '20–30 min']);
+	await expect(menuPrzerw.getByRole('button', { name: /^\+ Dodaj \(/ })).toHaveText(['+ Dodaj', '+ Dodaj', '+ Dodaj']);
+	const usun = page.locator('#ustawienia .usun').first();
+	const { width, height } = (await usun.boundingBox())!;
+	expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+});

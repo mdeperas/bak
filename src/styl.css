@@ -1238,6 +1238,10 @@ body::before {
 .przenies .maly {
 	justify-self: stretch;
 }
+.przenies form:has([data-przenies='zastap']:enabled) [data-przenies='kopiuj'] {
+	background: var(--karta);
+	color: var(--akcent-napis);
+}
 .przenies .zatwierdz:disabled {
 	background: var(--wylaczony-tlo);
 	color: var(--wylaczony-ikona);
@@ -1406,14 +1410,10 @@ body::before {
 .ustawienia .maly {
 	justify-self: start;
 }
-.zasada-menu {
-	margin: 0;
-	color: var(--przerwa-napis);
-	font-weight: 700;
-}
 .grupy-menu {
 	display: grid;
-	gap: 1rem;
+	gap: 1.5rem;
+	margin-block: 0.5rem 1rem;
 }
 .grupa-menu {
 	display: grid;
@@ -1425,6 +1425,16 @@ body::before {
 	margin: 0;
 	font-size: 1rem;
 	color: var(--akcent-napis);
+}
+.grupa-menu .grupa-menu {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+.grupa-menu h3 {
+	margin: 0;
+	font-size: 1rem;
 }
 .grupa-menu ul {
 	list-style: none;
@@ -1451,9 +1461,12 @@ body::before {
 	width: 1.3rem;
 	height: 1.3rem;
 }
-.grupa-menu .maly.usun {
+.maly.usun {
+	flex: none;
 	min-width: 2.75rem;
 	padding: 0;
+	border-color: transparent;
+	background: none;
 }
 @media (max-height: 700px) {
 	.podpowiedzi {
@@ -1694,7 +1707,7 @@ body::before {
 	white-space: nowrap;
 }
 .ustawienia input:not([type='checkbox']),
-.ustawienia select {
+.ustawienia :is(select, textarea) {
 	min-height: 2.75rem;
 	padding: 0 0.75rem;
 	border: 1px solid var(--ramka-pola);
@@ -1728,8 +1741,42 @@ body::before {
 	padding-right: 2.2rem;
 	background: linear-gradient(45deg, transparent 50%, var(--akcent-napis) 50%) no-repeat right 1.15rem center / 0.4rem 0.4rem, linear-gradient(-45deg, transparent 50%, var(--akcent-napis) 50%) no-repeat right 0.75rem center / 0.4rem 0.4rem, var(--pole);
 }
-.kroki-rytualu input[type='time'] {
-	flex: none;
+.grupa-menu .kroki-rytualu {
+	gap: 1rem;
+}
+.grupa-menu .kroki-rytualu li {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.25rem 0.5rem;
+}
+.kroki-rytualu .maly.usun {
+	justify-self: end;
+}
+.nazwa-kroku {
+	grid-area: 2 / 1 / 3 / -1;
+	display: grid;
+}
+.nazwa-kroku > textarea,
+.nazwa-kroku::after {
+	grid-area: 1 / 1;
+	min-width: 0;
+	border: 1px solid var(--ramka-pola);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.nazwa-kroku::after {
+	content: attr(data-tresc) ' ';
+	visibility: hidden;
+}
+.ustawienia .nazwa-kroku > textarea,
+.nazwa-kroku::after {
+	padding: 0.6rem 0.5rem;
+	font: inherit;
+	font-size: max(16px, 1rem);
+}
+.nazwa-kroku > textarea {
+	overflow: hidden;
+	resize: none;
 }
 .grupa-menu input[type='text'] {
 	flex: 1 1 auto;
@@ -1740,10 +1787,6 @@ body::before {
 	margin: 0;
 	color: var(--tekst-drugi);
 	font-size: 0.85rem;
-}
-.naglowek-menu {
-	margin: 0.5rem 0 0;
-	font-size: 1.1rem;
 }
 @media (max-height: 700px) {
 	.podpis-przycisku {

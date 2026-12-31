@@ -113,5 +113,5 @@ test('pola w Ustawieniach i oknach: ramka co najmniej 3:1 na tle pola', async ({
 	await sprawdzPola(page.getByRole('dialog').locator('textarea:visible'));
 	await przycisk(page, 'Zamknij').click();
 	await zMenu(page, 'Ustawienia');
-	await sprawdzPola(page.locator('#ustawienia :is(select, input:not([type="checkbox"]))'));
+	await sprawdzPola(page.locator('#ustawienia :is(select, textarea, input:not([type="checkbox"]))'));
 });

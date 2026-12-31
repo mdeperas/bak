@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { etap, zMenu } from './podrobki';
 
 test('po pierwszym wejściu strona działa offline, w Safari podpowiada instalację, stan zostaje', async ({ page, context }) => {
+	await page.clock.setFixedTime(new Date('2026-11-30T09:00:00+01:00'));
 	await page.goto('');
 	await expect(page.getByText('Udostępnij → Do ekranu początkowego', { exact: false })).toBeVisible();
 	const ikona = await page.locator('link[rel="icon"]').getAttribute('href');

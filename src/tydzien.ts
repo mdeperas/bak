@@ -48,12 +48,12 @@ export function pozycjeNawykow(d: DzienRazem): string[] {
 	return [
 		czytanie >= MINUTA && `czytanie ${pelneMinuty(czytanie)}/${d.czytanie.celMin} min`,
 		bieg >= MINUTA && `bieg ${pelneMinuty(bieg)} min`,
-		rower >= MINUTA && `rower ${pelneMinuty(rower)} min`,
+		rower >= MINUTA && `rowerek ${pelneMinuty(rower)} min`,
 		d.silowy && 'siłowy ✓'
 	].filter((p): p is string => !!p);
 }
 
 export const opisSumy = ({ nawyki, dniCzytania, silowe }: SumaNawykow) => ({
 	czytanie: `Czytanie: ${krotko(nawyki.czytanie)} · cel ${dniCzytania}/7 dni`,
-	ruch: `Bieg: ${krotko(nawyki.bieg)} · rower: ${krotko(nawyki.rower)} · siłowy ${silowe}/${CEL_SILOWYCH}`
+	ruch: [nawyki.bieg >= MINUTA && `bieg: ${krotko(nawyki.bieg)}`, nawyki.rower >= MINUTA && `rowerek: ${krotko(nawyki.rower)}`, `siłowy ${silowe}/${CEL_SILOWYCH}`].filter(Boolean).join(' · ').replace(/^./, (litera) => litera.toUpperCase())
 });

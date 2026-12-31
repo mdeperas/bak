@@ -63,6 +63,9 @@ test('kopiuj w A → wklej w czystym B: ten sam dzień, etap w toku, sumy i hist
 	await expect(okno(strona).getByRole('button', { name: 'Przywróć poprzednie' })).toBeHidden();
 	await okno(strona).getByRole('button', { name: 'Wklej ze schowka' }).click();
 	await expect(okno(strona)).toContainText('Po wklejeniu: dzień 30.11, praca 1:17, 2 dni historii, etap w toku');
+	const tla = await okno(strona).locator('button:visible').evaluateAll((przyciski) => przyciski.map((p) => getComputedStyle(p).backgroundColor));
+	const tloZastap = await zastap(strona).evaluate((p) => getComputedStyle(p).backgroundColor);
+	expect(tla.filter((tlo) => tlo === tloZastap), 'jeden wypełniony przycisk naraz').toHaveLength(1);
 	await zastap(strona).click();
 	await expect(okno(strona)).toContainText('Zastąpiono. Poprzednie dane są w zapasie.');
 	await expect(okno(strona)).toContainText('Na tym urządzeniu: dzień 30.11, praca 1:17, 2 dni historii, etap w toku');

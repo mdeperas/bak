@@ -693,10 +693,6 @@ function wierszDnia(d: DzienRazem, i: number, dzisiaj: string) {
 	li.dataset.dzis = String(d.klucz === dzisiaj);
 	const nazwaDnia = document.createElement('b');
 	nazwaDnia.textContent = nazwyDni[i];
-	if (d.klucz > dzisiaj) {
-		li.append(nazwaDnia, ' —');
-		return li;
-	}
 	const wpisy = [`głęboka ${krotko(d.praca)}`, opisPlytkiej(d.plytka, krotko, ''), opisRuchu(d), ...pozycjeNawykow(d), opisZmeczenia(d)].filter(Boolean);
 	const opis = element('wpisy-dnia');
 	for (const tekst of wpisy) {
@@ -748,7 +744,7 @@ function rysujTydzien(teraz: number) {
 	const dzisiaj = kluczDnia(teraz);
 	dopasujLiczbe(slupkiDni, dni.length, nowyDzienWykresu);
 	dni.forEach((d, i) => rysujDzienWykresu(slupkiDni.children[i] as HTMLElement, d, i, { dzisiaj, skala, bylaPlytka }));
-	wymienZmienione($(ekranTygodnia, '.dni-tygodnia'), dni.map((d, i) => wierszDnia(d, i, dzisiaj)));
+	wymienZmienione($(ekranTygodnia, '.dni-tygodnia'), dni.filter((d) => d.klucz <= dzisiaj).map((d, i) => wierszDnia(d, i, dzisiaj)));
 	$<HTMLElement>(ekranTygodnia, '.suma').textContent = `Głęboka: ${krotko(dni.reduce((suma, d) => suma + d.praca, 0))}${opisPlytkiej(dni.reduce((suma, d) => suma + d.plytka, 0), krotko, ' · ')}`;
 	const suma = opisSumy(sumaNawykow(dni));
 	$<HTMLElement>(ekranTygodnia, '[data-suma-tygodnia="czytanie"]').textContent = suma.czytanie;
@@ -786,7 +782,7 @@ function rysujUstawienia() {
 			const grupa = document.createElement('section');
 			grupa.className = 'grupa-menu';
 			grupa.dataset.zakres = zakres;
-			const naglowek = document.createElement('h2');
+			const naglowek = document.createElement('h3');
 			naglowek.textContent = opis;
 			const lista = document.createElement('ul');
 			lista.append(...menuPrzerw.map((p, i) => (p.zakres === zakres ? wierszMenu(p, i) : undefined)).filter((li): li is HTMLLIElement => !!li));
@@ -794,7 +790,8 @@ function rysujUstawienia() {
 			dodaj.type = 'button';
 			dodaj.className = 'maly';
 			dodaj.dataset.akcja = 'dodaj-pozycje';
-			dodaj.textContent = `+ Dodaj (${opis})`;
+			dodaj.textContent = '+ Dodaj';
+			dodaj.setAttribute('aria-label', `+ Dodaj (${opis})`);
 			grupa.append(naglowek, lista, dodaj);
 			return grupa;
 		})
@@ -809,6 +806,7 @@ function zapiszMenu(nowe: PozycjaMenu[], przerysuj = true) {
 
 ekranUstawien.addEventListener('input', (zdarzenie) => {
 	const pole = zdarzenie.target as HTMLInputElement;
+	if (!pole.dataset.pole) return;
 	const indeks = Number(pole.closest<HTMLElement>('li')?.dataset.indeks);
 	if (!Number.isInteger(indeks) || !menuPrzerw[indeks]) return;
 	const zmiana = pole.dataset.pole === 'ruch' ? { ruch: pole.checked } : { nazwa: pole.value };
@@ -1111,6 +1109,31 @@ function poleGodziny(wartosc: string, etykieta: string) {
 	return pole;
 }
 
+function poleNazwyKroku(wartosc: string, etykieta: string) {
+	const oprawa = element('nazwa-kroku');
+	const pole = document.createElement('textarea');
+	pole.rows = 1;
+	pole.value = wartosc;
+	pole.maxLength = 140;
+	pole.enterKeyHint = 'done';
+	pole.dataset.rytual = 'tekst';
+	pole.setAttribute('aria-label', etykieta);
+	const dopasujWysokosc = () => void (oprawa.dataset.tresc = pole.value);
+	pole.addEventListener('keydown', (zdarzenie) => {
+		if (zdarzenie.key !== 'Enter' || zdarzenie.isComposing) return;
+		zdarzenie.preventDefault();
+		pole.blur();
+	});
+	pole.addEventListener('input', dopasujWysokosc);
+	pole.addEventListener('change', () => {
+		pole.value = pole.value.replace(/\s*\n\s*/g, ' ');
+		dopasujWysokosc();
+	});
+	dopasujWysokosc();
+	oprawa.append(pole);
+	return oprawa;
+}
+
 function rysujUstawieniaDnia() {
 	const pole = (nazwa: string) => $<HTMLInputElement>(ekranUstawien, `[data-ustawienie="${nazwa}"]`);
 	pole('okno-od').value = ustawienia.oknoRuchu.od;
@@ -1135,12 +1158,7 @@ function rysujUstawieniaDnia() {
 			li.dataset.indeks = String(i);
 			const godz = poleGodziny(k.godzina, `Godzina kroku ${i + 1}`);
 			godz.dataset.rytual = 'godzina';
-			const tekst = document.createElement('input');
-			tekst.type = 'text';
-			tekst.value = k.tekst;
-			tekst.maxLength = 140;
-			tekst.dataset.rytual = 'tekst';
-			tekst.setAttribute('aria-label', `Krok ${i + 1}`);
+			const tekst = poleNazwyKroku(k.tekst, `Krok ${i + 1}`);
 			const usun = document.createElement('button');
 			usun.type = 'button';
 			usun.className = 'maly usun';
@@ -1154,7 +1172,7 @@ function rysujUstawieniaDnia() {
 }
 
 ekranUstawien.addEventListener('change', (zdarzenie) => {
-	const e = zdarzenie.target as HTMLInputElement | HTMLSelectElement;
+	const e = zdarzenie.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 	const ok = /^\d\d:\d\d$/.test(e.value);
 	if (e.dataset.trening) return zapiszUstawienia({ ...ustawienia, treningi: ustawienia.treningi.map((t, i) => (i === Number(e.dataset.trening) ? (e.value as Trening) : t)) });
 	const nazwa = e.dataset.ustawienie;

@@ -20,10 +20,11 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await expect(dni).toHaveCount(7);
 	await expect(dni.nth(0)).toHaveAccessibleName('Pn: głęboka 5 h');
 	await expect(page.getByText('Głęboka: 5:00')).toBeVisible();
-	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 5:00');
+	const wLiczbach = page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem');
+	await expect(wLiczbach).toHaveText(['Pn głęboka 5:00']);
+	await expect(page.locator('[data-suma-tygodnia="ruch"]')).toHaveText('Siłowy 0/2');
 	await expect(dni.nth(1)).toHaveAccessibleName('Wt: jeszcze przed Tobą');
 	await expect(page.locator('.dzien-czas')).toHaveText(['5:00', '—', '—', '—', '—', '—', '—']);
-	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').last()).toHaveText('Nd —');
 	const slupekPracy = async (dzien: number) => (await page.locator('.dzien').nth(dzien).locator('.czesc.plan').boundingBox())!.height;
 	expect(await slupekPracy(0)).toBeGreaterThan(100);
 	expect(await slupekPracy(1)).toBe(0);
@@ -33,9 +34,10 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await przycisk(page, 'Poprzedni tydzień').click();
 	await expect(page.getByText('23 lis – 29 lis')).toBeVisible();
 	await expect(dni.nth(6)).toHaveAccessibleName('Nd: głęboka 1 h');
+	await expect(wLiczbach).toHaveCount(7);
 	await expect(page.locator('.dzien-czas')).toHaveText(['0:00', '0:00', '0:00', '0:00', '0:00', '0:00', '1:00']);
 
-	await przycisk(page, 'Eksport').click();
+	await przycisk(page, 'Eksportuj dane').click();
 	await expect(page.getByRole('status')).toHaveText('Zapisano plik');
 	await expect.poll(async () => (await udostepnione(page)).length).toBe(1);
 	const [plik] = await udostepnione(page);
@@ -58,7 +60,7 @@ test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym'
 	await page.goto('');
 	await zMenu(page, 'Tydzień');
 	const pobranie = page.waitForEvent('download');
-	await przycisk(page, 'Eksport').click();
+	await przycisk(page, 'Eksportuj dane').click();
 	expect((await pobranie).suggestedFilename()).toBe('rytm-pracy-2026-11-30.json');
 	await expect(page.getByRole('status')).toHaveText('Zapisano plik');
 
@@ -66,7 +68,7 @@ test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym'
 	await page.evaluate(() => Object.assign(window, { __odmowaUdostepniania: 'AbortError' }));
 	await zMenu(page, 'Tydzień');
 	await expect(page.getByRole('status')).toHaveText('');
-	await przycisk(page, 'Eksport').click();
+	await przycisk(page, 'Eksportuj dane').click();
 	await expect(page.getByRole('status')).toHaveText('Anulowano');
 });
 

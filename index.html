@@ -148,10 +148,10 @@
 			<dialog class="korekta pomoc-okno" id="pomoc" aria-labelledby="pomoc-tytul">
 				<form method="dialog">
 					<h2 id="pomoc-tytul" tabindex="-1">Dwa rodzaje czasu</h2>
-					<p><b class="znak-praca">Głęboka</b>: praca w skupieniu. Startuje od razu, bez minut: po 75 min jeden cichy ton, czas na odpoczynek.</p>
-					<p><b class="znak-przerwa">Odpoczynek/ruch</b>: przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu dolicza „ruch” w podsumowaniu dnia.</p>
+					<p><b class="znak-praca">Głęboka</b>: praca w skupieniu. Po 75&nbsp;min cichy ton: czas na odpoczynek.</p>
+					<p><b class="znak-przerwa">Odpoczynek/ruch</b>: przerwa bez ekranu, tym dłuższa, im dłuższa była ostatnia głęboka praca. ✓ przy propozycji z ruchem dolicza ją do ruchu dnia.</p>
 					<p><b class="znak-czytanie">📖 Czytanie, 🏃 ruch</b>: osobne stopery, poza pracą i 8 h. Cel czytania: 30 min dziennie, po 7 dniach z rzędu +5 min.</p>
-					<p>Jeden stuk przełącza rodzaj. ■ kończy etap. Dzień zamykasz przez „Domknij dzień”.</p>
+					<p>Stuknięcie przełącza rodzaj, ■&nbsp;kończy etap.</p>
 					<div class="korekta-przyciski">
 						<button type="submit" class="maly zatwierdz" value="zamknij">Rozumiem</button>
 					</div>
@@ -228,7 +228,7 @@
 					<button type="button" class="maly zatwierdz" data-przenies="kopiuj">Kopiuj dane</button>
 					<p class="wynik-przenoszenia" data-pole="wynik-kopii" role="status"></p>
 					<textarea class="tekst-kopii" aria-label="Dane do skopiowania" readonly hidden></textarea>
-					<label>Dane z innego urządzenia <textarea name="wklejone" class="wklejone" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="RYTM1:…"></textarea></label>
+					<label>Dane z innego urządzenia <textarea name="wklejone" class="wklejone" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label>
 					<button type="button" class="maly" data-przenies="wklej">Wklej ze schowka</button>
 					<p class="wynik-przenoszenia" data-pole="podglad" role="status"></p>
 					<button type="button" class="maly zatwierdz" data-przenies="zastap" disabled>Zastąp dane na tym urządzeniu</button>
@@ -259,7 +259,7 @@
 			<p class="suma-nawykow" data-suma-tygodnia="czytanie"></p>
 			<p class="suma-nawykow" data-suma-tygodnia="ruch"></p>
 			<ol class="dni-tygodnia" aria-label="Tydzień w liczbach"></ol>
-			<button type="button" class="maly eksport" data-akcja="eksport">Eksport</button>
+			<button type="button" class="maly eksport" data-akcja="eksport">Eksportuj dane</button>
 			<p class="wynik-eksportu" role="status"></p>
 			<footer class="stopka">
 				<p class="wersja"></p>
@@ -300,18 +300,17 @@
 					<label>do <input type="time" data-ustawienie="okno-do" /></label>
 				</div>
 				<div class="treningi"></div>
-				<p class="opis-ustawienia">„Trening dziś” w menu ☰ zamienia rodzaj na dziś (np. siłowe w środę zamiast wtorku).</p>
+				<p class="opis-ustawienia">Zmiana tylko na dziś: ☰ → „Trening dziś”.</p>
 			</section>
 			<section class="grupa-menu" aria-labelledby="plan-tytul">
 				<h2 id="plan-tytul">Plan dnia</h2>
 				<div class="wiersz-godzin">
 					<label>2 bloki po 90 min do <input type="time" data-ustawienie="celBlokow" /></label>
-					<label>przerwa do <input type="time" data-ustawienie="koniecPrzerwy" /></label>
+					<label>trening i obiad do <input type="time" data-ustawienie="koniecPrzerwy" /></label>
 				</div>
-				<p class="opis-ustawienia">Po dwóch blokach (albo o tej godzinie) przerwa na trening i obiad, potem druga połowa bez celu bloków.</p>
 			</section>
 			<section class="grupa-menu" aria-labelledby="rytual-tytul">
-				<h2 id="rytual-tytul">Rytuał treningu (dni z treningiem)</h2>
+				<h2 id="rytual-tytul">Rytuał treningu</h2>
 				<ul class="kroki-rytualu"></ul>
 				<button type="button" class="maly" data-akcja="dodaj-rytual">+ Dodaj krok</button>
 			</section>
@@ -322,10 +321,12 @@
 					<label>wieczorem przed treningiem <input type="time" data-ustawienie="przygotowanie" /></label>
 				</div>
 			</section>
-			<h2 class="naglowek-menu">Menu przerw</h2>
-			<p class="zasada-menu">Zasada: przerwa bez ekranu. Pozycja z „ruch” dolicza się do ruchu dnia.</p>
-			<div class="grupy-menu"></div>
-			<button type="button" class="maly" data-akcja="domyslne-menu">Przywróć domyślne menu</button>
+			<section class="grupa-menu" aria-labelledby="menu-przerw-tytul">
+				<h2 id="menu-przerw-tytul">Menu przerw</h2>
+				<p class="opis-ustawienia">Pozycje z „ruch” doliczają się do ruchu dnia.</p>
+				<div class="grupy-menu"></div>
+				<button type="button" class="maly" data-akcja="domyslne-menu">Przywróć domyślne menu</button>
+			</section>
 		</main>
 
 		<script type="module" src="/src/main.ts"></script>
