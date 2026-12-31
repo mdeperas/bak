@@ -26,7 +26,7 @@ describe('plan dnia: dwa bloki do 13:00', () => {
 		expect(tekstPlanu(rano)).toBe('Do 13:00 · blok 1/2 · zdążysz · ~12:40');
 		const pozno = plan([], o(11))!;
 		expect(pozno.spoznienieMin).toBe(120);
-		expect(tekstPlanu(pozno)).toBe('Do 13:00 · blok 1/2 · spóźnienie ~120 min');
+		expect(tekstPlanu(pozno)).toBe('Do 13:00 · blok 1/2 · spóźnienie ~2 h');
 	});
 
 	it('prognoza z bieżącego tempa: po domkniętym bloku 1 i wolnym tempie spóźnienie, w dobrym tempie zdążysz', () => {
@@ -36,7 +36,7 @@ describe('plan dnia: dwa bloki do 13:00', () => {
 		const wolne = [praca(o(8), o(8, 45)), odc('plytka', o(8, 45), o(10, 15)), praca(o(10, 15), o(11))];
 		const w = plan(wolne, o(11))!;
 		expect(w).toMatchObject({ blok: 2, spoznienieMin: 60 });
-		expect(tekstPlanu(w)).toBe('Do 13:00 · blok 2/2 · spóźnienie ~60 min');
+		expect(tekstPlanu(w)).toBe('Do 13:00 · blok 2/2 · spóźnienie ~1 h');
 	});
 
 	it('drugi blok domknięty przed 13:00 → przerwa do 14:30; w Odpoczynku liczy, ile zostało', () => {

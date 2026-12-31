@@ -131,7 +131,7 @@ for (const [szerokosc, wysokosc, czcionka] of [[393, 852, 17], [393, 852, 24], [
 							const zakres = document.createRange();
 							zakres.selectNodeContents(e);
 							const { left, right, top, bottom } = zakres.getBoundingClientRect();
-							return { klasa: e.className, left, right, top, bottom };
+							return { klasa: e.className, left, right, top, bottom, czcionka: parseFloat(getComputedStyle(e).fontSize) };
 						});
 					return { nazwa: p.getAttribute('aria-label')!, ramka: { left: ramka.left, right: ramka.right, top: ramka.top, bottom: ramka.bottom, width: ramka.width }, napisy };
 				})
@@ -139,6 +139,7 @@ for (const [szerokosc, wysokosc, czcionka] of [[393, 852, 17], [393, 852, 24], [
 			for (const { nazwa, ramka, napisy } of przyciski) {
 				expect(ramka.width, nazwa).toBeGreaterThanOrEqual(44);
 				for (const n of napisy) {
+					if (nazwa !== 'Stop') expect(n.czcionka, `${nazwa} ${n.klasa}: czytelny rozmiar`).toBeGreaterThanOrEqual(n.klasa === 'podpis-przycisku' ? 11.5 : 14);
 					expect(n.left - ramka.left, `${nazwa} ${dlugosc} ${n.klasa}`).toBeGreaterThanOrEqual(3);
 					expect(ramka.right - n.right, `${nazwa} ${dlugosc} ${n.klasa}`).toBeGreaterThanOrEqual(3);
 				}

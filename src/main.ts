@@ -176,7 +176,7 @@ const opcjePrzerwy = dlugosciPrzerwy.map((minuty) => {
 	opcja.setAttribute('aria-label', `${nazwaRodzaju.przerwa} ${nazwaDlugosci(minuty)}`);
 	if (minuty === FREESTYLE) {
 		opcja.classList.add('freestyle');
-		opcja.textContent = 'Freestyle';
+		opcja.textContent = krotkaDlugosc(minuty);
 	} else {
 		const jednostka = document.createElement('small');
 		jednostka.textContent = 'min';
@@ -488,7 +488,7 @@ function pokazTrening(teraz: number): boolean {
 	if (stan.etap?.rodzaj !== 'przerwa' || trening === 'brak' || !wOknieRuchu(teraz, ustawienia)) return false;
 	polaPodpowiedzi.trening.hidden = false;
 	const wybrana = stan.dni[kluczDnia(teraz)]?.oknoRuchu;
-	polaPodpowiedzi.nazwaTreningu.textContent = `Trening: ${NAZWA_TRENINGU[trening]} · ${WERSJE_RUCHU_OPIS.pelna.opis[trening]} / ${WERSJE_RUCHU_OPIS.pol.opis[trening]}`;
+	polaPodpowiedzi.nazwaTreningu.textContent = `Trening: ${NAZWA_TRENINGU[trening]}${wybrana ? '' : ' · wybierz wersję'}`;
 	if (polaPodpowiedzi.wersjeTreningu.childElementCount === 0)
 		polaPodpowiedzi.wersjeTreningu.append(
 			...WERSJE_RUCHU.map((wersja) => {
@@ -497,12 +497,14 @@ function pokazTrening(teraz: number): boolean {
 				b.className = 'maly wersja';
 				b.dataset.akcja = 'wersja-treningu';
 				b.dataset.wersja = wersja;
+				b.append(element('nazwa-wersji'), element('podpis-wersji'));
 				return b;
 			})
 		);
 	for (const b of polaPodpowiedzi.wersjeTreningu.querySelectorAll<HTMLButtonElement>('button')) {
 		const opis = WERSJE_RUCHU_OPIS[b.dataset.wersja as WersjaRuchu];
-		b.textContent = `${opis.znak} ${opis.nazwa}`;
+		$<HTMLElement>(b, '.nazwa-wersji').textContent = `${opis.znak} ${opis.nazwa}`;
+		$<HTMLElement>(b, '.podpis-wersji').textContent = opis.podpis[trening];
 		b.setAttribute('aria-label', `${opis.nazwa}: ${opis.opis[trening]}`);
 		b.setAttribute('aria-pressed', String(b.dataset.wersja === wybrana));
 	}

@@ -1,4 +1,4 @@
-import { krotko, kluczDnia, MINUTA, normalizuj, odcinkiDnia, podzialDzisiaj, wPauzie, type Odcinek, type PodzialDnia, type Rodzaj, type Stan } from './bak';
+import { czas, krotko, kluczDnia, MINUTA, normalizuj, odcinkiDnia, podzialDzisiaj, wPauzie, type Odcinek, type PodzialDnia, type Rodzaj, type Stan } from './bak';
 import { chwilaDnia, type Ustawienia } from './dzien';
 import { DLUGA_PRZERWA_MIN } from './os';
 import { godzina } from './szczegoly';
@@ -94,7 +94,7 @@ export function tekstPlanu(p: PlanDnia): string {
 	const cel = bezZera(p.cel);
 	const koniec = bezZera(p.koniecPrzerwy);
 	if (p.faza === 'pierwsza') {
-		const tempo = p.spoznienieMin > 0 ? `spóźnienie ~${p.spoznienieMin} min` : `zdążysz · ~${godzina(p.prognoza)}`;
+		const tempo = p.spoznienieMin > 0 ? `spóźnienie ~${czas(p.spoznienieMin * MINUTA)}` : `zdążysz · ~${godzina(p.prognoza)}`;
 		return `Do ${cel} · blok ${p.blok}/${BLOKI_DO_CELU} · ${tempo}`;
 	}
 	if (p.faza === 'przerwa') {

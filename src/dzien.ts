@@ -83,10 +83,10 @@ export function treningDnia(teraz: number, u: Ustawienia, zamiana: Trening | und
 
 export const nastepnyTrening = (t: Trening): Trening => TRENINGI[(TRENINGI.indexOf(t) + 1) % TRENINGI.length];
 
-export const WERSJE_RUCHU_OPIS: Record<WersjaRuchu, { znak: string; nazwa: string; opis: Record<Exclude<Trening, 'brak'>, string> }> = {
-	pelna: { znak: '🟢', nazwa: 'Pełna', opis: { bieg: 'bieg 40 min', silowe: 'siłowe 30 min' } },
-	pol: { znak: '🟡', nazwa: 'Pół gwizdka', opis: { bieg: '15 min truchtu', silowe: '3 serie' } },
-	awaria: { znak: '🔴', nazwa: 'Awaria', opis: { bieg: '3 przekąski siłowe po południu', silowe: '3 przekąski siłowe po południu' } }
+export const WERSJE_RUCHU_OPIS: Record<WersjaRuchu, { znak: string; nazwa: string; podpis: Record<Exclude<Trening, 'brak'>, string>; opis: Record<Exclude<Trening, 'brak'>, string> }> = {
+	pelna: { znak: '🟢', nazwa: 'Pełna', podpis: { bieg: '40 min', silowe: '30 min' }, opis: { bieg: 'bieg 40 min', silowe: 'siłowe 30 min' } },
+	pol: { znak: '🟡', nazwa: 'Pół gwizdka', podpis: { bieg: '15 min', silowe: '3 serie' }, opis: { bieg: '15 min truchtu', silowe: '3 serie' } },
+	awaria: { znak: '🔴', nazwa: 'Awaria', podpis: { bieg: '3 przekąski', silowe: '3 przekąski' }, opis: { bieg: '3 przekąski siłowe po południu', silowe: '3 przekąski siłowe po południu' } }
 };
 
 export const wOknieRuchu = (teraz: number, u: Ustawienia) => teraz >= chwilaDnia(teraz, u.oknoRuchu.od) && teraz < chwilaDnia(teraz, u.oknoRuchu.do);

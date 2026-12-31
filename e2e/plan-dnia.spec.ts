@@ -55,7 +55,7 @@ test('dzień z celem 13:00: postęp bloków i prognoza, po drugim bloku przerwa 
 test('spóźniony start: prognoza pokazuje spóźnienie na bursztynowo; dzień zaczęty po 13:00 ma zwykłe „Bloki 90 min”', async ({ page }) => {
 	await podrobGranice(page, `${SOBOTA}T11:00:00`, { bloki: false });
 	await page.goto('');
-	await expect(plan(page)).toHaveText('Do 13:00 · blok 1/2 · spóźnienie ~120 min');
+	await expect(plan(page)).toHaveText('Do 13:00 · blok 1/2 · spóźnienie ~2 h');
 	await expect(page.locator('.plan-dnia')).toHaveAttribute('data-spoznienie', 'true');
 	await minie(page, 125);
 	await expect(plan(page)).toBeHidden();

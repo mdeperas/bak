@@ -142,7 +142,7 @@
 				<form method="dialog">
 					<h2 id="pomoc-tytul">Dwa rodzaje czasu</h2>
 					<p><b class="znak-praca">● Głęboka</b> — praca w skupieniu. Startuje od razu, bez minut: po 75 min jeden cichy ton, czas na odpoczynek.</p>
-					<p><b class="znak-przerwa">● Odpoczynek/ruch</b> — przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu liczy się do „Ruch dziś”.</p>
+					<p><b class="znak-przerwa">● Odpoczynek/ruch</b> — przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu dolicza „ruch” w podsumowaniu dnia.</p>
 					<p><b class="znak-czytanie">📖 Czytanie, 🏃 ruch</b> — osobne stopery, poza pracą i 8 h. Cel czytania: 30 min dziennie, po 7 dniach z rzędu +5 min.</p>
 					<p>Jeden stuk przełącza rodzaj. ■ kończy etap. Dzień zamykasz przez „Domknij dzień”.</p>
 					<div class="korekta-przyciski">
@@ -259,7 +259,7 @@
 			</header>
 			<p class="podsumowanie-dnia"></p>
 			<div class="zmeczenie" role="group" aria-labelledby="zmeczenie-pytanie">
-				<span id="zmeczenie-pytanie">Zmęczenie 1–5</span>
+				<span id="zmeczenie-pytanie">Zmęczenie: 1 małe, 5 duże</span>
 				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="1" aria-pressed="false">1</button>
 				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="2" aria-pressed="false">2</button>
 				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="3" aria-pressed="false">3</button>
@@ -305,7 +305,7 @@
 				</div>
 			</section>
 			<h2 class="naglowek-menu">Menu przerw</h2>
-			<p class="zasada-menu">Zasada: przerwa bez ekranu. „Ruch” liczy się do licznika ruchu.</p>
+			<p class="zasada-menu">Zasada: przerwa bez ekranu. Pozycja z „ruch” dolicza się do ruchu dnia.</p>
 			<div class="grupy-menu"></div>
 			<button type="button" class="maly" data-akcja="domyslne-menu">Przywróć domyślne menu</button>
 		</main>

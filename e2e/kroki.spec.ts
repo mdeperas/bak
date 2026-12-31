@@ -94,9 +94,11 @@ test('dzień treningowy: rytuał krok po kroku, w oknie ruchu trzy wersje trenin
 	await przycisk(page, 'Dalej ✓').click();
 	await minie(page, 10);
 	await etap(page, 'Przerwa', 'Freestyle');
-	await expect(page.locator('.nazwa-treningu')).toHaveText('Trening: siłowe · siłowe 30 min / 3 serie');
+	await expect(page.locator('.nazwa-treningu')).toHaveText('Trening: siłowe · wybierz wersję');
+	await expect(page.locator('.podpis-wersji')).toHaveText(['30 min', '3 serie', '3 przekąski']);
 	await expect(page.locator('.propozycja')).toBeHidden();
 	await przycisk(page, 'Pół gwizdka: 3 serie').click();
+	await expect(page.locator('.nazwa-treningu')).toHaveText('Trening: siłowe');
 	await expect(page.locator('[data-ruch]')).toHaveText('1×');
 	await zMenu(page, 'Trening dziś: siłowe');
 	await przycisk(page, 'Menu').click();

@@ -57,7 +57,10 @@ button {
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
-button:focus-visible {
+button:active:enabled {
+	filter: brightness(1.3) contrast(0.8);
+}
+:is(button, summary):focus-visible {
 	outline: 3px solid #fff;
 	outline-offset: 2px;
 }
@@ -149,7 +152,7 @@ body:has(.glowny:not([hidden])) {
 }
 .podpis-przycisku {
 	color: var(--tekst-drugi);
-	font-size: min(0.52rem, 2.3vw);
+	font-size: min(0.75rem, 3.1vw);
 	font-weight: 700;
 	letter-spacing: 0.02em;
 	text-transform: none;
@@ -157,7 +160,7 @@ body:has(.glowny:not([hidden])) {
 	line-height: 1;
 }
 .wybor > .przycisk .napis-przycisku {
-	font-size: min(3vw, 0.95rem);
+	font-size: min(4.1vw, 1.15rem);
 	letter-spacing: 0.04em;
 }
 .wiersz-przycisku {
@@ -426,6 +429,7 @@ body:has(.glowny:not([hidden])) {
 	font-variant-numeric: tabular-nums;
 }
 .nazwa-przerwy {
+	line-height: 1.3;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -556,7 +560,7 @@ body:has(.glowny:not([hidden])) {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 0.3rem;
+	gap: max(0.3rem, 4cqh);
 }
 .cyfry {
 	position: relative;
@@ -587,7 +591,7 @@ body:has(.glowny:not([hidden])) {
 	font-weight: 700;
 	line-height: 1;
 	color: var(--jasny);
-	text-shadow: 0 0 8px var(--jasny);
+	text-shadow: 0 0 6px color-mix(in srgb, var(--jasny) 45%, transparent);
 }
 .dopisek:empty {
 	display: none;
@@ -717,7 +721,7 @@ body:has(.glowny:not([hidden])) {
 }
 .dlugosc {
 	font-family: var(--cyfry-lcd);
-	font-size: min(0.85rem, 3.5vw);
+	font-size: min(1.15rem, 4.2vw);
 	letter-spacing: 0.04em;
 	line-height: 1;
 }
@@ -775,7 +779,7 @@ body:has(.glowny:not([hidden])) {
 .przycisk.opcja.freestyle {
 	padding: 0;
 	font-family: var(--pismo);
-	font-size: min(3vw, 0.95rem);
+	font-size: min(4.1vw, 1.1rem);
 }
 .opcja small {
 	font-family: var(--pismo);
@@ -961,9 +965,11 @@ body:has(.glowny:not([hidden])) {
 	font-size: 0.95rem;
 	font-variant-numeric: tabular-nums;
 }
+.dni-tygodnia li {
+	display: grid;
+	grid-template-columns: 2rem minmax(0, 1fr);
+}
 .dni-tygodnia b {
-	display: inline-block;
-	min-width: 2rem;
 	color: #fff;
 }
 .dni-tygodnia [data-dzis='true'] b {
@@ -1313,20 +1319,31 @@ body:has(.glowny:not([hidden])) {
 	background: color-mix(in srgb, var(--przerwa) 30%, transparent);
 	color: #fff;
 }
+.domkniecie {
+	gap: 1.25rem;
+}
 .zmeczenie {
-	justify-content: space-between;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.5rem;
 	color: var(--tekst-drugi);
-	font-size: 0.85rem;
 	font-weight: 700;
 }
-.zmeczenie .maly {
-	min-width: 2.75rem;
+#zmeczenie-pytanie {
+	grid-column: 1 / -1;
+}
+.domkniecie .zmeczenie .maly {
+	justify-self: stretch;
 	padding: 0;
 }
 .zmeczenie .maly[aria-pressed='true'] {
 	border-color: var(--akcent);
 	background: color-mix(in srgb, var(--akcent) 30%, transparent);
 	color: #fff;
+}
+.ustawienia {
+	gap: 1.25rem;
+	accent-color: color-mix(in srgb, var(--akcent) 60%, #000);
 }
 .ustawienia .maly {
 	justify-self: start;
@@ -1342,6 +1359,7 @@ body:has(.glowny:not([hidden])) {
 }
 .grupa-menu {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.4rem;
 }
 .grupa-menu h2 {
@@ -1354,6 +1372,7 @@ body:has(.glowny:not([hidden])) {
 	margin: 0;
 	padding: 0;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.35rem;
 }
 .grupa-menu li {
@@ -1422,10 +1441,14 @@ body:has(.glowny:not([hidden])) {
 }
 .wersje-treningu .maly {
 	justify-self: stretch;
-	padding: 0.2rem 0.3rem;
-	white-space: normal;
-	font-size: 0.8rem;
-	line-height: 1.1;
+	padding: 0.2rem 0.1rem;
+	font-size: min(0.8rem, 3.4vw);
+	line-height: 1.2;
+}
+.podpis-wersji {
+	display: block;
+	color: var(--tekst-drugi);
+	font-size: min(0.75rem, 3.1vw);
 }
 .nazwa-treningu {
 	font-size: 0.85rem;
@@ -1570,8 +1593,7 @@ body:has(.glowny:not([hidden])) {
 	font: inherit;
 	font-size: max(16px, 1rem);
 }
-.wiersz-godzin,
-.treningi {
+.wiersz-godzin {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
@@ -1582,6 +1604,16 @@ body:has(.glowny:not([hidden])) {
 	gap: 0.2rem;
 	color: var(--tekst-drugi);
 	font-size: 0.85rem;
+}
+.treningi {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+:is(.ustawienia, .korekta) select {
+	appearance: none;
+	padding-right: 2.2rem;
+	background: linear-gradient(45deg, transparent 50%, var(--akcent-napis) 50%) no-repeat right 1.15rem center / 0.4rem 0.4rem, linear-gradient(-45deg, transparent 50%, var(--akcent-napis) 50%) no-repeat right 0.75rem center / 0.4rem 0.4rem, #000;
 }
 .kroki-rytualu {
 	list-style: none;
@@ -1594,6 +1626,9 @@ body:has(.glowny:not([hidden])) {
 	display: flex;
 	gap: 0.4rem;
 	align-items: center;
+}
+.kroki-rytualu input[type='time'] {
+	flex: none;
 }
 .kroki-rytualu input[type='text'] {
 	flex: 1 1 auto;
@@ -1625,8 +1660,7 @@ body:has(.glowny:not([hidden])) {
 	padding-block: 0;
 	border-width: 0;
 }
-.propozycja,
-.zmeczenie {
+.propozycja {
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
@@ -1786,6 +1820,11 @@ body:has(.glowny:not([hidden])) {
 .plan-dnia[data-faza='przerwa'] {
 	color: var(--przerwa-napis);
 }
+@media (max-width: 389px) {
+	.plan-dnia {
+		font-size: min(0.85rem, 3.6vw);
+	}
+}
 .bloki-dnia > summary {
 	min-height: 2.75rem;
 	display: flex;
@@ -1804,15 +1843,17 @@ body:has(.glowny:not([hidden])) {
 .bloki-dnia > summary::-webkit-details-marker {
 	display: none;
 }
-.bloki-dnia > summary::after {
+:is(.bloki-dnia, .popraw-minuty) > summary::after {
 	content: '▾';
+	font-size: 1.3rem;
+	line-height: 1;
 }
-.bloki-dnia[open] > summary::after {
+:is(.bloki-dnia, .popraw-minuty)[open] > summary::after {
 	content: '▴';
 }
 .dlugosc[data-slowo='true'] {
 	font-family: var(--pismo);
-	font-size: min(0.8rem, 3vw);
+	font-size: min(1.05rem, 3.8vw);
 	font-weight: 800;
 }
 @media (max-height: 700px) and (min-height: 641px) {
@@ -1953,6 +1994,9 @@ body:has(.glowny:not([hidden])) {
 	}
 	.drobne-czytania,
 	.silowe-tygodnia {
+		font-size: min(0.7rem, 3vw);
+	}
+	.nawyki:has(.sesja-czytania:not(:empty)) :is(.drobne-czytania, .silowe-tygodnia) {
 		font-size: min(0.68rem, 2.6vw);
 	}
 	.przycisk-ruchu {
@@ -1996,6 +2040,7 @@ body:has(.glowny:not([hidden])) {
 }
 .popraw-minuty > summary {
 	display: flex;
+	gap: 0.35rem;
 	align-items: center;
 	justify-content: center;
 	min-height: 2.75rem;
@@ -2006,13 +2051,6 @@ body:has(.glowny:not([hidden])) {
 }
 .popraw-minuty > summary::-webkit-details-marker {
 	display: none;
-}
-.popraw-minuty > summary::after {
-	content: '▾';
-	margin-left: 0.35rem;
-}
-.popraw-minuty[open] > summary::after {
-	content: '▴';
 }
 .popraw-minuty form {
 	grid-template-columns: repeat(3, minmax(0, 1fr));

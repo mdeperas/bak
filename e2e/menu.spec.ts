@@ -71,3 +71,27 @@ test('menu: trening dziś przełącza rodzaj, reset z potwierdzeniem, Tydzień i
 	await expect(przycisk(page, 'Menu')).toBeFocused();
 	await expect(page.getByRole('menu')).toBeHidden();
 });
+
+for (const szerokosc of [393, 375]) {
+	test(`Ustawienia i Domknięcie dnia na ${szerokosc} px: nic nie wystaje w bok, pola i przyciski ≥ 44 px`, async ({ page }) => {
+		await page.setViewportSize({ width: szerokosc, height: 667 });
+		await podrobGranice(page, '2026-12-30T08:40:00');
+		await page.goto('');
+		for (const [pozycja, ekran] of [['Ustawienia', '#ustawienia'], ['Domknij dzień', '#domkniecie']] as const) {
+			await zMenu(page, pozycja);
+			const widok = page.locator(ekran);
+			const { prawaKrawedz, pola } = await widok.evaluate((e) => ({
+				prawaKrawedz: e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight),
+				pola: [...e.querySelectorAll('button, select, input:not([type="checkbox"])')].map((p) => {
+					const { right, height, width } = p.getBoundingClientRect();
+					return { opis: p.getAttribute('aria-label') ?? p.textContent, right, height, width };
+				})
+			}));
+			for (const p of pola) {
+				expect(p.right, `${pozycja}: „${p.opis}” w granicach ekranu`).toBeLessThanOrEqual(prawaKrawedz + 0.5);
+				expect(Math.min(p.height, p.width), `${pozycja}: „${p.opis}” do trafienia kciukiem`).toBeGreaterThanOrEqual(44);
+			}
+			await widok.getByRole('button', { name: 'Wróć', exact: true }).click();
+		}
+	});
+}
