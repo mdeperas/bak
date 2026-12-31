@@ -31,6 +31,11 @@
 	--metal: linear-gradient(160deg, #f1f2ee, #8c908a 32%, #d6d9d3 55%, #5b5f5a 78%, #b9bcb6);
 	--metal-ciemny: linear-gradient(180deg, #3b3f3c, #1c1f1d 60%, #141614);
 	--cyfry-lcd: 'DSEG7', ui-monospace, monospace;
+	--napis-drobny: clamp(12px, 0.72rem, 3.1vw);
+	--napis-maly: clamp(12px, 0.8rem, 3.6vw);
+	--napis-zwykly: clamp(14px, 0.94rem, 4.1vw);
+	--napis-duzy: clamp(18px, 1.2rem, 5.2vw);
+	--ramka-lcd: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
 	--pismo: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 	--inset-gory: env(safe-area-inset-top, 0px);
 	--inset-dolu: env(safe-area-inset-bottom, 0px);
@@ -41,10 +46,12 @@
 * {
 	box-sizing: border-box;
 }
+html {
+	background: var(--tlo);
+}
 html,
 body {
 	margin: 0;
-	background: var(--tlo);
 	color: #fff;
 	font: 17px/1.35 var(--pismo);
 	-webkit-text-size-adjust: 100%;
@@ -75,10 +82,14 @@ button:active:enabled {
 }
 .glowny {
 	height: 100dvh;
+	font-size: var(--napis-zwykly);
 }
-body:has(.glowny:not([hidden])) {
+body::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
 	background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 3px), radial-gradient(120% 45% at 50% 0%, #2a2d2b, transparent 70%), linear-gradient(180deg, #151716, #050605);
-	background-attachment: fixed;
 }
 .pasek {
 	display: grid;
@@ -112,7 +123,7 @@ body:has(.glowny:not([hidden])) {
 .dzis {
 	margin: 0;
 	color: var(--nadruk);
-	font-size: 0.75rem;
+	font-size: var(--napis-drobny);
 	font-weight: 700;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
@@ -144,7 +155,7 @@ body:has(.glowny:not([hidden])) {
 }
 .ikona-menu.pomoc {
 	color: var(--akcent-napis);
-	font-size: 1.2rem;
+	font-size: var(--napis-duzy);
 	font-weight: 800;
 }
 .wybor > .przycisk:has(.podpis-przycisku) {
@@ -152,7 +163,7 @@ body:has(.glowny:not([hidden])) {
 }
 .podpis-przycisku {
 	color: var(--tekst-drugi);
-	font-size: min(0.75rem, 3.1vw);
+	font-size: var(--napis-drobny);
 	font-weight: 700;
 	letter-spacing: 0.02em;
 	text-transform: none;
@@ -160,7 +171,7 @@ body:has(.glowny:not([hidden])) {
 	line-height: 1;
 }
 .wybor > .przycisk .napis-przycisku {
-	font-size: min(4.1vw, 1.15rem);
+	font-size: var(--napis-zwykly);
 	letter-spacing: 0.04em;
 }
 .wiersz-przycisku {
@@ -246,7 +257,7 @@ body:has(.glowny:not([hidden])) {
 	padding: clamp(0.35rem, 0.8dvh, 0.6rem) 0.55rem;
 	border: 3px solid transparent;
 	border-radius: 1rem;
-	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+	background: var(--ramka-lcd);
 	box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.9), 0 6px 18px rgb(0 0 0 / 0.6);
 }
 .bak:has(.bloki-dnia[open]) {
@@ -280,7 +291,7 @@ body:has(.glowny:not([hidden])) {
 	align-items: center;
 }
 .przycisk-paska {
-	padding: 0.1rem 0;
+	min-height: 44px;
 	border-radius: 0.4rem;
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
@@ -294,7 +305,7 @@ body:has(.glowny:not([hidden])) {
 }
 .podpis {
 	color: var(--tekst-drugi);
-	font-size: 0.8rem;
+	font-size: var(--napis-maly);
 	font-weight: 700;
 	text-align: right;
 	font-variant-numeric: tabular-nums;
@@ -302,14 +313,14 @@ body:has(.glowny:not([hidden])) {
 .tor {
 	position: relative;
 	width: calc(var(--szerokosc-osi, 1) * 100%);
-	height: clamp(0.8rem, 2dvh, 1.15rem);
+	height: 1.3rem;
 	border-radius: 0.25rem;
 	background: #0e120f;
 	overflow: hidden;
 	transition: height 0.3s ease;
 }
 .pasek-bloku[data-aktywny='true'] .tor {
-	height: clamp(1.4rem, 3.6dvh, 2.1rem);
+	height: 1.9rem;
 }
 .sloty,
 .wypelnienie,
@@ -353,18 +364,18 @@ body:has(.glowny:not([hidden])) {
 	min-width: 0;
 	overflow: hidden;
 	color: var(--tekst-drugi);
-	font-size: 0.7rem;
+	font-size: var(--napis-drobny);
 	font-weight: 700;
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
 }
 .pasek-bloku[data-aktywny='true'] :is(.podpis, .opis-paska) {
 	color: #fff;
-	font-size: 0.95rem;
+	font-size: var(--napis-zwykly);
 	font-weight: 800;
 }
 .paski .pasek-bloku[data-extra='true'] .podpis {
-	font-size: 0.56rem;
+	font-size: var(--napis-drobny);
 	letter-spacing: -0.03em;
 }
 .pasek-bloku[data-stan='trwa'] .tor {
@@ -423,7 +434,7 @@ body:has(.glowny:not([hidden])) {
 .nazwa-przerwy,
 .opis-przerwy {
 	color: color-mix(in srgb, var(--przerwa-napis) 75%, var(--tekst-drugi));
-	font-size: 0.68rem;
+	font-size: var(--napis-drobny);
 	font-weight: 700;
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
@@ -438,7 +449,6 @@ body:has(.glowny:not([hidden])) {
 }
 .dluga-przerwa:is([data-trwa='true'], [data-wystarczy='true']) .opis-przerwy {
 	color: var(--przerwa-napis);
-	font-size: 0.78rem;
 }
 .etap {
 	--kolor: var(--praca);
@@ -455,7 +465,7 @@ body:has(.glowny:not([hidden])) {
 	justify-content: center;
 	border: 3px solid transparent;
 	border-radius: 1.4rem;
-	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+	background: var(--ramka-lcd);
 	box-shadow: inset 0 3px 14px rgb(0 0 0 / 0.95), 0 8px 22px rgb(0 0 0 / 0.65);
 }
 .glowny[data-rodzaj='plytka'] .etap {
@@ -515,7 +525,7 @@ body:has(.glowny:not([hidden])) {
 	border-radius: 999px;
 	background: rgb(0 0 0 / 0.75);
 	color: var(--jasny);
-	font: 800 0.68rem/1 var(--pismo);
+	font: 800 var(--napis-drobny)/1 var(--pismo);
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 }
@@ -562,6 +572,27 @@ body:has(.glowny:not([hidden])) {
 	justify-content: center;
 	gap: max(0.3rem, 4cqh);
 }
+@container (max-height: 190px) {
+	.srodek:has(.dopisek:not(:empty)) {
+		display: grid;
+		grid-template-columns: auto auto;
+		place-content: center;
+		align-items: center;
+		justify-items: center;
+		gap: 4cqh 0.6rem;
+	}
+	.srodek:has(.dopisek:not(:empty)) .cyfry {
+		grid-column: 1 / -1;
+		font-size: min(19cqw, 40cqh);
+	}
+	.srodek .dopisek {
+		font-size: var(--napis-zwykly);
+	}
+	.srodek:has(.dopisek:not(:empty)) .nazwa {
+		max-width: none;
+		letter-spacing: 0.04em;
+	}
+}
 .cyfry {
 	position: relative;
 	font-family: var(--cyfry-lcd);
@@ -587,7 +618,7 @@ body:has(.glowny:not([hidden])) {
 }
 .dopisek {
 	font-family: var(--cyfry-lcd);
-	font-size: min(6cqw, 14cqh);
+	font-size: min(var(--napis-duzy), 14cqh);
 	font-weight: 700;
 	line-height: 1;
 	color: var(--jasny);
@@ -597,7 +628,7 @@ body:has(.glowny:not([hidden])) {
 	display: none;
 }
 .glowny[data-po-czasie='true'] .nazwa {
-	font-size: max(0.55rem, min(3.8cqw, 9cqh));
+	font-size: var(--napis-drobny);
 }
 .glowny[data-po-czasie='true'][data-zaakceptowany='false'][data-pauza='false'] :is(.dopisek, .postep) {
 	animation: miganie 1s steps(1, end) infinite;
@@ -630,7 +661,7 @@ body:has(.glowny:not([hidden])) {
 	white-space: nowrap;
 	text-align: center;
 	font-family: var(--pismo);
-	font-size: max(0.7rem, min(4.6cqw, 11cqh));
+	font-size: max(12px, min(var(--napis-zwykly), 11cqh));
 	font-weight: 800;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
@@ -649,7 +680,7 @@ body:has(.glowny:not([hidden])) {
 	border-radius: 999px;
 	background: color-mix(in srgb, var(--bursztyn) 14%, transparent);
 	color: var(--bursztyn);
-	font-size: 0.9rem;
+	font-size: var(--napis-maly);
 	font-weight: 700;
 	text-align: center;
 }
@@ -674,7 +705,7 @@ body:has(.glowny:not([hidden])) {
 	background: linear-gradient(135deg, color-mix(in srgb, var(--k) 26%, #000), #0d0e10 75%);
 	box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 40%, #000);
 	color: #fff;
-	font-size: clamp(0.9rem, 4.3vw, 1.1rem);
+	font-size: var(--napis-zwykly);
 	font-weight: 800;
 	transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
@@ -721,7 +752,7 @@ body:has(.glowny:not([hidden])) {
 }
 .dlugosc {
 	font-family: var(--cyfry-lcd);
-	font-size: min(1.15rem, 4.2vw);
+	font-size: var(--napis-zwykly);
 	letter-spacing: 0.04em;
 	line-height: 1;
 }
@@ -761,7 +792,7 @@ body:has(.glowny:not([hidden])) {
 	padding: 0.4rem;
 	border: 3px solid transparent;
 	border-radius: 1.1rem;
-	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+	background: var(--ramka-lcd);
 	box-shadow: 0 -10px 28px rgb(0 0 0 / 0.85), inset 0 2px 10px rgb(0 0 0 / 0.9);
 }
 .wybor[data-rodzaj='przerwa'] .opcje {
@@ -774,16 +805,16 @@ body:has(.glowny:not([hidden])) {
 	gap: 0.2rem;
 	min-height: 3.5rem;
 	font-family: var(--cyfry-lcd);
-	font-size: 1.2rem;
+	font-size: var(--napis-duzy);
 }
 .przycisk.opcja.freestyle {
 	padding: 0;
 	font-family: var(--pismo);
-	font-size: min(4.1vw, 1.1rem);
+	font-size: var(--napis-zwykly);
 }
 .opcja small {
 	font-family: var(--pismo);
-	font-size: 0.8rem;
+	font-size: var(--napis-maly);
 	font-weight: 700;
 	line-height: 1;
 }
@@ -799,7 +830,7 @@ body:has(.glowny:not([hidden])) {
 	color: #111216;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	font-size: 0.75rem;
+	font-size: var(--napis-drobny);
 }
 .przycisk.stop svg {
 	width: 1.5rem;
@@ -819,7 +850,7 @@ body:has(.glowny:not([hidden])) {
 	margin: 0;
 	text-align: center;
 	color: var(--tekst-drugi);
-	font-size: 0.8rem;
+	font-size: var(--napis-drobny);
 }
 .stopka {
 	margin-top: auto;
@@ -832,9 +863,6 @@ body:has(.glowny:not([hidden])) {
 }
 .stopka p {
 	margin: 0;
-}
-.tydzien {
-	background: #000;
 }
 .nawigacja {
 	display: grid;
@@ -867,8 +895,6 @@ body:has(.glowny:not([hidden])) {
 	--wys: clamp(11rem, 40dvh, 20rem);
 	position: relative;
 	padding: 1rem 0.5rem 0;
-	border-radius: 1.25rem;
-	background: var(--karta);
 }
 .slupki {
 	list-style: none;
@@ -890,11 +916,16 @@ body:has(.glowny:not([hidden])) {
 	width: 48%;
 	max-width: 1.6rem;
 	height: 100%;
-	border-radius: 0.5rem;
-	background: #1c1d22;
+	background: var(--lcd-duch);
 	display: flex;
 	flex-direction: column-reverse;
 	overflow: hidden;
+}
+.slupek::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: repeating-linear-gradient(0deg, transparent 0 6px, var(--lcd) 6px 8px);
 }
 .os-slupka {
 	position: relative;
@@ -910,6 +941,7 @@ body:has(.glowny:not([hidden])) {
 }
 .slupek .czesc {
 	width: 100%;
+	height: round(up, var(--wysokosc, 0%), 8px);
 	flex-shrink: 0;
 }
 .slupek .plan {
@@ -975,8 +1007,8 @@ body:has(.glowny:not([hidden])) {
 .dni-tygodnia [data-dzis='true'] b {
 	color: var(--akcent);
 }
-.przycisk.eksport {
-	min-height: 3.25rem;
+.tydzien .eksport {
+	align-self: center;
 }
 .wynik-eksportu {
 	margin: 0;
@@ -1060,32 +1092,10 @@ body:has(.glowny:not([hidden])) {
 	.komunikat {
 		min-height: calc(1.35em + 2px);
 		padding: 0 0.7rem;
-		font-size: 0.8rem;
 	}
 
-	.akceptuj {
-		min-height: 1.5rem;
-		padding: 0 0.7rem;
-		font-size: 0.6rem;
-	}
-
-	.opis-paska {
-		font-size: 0.66rem;
-	}
-	.przycisk-paska {
-		padding: 0.05rem 0;
-	}
-	.tor {
-		height: 0.6rem;
-	}
-	.pasek-bloku[data-aktywny='true'] .tor {
-		height: 1rem;
-	}
 	.komunikat:empty {
 		display: none;
-	}
-	.pasek-bloku[data-aktywny='true'] :is(.podpis, .opis-paska) {
-		font-size: 0.8rem;
 	}
 	.dluga-przerwa {
 		min-height: 0.8rem;
@@ -1099,9 +1109,6 @@ body:has(.glowny:not([hidden])) {
 	.tor-przerwy,
 	.dluga-przerwa[data-zwinieta='true'] .tor-przerwy {
 		height: 0.25rem;
-	}
-	.podpis {
-		line-height: 1;
 	}
 	.instalacja {
 		display: none;
@@ -1122,7 +1129,7 @@ body:has(.glowny:not([hidden])) {
 :is(.korekta, .arkusz, .menu-lista) {
 	border: 3px solid transparent;
 	border-radius: 1rem;
-	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+	background: var(--ramka-lcd);
 	color: #fff;
 }
 :is(.korekta, .arkusz)::backdrop {
@@ -1307,7 +1314,7 @@ body:has(.glowny:not([hidden])) {
 .zasada {
 	display: block;
 	color: var(--przerwa-napis);
-	font-size: 0.8rem;
+	font-size: var(--napis-maly);
 	font-weight: 700;
 }
 .propozycja[data-zrobiona='true'] .tresc-propozycji {
@@ -1360,7 +1367,8 @@ body:has(.glowny:not([hidden])) {
 .grupa-menu {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 0.4rem;
+	gap: 0.5rem;
+	padding: 0.75rem;
 }
 .grupa-menu h2 {
 	margin: 0;
@@ -1429,8 +1437,15 @@ body:has(.glowny:not([hidden])) {
 	display: grid;
 	gap: 0.3rem;
 }
+.wiersz-treningu {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
 .nazwa-treningu {
 	margin: 0;
+	font-size: var(--napis-maly);
 	color: var(--przerwa-napis);
 	font-weight: 800;
 }
@@ -1442,16 +1457,13 @@ body:has(.glowny:not([hidden])) {
 .wersje-treningu .maly {
 	justify-self: stretch;
 	padding: 0.2rem 0.1rem;
-	font-size: min(0.8rem, 3.4vw);
+	font-size: var(--napis-maly);
 	line-height: 1.2;
 }
 .podpis-wersji {
 	display: block;
 	color: var(--tekst-drugi);
-	font-size: min(0.75rem, 3.1vw);
-}
-.nazwa-treningu {
-	font-size: 0.85rem;
+	font-size: var(--napis-drobny);
 }
 .wersje-treningu .maly[aria-pressed='true'],
 .kafelek[aria-pressed='true'] {
@@ -1467,11 +1479,11 @@ body:has(.glowny:not([hidden])) {
 	display: grid;
 	grid-template-columns: repeat(20, minmax(0, 1fr));
 	gap: 0.3rem 0;
-	margin-inline: -0.15rem;
+	margin-inline: -2px;
 }
 .kafelek {
 	grid-column: span 4;
-	margin-inline: 0.15rem;
+	margin-inline: 2px;
 	display: grid;
 	justify-items: center;
 	align-content: center;
@@ -1489,13 +1501,13 @@ body:has(.glowny:not([hidden])) {
 	grid-column: span 5;
 }
 .znak-kafelka {
-	font-size: 1.1rem;
+	font-size: var(--napis-duzy);
 	line-height: 1;
 }
 .podpis-kafelka {
 	max-width: 100%;
 	overflow: hidden;
-	font-size: min(0.72rem, 3vw);
+	font-size: var(--napis-drobny);
 	font-weight: 700;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -1518,7 +1530,7 @@ body:has(.glowny:not([hidden])) {
 		padding-block: 0.1rem;
 	}
 	.znak-kafelka {
-		font-size: 1rem;
+		font-size: var(--napis-zwykly);
 	}
 }
 .karta-polowy,
@@ -1536,14 +1548,13 @@ body:has(.glowny:not([hidden])) {
 	grid-column: 1 / -1;
 	margin: 0;
 	color: var(--przerwa-napis);
-	font-size: 0.75rem;
+	font-size: var(--napis-drobny);
 	font-weight: 800;
 }
 .tekst-polowy,
 .tekst-rytualu {
 	margin: 0;
 	color: #fff;
-	font-size: 1rem;
 	font-weight: 700;
 	line-height: 1.25;
 }
@@ -1569,7 +1580,7 @@ body:has(.glowny:not([hidden])) {
 	justify-content: space-between;
 	gap: 0.4rem;
 	color: var(--tekst-drugi);
-	font-size: 0.85rem;
+	font-size: var(--napis-maly);
 	font-weight: 700;
 }
 .domkniecie .maly {
@@ -1578,9 +1589,64 @@ body:has(.glowny:not([hidden])) {
 .domkniecie .maly.zatwierdz {
 	justify-self: stretch;
 }
+:is(.podsumowanie-dnia, .wykres, .grupa-menu) {
+	border: 3px solid transparent;
+	border-radius: 1rem;
+	background: var(--ramka-lcd);
+}
 .podsumowanie-dnia {
+	display: grid;
+	gap: 1rem;
+	padding: 1.5rem 1rem 1rem;
+	box-shadow: inset 0 3px 14px rgb(0 0 0 / 0.95), 0 8px 22px rgb(0 0 0 / 0.65);
+	text-align: center;
+}
+.gleboka-dnia {
+	display: flex;
+	flex-direction: column-reverse;
+	align-items: center;
+	gap: 0.75rem;
 	margin: 0;
+	color: var(--praca-napis);
+	font-size: var(--napis-zwykly);
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+.cyfry-dnia {
+	position: relative;
+	isolation: isolate;
+	font-family: var(--cyfry-lcd);
+	font-size: min(4rem, 18vw);
+	line-height: 1;
+	letter-spacing: normal;
+	text-shadow: 0 0 8px color-mix(in srgb, var(--praca) 55%, transparent);
+}
+.cyfry-dnia::before {
+	content: attr(data-duch);
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	color: var(--lcd-duch);
+	text-shadow: none;
+}
+.reszta-dnia {
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.25rem 1.25rem;
+	margin: 0;
+	padding: 0.75rem 0 0;
+	border-top: 1px solid var(--ramka);
 	color: var(--tekst-drugi);
+	font-variant-numeric: tabular-nums;
+}
+.reszta-dnia:empty {
+	display: none;
+}
+.reszta-dnia li {
+	white-space: nowrap;
 }
 .ustawienia input:not([type='checkbox']),
 .ustawienia select {
@@ -1668,12 +1734,11 @@ body:has(.glowny:not([hidden])) {
 }
 .podsumowanie {
 	display: flex;
-	flex-wrap: wrap;
 	justify-content: center;
-	gap: 0 0.4rem;
+	gap: 0.3rem;
 	margin: 0;
 	color: var(--tekst-drugi);
-	font-size: clamp(0.85rem, 4vw, 1rem);
+	font-size: var(--napis-maly);
 	font-weight: 600;
 	line-height: 1.35;
 	text-align: center;
@@ -1688,7 +1753,7 @@ body:has(.glowny:not([hidden])) {
 }
 .pozycja:not([hidden]) ~ .pozycja:not([hidden])::before {
 	content: '·';
-	margin-right: 0.4rem;
+	margin-right: 0.3rem;
 	color: var(--przygaszony);
 }
 .pozycja[data-trwa='true'][data-pozycja='gleboka'] b {
@@ -1702,9 +1767,9 @@ body:has(.glowny:not([hidden])) {
 }
 .uwaga-przerw {
 	color: var(--bursztyn);
-	font-size: 0.85rem;
 }
-.uwaga-przerw:empty {
+.uwaga-przerw:empty,
+.pozycja[data-pozycja='plytka']:not([hidden]) ~ .pozycja[data-pozycja='przerwy']:has(~ .pozycja[data-pozycja='ruch']:not([hidden])) .uwaga-przerw {
 	display: none;
 }
 .pusty-dzien {
@@ -1763,7 +1828,7 @@ body:has(.glowny:not([hidden])) {
 	position: relative;
 	height: 1.25rem;
 	color: var(--tekst-drugi);
-	font-size: min(0.8rem, 3.8vw);
+	font-size: var(--napis-maly);
 	font-weight: 700;
 	line-height: 1.25rem;
 	white-space: nowrap;
@@ -1827,7 +1892,7 @@ body:has(.glowny:not([hidden])) {
 }
 .plan-dnia {
 	color: var(--tekst-drugi);
-	font-size: 0.85rem;
+	font-size: var(--napis-maly);
 	font-weight: 700;
 	letter-spacing: normal;
 	line-height: 1.3;
@@ -1844,11 +1909,6 @@ body:has(.glowny:not([hidden])) {
 .plan-dnia[data-faza='przerwa'] {
 	color: var(--przerwa-napis);
 }
-@media (max-width: 389px) {
-	.plan-dnia {
-		font-size: min(0.85rem, 3.6vw);
-	}
-}
 .bloki-dnia > summary {
 	min-height: 2.75rem;
 	display: flex;
@@ -1857,7 +1917,7 @@ body:has(.glowny:not([hidden])) {
 	gap: 0.35rem;
 	margin-block: -0.5rem -0.3rem;
 	color: var(--przygaszony);
-	font-size: 0.78rem;
+	font-size: var(--napis-maly);
 	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
@@ -1869,7 +1929,7 @@ body:has(.glowny:not([hidden])) {
 }
 :is(.bloki-dnia, .popraw-minuty) > summary::after {
 	content: '▾';
-	font-size: 1.3rem;
+	font-size: var(--napis-duzy);
 	line-height: 1;
 }
 :is(.bloki-dnia, .popraw-minuty)[open] > summary::after {
@@ -1877,7 +1937,6 @@ body:has(.glowny:not([hidden])) {
 }
 .dlugosc[data-slowo='true'] {
 	font-family: var(--pismo);
-	font-size: min(1.05rem, 3.8vw);
 	font-weight: 800;
 }
 @media (max-height: 700px) and (min-height: 641px) {
@@ -1886,9 +1945,6 @@ body:has(.glowny:not([hidden])) {
 	}
 }
 @media (max-height: 700px) {
-	.podsumowanie {
-		font-size: 0.85rem;
-	}
 	.bloki-dnia > summary {
 		min-height: 2rem;
 		margin-block: -0.35rem -0.25rem;
@@ -1897,9 +1953,6 @@ body:has(.glowny:not([hidden])) {
 @media (max-height: 640px) {
 	.tor-dnia {
 		height: 0.6rem;
-	}
-	.podpisy-osi {
-		font-size: min(0.7rem, 3.8vw);
 	}
 }
 
@@ -1916,7 +1969,7 @@ body:has(.glowny:not([hidden])) {
 	min-height: max(2.6rem, 44px);
 	border: 2px solid transparent;
 	border-radius: 0.8rem;
-	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+	background: var(--ramka-lcd);
 	color: #fff;
 	line-height: 1.1;
 	white-space: nowrap;
@@ -1927,7 +1980,7 @@ body:has(.glowny:not([hidden])) {
 	align-items: center;
 	gap: 0.45rem;
 	padding: 0 0.6rem;
-	background: linear-gradient(90deg, color-mix(in srgb, var(--czytanie) 55%, var(--lcd)) var(--postep, 0%), transparent var(--postep, 0%)) padding-box, linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+	background: linear-gradient(90deg, color-mix(in srgb, var(--czytanie) 55%, var(--lcd)) var(--postep, 0%), transparent var(--postep, 0%)) padding-box, var(--ramka-lcd);
 }
 .znak-stopera {
 	flex: none;
@@ -1948,7 +2001,7 @@ body:has(.glowny:not([hidden])) {
 	min-width: 0;
 }
 .glowne-czytania {
-	font-size: min(1rem, 4.4vw);
+	font-size: var(--napis-zwykly);
 }
 .drobne-czytania {
 	display: grid;
@@ -1957,7 +2010,7 @@ body:has(.glowny:not([hidden])) {
 }
 .drobne-czytania,
 .silowe-tygodnia {
-	font-size: min(0.72rem, 3.1vw);
+	font-size: var(--napis-drobny);
 	font-weight: 700;
 }
 .pasek-czytania[data-zaliczony='true'] .minuty-czytania::after {
@@ -1975,12 +2028,15 @@ body:has(.glowny:not([hidden])) {
 	padding: 0 0.5rem;
 }
 .minuty-ruchu {
-	font-size: min(0.85rem, 3.7vw);
+	font-size: var(--napis-maly);
 }
 .przycisk-ruchu[data-trwa='true'] {
 	background: linear-gradient(color-mix(in srgb, var(--przerwa) 35%, var(--lcd)), color-mix(in srgb, var(--przerwa) 35%, var(--lcd))) padding-box, var(--metal) border-box;
 }
 .glowny:has(.trening:not([hidden])) .etap {
+	min-height: 6.25rem;
+}
+.glowny:has(.trening:not([hidden]) > .wersje-treningu:not([hidden])) .etap {
 	min-height: 5.5rem;
 }
 @media (max-height: 700px) {
@@ -2011,17 +2067,13 @@ body:has(.glowny:not([hidden])) {
 		gap: 0.25rem;
 	}
 	.glowne-czytania {
-		font-size: min(0.9rem, 3.4vw);
+		font-size: var(--napis-maly);
 	}
 	.pasek-czytania[data-zaliczony='true'] .minuty-czytania::after {
 		content: none;
 	}
-	.drobne-czytania,
-	.silowe-tygodnia {
-		font-size: min(0.7rem, 3vw);
-	}
-	.nawyki:has(.sesja-czytania:not(:empty)) :is(.drobne-czytania, .silowe-tygodnia) {
-		font-size: min(0.68rem, 2.6vw);
+	.pasek-czytania[data-trwa='true'] .seria-czytania {
+		display: none;
 	}
 	.przycisk-ruchu {
 		min-width: 0;
@@ -2038,6 +2090,12 @@ body:has(.glowny:not([hidden])) {
 .okno-posilkow[open] {
 	display: flex;
 	flex-direction: column;
+}
+:is(.okno-ruchu, .okno-posilkow) .przycisk-arkusza {
+	margin-top: 12px;
+}
+.okno-posilkow h2:focus {
+	outline: none;
 }
 .okno-posilkow > * {
 	flex: none;
@@ -2058,7 +2116,7 @@ body:has(.glowny:not([hidden])) {
 	display: flex;
 	align-items: center;
 	gap: 0.6rem;
-	padding: 0.35rem 0.6rem;
+	padding: 0.5rem 0.6rem;
 	border-bottom: 1px solid var(--ramka);
 }
 .lista-posilkow input {
@@ -2081,7 +2139,6 @@ body:has(.glowny:not([hidden])) {
 }
 .przycisk-arkusza.zjadlem {
 	min-height: 4rem;
-	margin-top: 0.4rem;
 	background: var(--akcent);
 	color: #0b1a1e;
 	font-size: 1.2rem;
@@ -2090,7 +2147,7 @@ body:has(.glowny:not([hidden])) {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
-	padding: 0.4rem 0.6rem;
+	padding: 0.5rem 0.6rem;
 	border-bottom: 1px solid var(--ramka);
 }
 .wiersz-nawyku .maly {
@@ -2162,6 +2219,12 @@ body:has(.glowny:not([hidden])) {
 	font-variant-numeric: tabular-nums;
 }
 @media (max-width: 359px) {
+	.znak-stopera {
+		width: 0.5rem;
+	}
+	.pasek-czytania[data-trwa='true'] .seria-czytania {
+		display: block;
+	}
 	.sesja-czytania,
 	.glowne-czytania > [aria-hidden] {
 		display: none;

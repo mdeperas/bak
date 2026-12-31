@@ -31,5 +31,5 @@ test('rytmWyspa(): blok 2 po nadwyżce ma pełne 1:30, bez kroku i domkniętych,
 	});
 	expect(Math.floor(w!.blok.pracaMs / min)).toBe(47);
 	expect(Math.floor(w!.dzien.pracaMs / min)).toBe(147);
-	await expect(page.getByRole('button', { name: 'Akceptuję' })).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Wyłącz miganie' })).toBeHidden();
 });

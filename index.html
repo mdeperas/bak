@@ -88,7 +88,7 @@
 						<span class="cyfry" role="timer"></span>
 						<span class="dopisek"></span>
 						<span class="nazwa"></span>
-						<button type="button" class="akceptuj" hidden>Akceptuję</button>
+						<button type="button" class="akceptuj" hidden>Wyłącz miganie</button>
 					</div>
 				</div>
 			</section>
@@ -99,8 +99,11 @@
 					<button type="button" class="maly zrobione" data-akcja="zrobione" aria-pressed="false" aria-label="Zrobione">✓</button>
 				</div>
 				<div class="trening" hidden>
-					<p class="nazwa-treningu"></p>
-					<div class="wersje-treningu" role="group" aria-label="Wersja treningu"></div>
+					<div class="wiersz-treningu">
+						<p class="nazwa-treningu"></p>
+						<button type="button" class="maly" data-akcja="zmien-wersje" aria-controls="wersje-treningu" aria-expanded="false" hidden>Zmień</button>
+					</div>
+					<div class="wersje-treningu" id="wersje-treningu" role="group" aria-label="Wersja treningu"></div>
 				</div>
 				<div class="aktywnosci" role="group" aria-label="Co robię w przerwie" hidden></div>
 				<section class="karta-polowy" aria-label="Przerwa po pierwszej połowie" hidden>
@@ -173,11 +176,11 @@
 				<button type="button" class="przycisk-arkusza anuluj" data-akcja="zamknij-ruch">Zamknij</button>
 			</dialog>
 			<dialog class="arkusz okno-posilkow" id="posilki" aria-labelledby="posilki-tytul">
-				<h2 id="posilki-tytul">Posiłki dziś</h2>
+				<h2 id="posilki-tytul" tabindex="-1">Posiłki dziś</h2>
 				<p class="brak-posilkow">Dziś bez posiłku</p>
 				<ul class="lista-posilkow" aria-label="Posiłki"></ul>
 				<p class="blad-posilku" role="alert"></p>
-				<button type="button" class="przycisk-arkusza zjadlem" data-akcja="zjadlem" autofocus>🍳 Zjadłem teraz</button>
+				<button type="button" class="przycisk-arkusza zjadlem" data-akcja="zjadlem">🍳 Zjadłem teraz</button>
 				<button type="button" class="przycisk-arkusza anuluj" data-akcja="zamknij-posilki">Zamknij</button>
 			</dialog>
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">
@@ -255,7 +258,7 @@
 			<p class="suma-nawykow" data-suma-tygodnia="czytanie"></p>
 			<p class="suma-nawykow" data-suma-tygodnia="ruch"></p>
 			<ol class="dni-tygodnia" aria-label="Tydzień w liczbach"></ol>
-			<button type="button" class="przycisk eksport" data-akcja="eksport">Eksport</button>
+			<button type="button" class="maly eksport" data-akcja="eksport">Eksport</button>
 			<p class="wynik-eksportu" role="status"></p>
 			<footer class="stopka">
 				<p class="wersja"></p>
@@ -268,7 +271,10 @@
 				<h1 class="tytul" id="domkniecie-tytul">Domknięcie dnia</h1>
 				<span></span>
 			</header>
-			<p class="podsumowanie-dnia"></p>
+			<section class="podsumowanie-dnia" aria-label="Dziś">
+				<p class="gleboka-dnia">głęboka <b class="cyfry-dnia"></b></p>
+				<ul class="reszta-dnia"></ul>
+			</section>
 			<div class="zmeczenie" role="group" aria-labelledby="zmeczenie-pytanie">
 				<span id="zmeczenie-pytanie">Zmęczenie: 1 małe, 5 duże</span>
 				<button type="button" class="maly" data-akcja="zmeczenie" data-ocena="1" aria-pressed="false">1</button>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { etap, gleboka, minie, opisyPaskow, podrobGranice, przycisk, sumaPracy, udajPaskiTelefonu, zMenu, extraBlok } from './podrobki';
+import { blok, etap, gleboka, minie, opisyPaskow, PASKI_IPHONE_SE, podrobGranice, przycisk, sumaPracy, udajPaskiTelefonu, zMenu, extraBlok } from './podrobki';
 
 const paski = (page: Page) => page.getByRole('list', { name: 'Bloki' }).getByRole('button');
 
@@ -131,3 +131,20 @@ test('bloki 90 min domyślnie zwinięte pod osią dnia, rozwinięcie zostaje po 
 	await expect(bloki).toBeVisible();
 });
 
+
+test('375 × 667 z 6 blokami: każdy pasek ma cel ≥ 44 px, lista przewija się w karcie, strona nie, a ostatni blok da się stuknąć', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 667 });
+	await podrobGranice(page, '2026-12-02T10:00:00');
+	await page.goto('');
+	await udajPaskiTelefonu(page, PASKI_IPHONE_SE);
+	await gleboka(page);
+	await minie(page, 20);
+	await extraBlok(page, 3);
+	await expect(paski(page)).toHaveCount(6);
+	for (const p of await paski(page).all()) expect((await p.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	expect(await page.locator('.bak').evaluate((k) => k.scrollHeight - k.clientHeight)).toBeGreaterThan(0);
+	expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(667);
+	await blok(page, 6).getByRole('button').click();
+	await expect(page.getByRole('dialog', { name: 'Extra blok 6' })).toBeVisible();
+	expect(await page.evaluate(() => [document.documentElement.scrollHeight, scrollY])).toEqual([667, 0]);
+});

@@ -22,12 +22,19 @@ test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JS
 	await expect(dni.nth(0)).toHaveAccessibleName('Pn: głęboka 5 h');
 	await expect(page.getByText('Głęboka: 5:00')).toBeVisible();
 	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 5:00');
+	await expect(dni.nth(1)).toHaveAccessibleName('Wt: jeszcze przed Tobą');
+	await expect(page.locator('.dzien-czas')).toHaveText(['5:00', '—', '—', '—', '—', '—', '—']);
+	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').last()).toHaveText('Nd —');
+	const slupekPracy = async (dzien: number) => (await page.locator('.dzien').nth(dzien).locator('.czesc.plan').boundingBox())!.height;
+	expect(await slupekPracy(0)).toBeGreaterThan(100);
+	expect(await slupekPracy(1)).toBe(0);
 	await expect(page.locator('.legenda-plytkiej')).toBeHidden();
 	await expect(przycisk(page, 'Następny tydzień')).toBeDisabled();
 
 	await przycisk(page, 'Poprzedni tydzień').click();
 	await expect(page.getByText('23 lis – 29 lis')).toBeVisible();
 	await expect(dni.nth(6)).toHaveAccessibleName('Nd: głęboka 1 h');
+	await expect(page.locator('.dzien-czas')).toHaveText(['0:00', '0:00', '0:00', '0:00', '0:00', '0:00', '1:00']);
 
 	await przycisk(page, 'Eksport').click();
 	await expect(page.getByRole('status')).toHaveText('Zapisano plik');

@@ -46,9 +46,13 @@ test('menu: trening dziś przełącza rodzaj, reset z potwierdzeniem, Tydzień i
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await zMenu(page, 'Trening dziś: bez treningu');
-	await przycisk(page, 'Menu').click();
-	await expect(pozycjaMenu(page, 'Trening dziś: bieg')).toBeVisible();
+	await expect(page.getByRole('menu')).toBeVisible();
+	await expect(pozycjaMenu(page, 'Trening dziś: bieg')).toBeFocused();
+	await pozycjaMenu(page, 'Trening dziś: bieg').click();
+	await expect(pozycjaMenu(page, 'Trening dziś: siłowe')).toBeFocused();
 	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(przycisk(page, 'Menu')).toBeFocused();
 
 	await etap(page, 'Praca', 20);
 	await minie(page, 1);

@@ -98,10 +98,9 @@ test('dzień treningowy: rytuał krok po kroku, w oknie ruchu trzy wersje trenin
 	await expect(page.locator('.podpis-wersji')).toHaveText(['30 min', '3 serie', '3 przekąski']);
 	await expect(page.locator('.propozycja')).toBeHidden();
 	await przycisk(page, 'Pół gwizdka: 3 serie').click();
-	await expect(page.locator('.nazwa-treningu')).toHaveText('Trening: siłowe');
+	await expect(page.locator('.nazwa-treningu')).toHaveText('siłowe · pół gwizdka');
 	await expect(page.locator('[data-ruch]')).toHaveText('1×');
 	await zMenu(page, 'Trening dziś: siłowe');
-	await przycisk(page, 'Menu').click();
 	await expect(page.getByRole('menuitem', { name: 'Trening dziś: bez treningu' })).toBeVisible();
 });
 
@@ -115,9 +114,15 @@ test('karta rytuału z nieodhaczonym krokiem znika 15 min po oknie ruchu, także
 	await minie(page, 10);
 	await przycisk(page, 'Dalej ✓').click();
 	await przycisk(page, 'Stop').click();
-	await minie(page, 94);
+	await expect(karta).toBeHidden();
+	await expect(domknijDzien).toBeVisible();
+	await minie(page, 11);
+	await expect(karta).toBeVisible();
+	await expect(domknijDzien).toBeHidden();
+	await minie(page, 83);
 	await expect(karta).toContainText('12:50 · 2/6');
 	await expect(kartaPolowy).toBeHidden();
+	await expect(domknijDzien).toBeHidden();
 	await minie(page, 1);
 	await expect(karta).toBeHidden();
 	await expect(kartaPolowy).toContainText('Trening i obiad · do 14:30');
@@ -140,6 +145,7 @@ test('domknięcie dnia: podsumowanie i zmęczenie, bez progów kroków i pola �
 	await przycisk(page, 'Stop').click();
 	await expect(page.getByRole('heading', { name: 'Domknięcie dnia' })).toBeVisible();
 	await expect(page.locator('.podsumowanie-dnia')).toHaveText('głęboka 0:35');
+	await expect(page.locator('.reszta-dnia')).toBeHidden();
 	await expect(page.locator('#domkniecie').getByRole('textbox')).toHaveCount(0);
 	await expect(page.locator('#domkniecie')).not.toContainText(/krok|przestrzelony|zaliczony/);
 	await przycisk(page, '3').click();

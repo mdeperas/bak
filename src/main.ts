@@ -14,7 +14,7 @@ import { osDnia } from './os-dnia';
 import { napisyOsi, ulozPodpisy } from './podpisy-osi';
 import { AKTYWNOSCI_PO_POLOWIE, planDzisiaj, tekstKartyPolowy, tekstPlanu, type PlanDnia } from './plan-dnia';
 import { OBECNOSC_MS } from './obecnosc';
-import { podsumowanie, tekstPodsumowania, type DaneDnia } from './podsumowanie';
+import { podsumowanie, PUSTY_DZIEN, tekstPodsumowania, type DaneDnia } from './podsumowanie';
 import { dekodujUstawienia, dekodujZagrane, doZagrania, komunikatPrzypomnienia, nastepnyTrening, NAZWA_TRENINGU, poDomknieciu, przypomnieniaDnia, biezacyKrokRytualu, TRENINGI, WERSJE_RUCHU_OPIS, kafelkiWidoczne, treningDzis, treningWPrzerwie, type Trening, type Ustawienia } from './dzien';
 import { AKTYWNOSCI, ID_POSILKU } from './aktywnosci';
 import { dekodujMenu, dekodujPropozycje, DOMYSLNE_MENU, propozycja, ZAKRESY, zakoduj as zakodujMenu, type PozycjaMenu, type WybranaPropozycja } from './menu-przerw';
@@ -22,7 +22,7 @@ import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza, poczatekMinuty } from 
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 import { wyspa } from './wyspa';
 import { bezWpisow, dekodujNawyki, normalizujNawyki, poprawMinuty, przelaczSilowy, przelaczStoper, pusteNawyki, wyzerujNawykiDnia, zatrzymajStoper, type Nawyki, type RodzajStopera } from './nawyki';
-import { opisNawykow, opisSumy, sumaNawykow, tydzienRazem, type DzienRazem } from './tydzien';
+import { opisNawykow, opisSumy, pozycjeNawykow, sumaNawykow, tydzienRazem, type DzienRazem } from './tydzien';
 import { widokNawykow } from './widok-nawykow';
 import { dodajPosilek, poprawPosilek, posilekZKafelka, posilkiDnia, usunPosilek } from './posilki';
 import { widokPosilkow } from './widok-posilkow';
@@ -452,6 +452,7 @@ const polaPodpowiedzi = {
 	trening: $<HTMLElement>(glowny, '.trening'),
 	nazwaTreningu: $<HTMLElement>(glowny, '.nazwa-treningu'),
 	wersjeTreningu: $<HTMLElement>(glowny, '.wersje-treningu'),
+	zmienWersje: $<HTMLButtonElement>(glowny, '[data-akcja="zmien-wersje"]'),
 	aktywnosci: $<HTMLElement>(glowny, '.aktywnosci'),
 	rytual: $<HTMLElement>(glowny, '.karta-rytualu'),
 	polowa: $<HTMLElement>(glowny, '.karta-polowy'),
@@ -491,14 +492,22 @@ function pokazPropozycje() {
 	polaPodpowiedzi.propozycja.dataset.zrobiona = String(zrobiona);
 }
 
+let zmieniaWersje = false;
+
 const przypomnieniaDzis = (teraz: number) => przypomnieniaDnia(teraz, ustawienia, stan.dni[kluczDnia(teraz)]?.trening);
 
 function pokazTrening(teraz: number): boolean {
 	const trening = treningWPrzerwie(stan, teraz, ustawienia);
 	polaPodpowiedzi.trening.hidden = !trening;
-	if (!trening) return false;
 	const wybrana = stan.dni[kluczDnia(teraz)]?.oknoRuchu;
-	polaPodpowiedzi.nazwaTreningu.textContent = `Trening: ${NAZWA_TRENINGU[trening]}${wybrana ? '' : ' · wybierz wersję'}`;
+	if (!trening || !wybrana) zmieniaWersje = false;
+	if (!trening) return false;
+	polaPodpowiedzi.nazwaTreningu.textContent = wybrana ? `${NAZWA_TRENINGU[trening]} · ${WERSJE_RUCHU_OPIS[wybrana].nazwa.toLowerCase()}` : `Trening: ${NAZWA_TRENINGU[trening]} · wybierz wersję`;
+	polaPodpowiedzi.zmienWersje.hidden = !wybrana;
+	polaPodpowiedzi.zmienWersje.textContent = zmieniaWersje ? 'Zwiń' : 'Zmień';
+	polaPodpowiedzi.zmienWersje.setAttribute('aria-label', zmieniaWersje ? 'Zwiń wersje treningu' : 'Zmień wersję treningu');
+	polaPodpowiedzi.zmienWersje.setAttribute('aria-expanded', String(zmieniaWersje));
+	polaPodpowiedzi.wersjeTreningu.hidden = !!wybrana && !zmieniaWersje;
 	if (polaPodpowiedzi.wersjeTreningu.childElementCount === 0)
 		polaPodpowiedzi.wersjeTreningu.append(
 			...WERSJE_RUCHU.map((wersja) => {
@@ -542,7 +551,7 @@ function pokazKartePolowy(plan: PlanDnia | undefined) {
 
 function pokazAktywnosci(teraz: number, plan: PlanDnia | undefined) {
 	const kafelki = polaPodpowiedzi.aktywnosci;
-	kafelki.hidden = !kafelkiWidoczne(stan, teraz, ustawienia);
+	kafelki.hidden = zmieniaWersje || !kafelkiWidoczne(stan, teraz, ustawienia);
 	if (kafelki.hidden) return;
 	if (kafelki.childElementCount === 0)
 		kafelki.append(
@@ -583,15 +592,25 @@ function pokazRytual(teraz: number) {
 
 function pokazDomkniecieDnia(teraz: number, pracaMs: number, plan: PlanDnia | undefined) {
 	const zamkniety = zmeczenieDzisiaj(stan, teraz) !== undefined;
-	polaPodpowiedzi.domknijDzien.hidden = zamkniety || !!stan.etap || plan?.faza === 'przerwa' || (pracaMs < MINUTA && !poDomknieciu(teraz, ustawienia));
+	polaPodpowiedzi.domknijDzien.hidden = zamkniety || !!stan.etap || !polaPodpowiedzi.rytual.hidden || plan?.faza === 'przerwa' || (pracaMs < MINUTA && !poDomknieciu(teraz, ustawienia));
 }
 
 function rysujDomkniecie(teraz: number) {
 	const t = dzisWTygodniu(tydzienDanych(teraz, 0), teraz);
 	const dane = { glebokaMs: t.praca, plytkaMs: t.plytka, przerwyMs: t.przerwy, ruch: t.ruch.razy, maloPrzerw: false };
-	const zNawykami = opisNawykow(t);
-	const zPracy = podsumowanie(dane).length > 0 || !zNawykami ? [tekstPodsumowania(dane)] : [];
-	$<HTMLElement>(ekranDomkniecia, '.podsumowanie-dnia').textContent = [...zPracy, ...(zNawykami ? [zNawykami] : [])].join(' · ');
+	const zPracy = podsumowanie(dane);
+	const reszta = [...zPracy.filter((p) => p.klucz !== 'gleboka').map((p) => p.tekst), ...pozycjeNawykow(t)];
+	const cyfryDnia = $<HTMLElement>(ekranDomkniecia, '.cyfry-dnia');
+	cyfryDnia.textContent = krotko(t.praca);
+	cyfryDnia.dataset.duch = duchCyfr(krotko(t.praca));
+	const pusty = zPracy.length === 0 && reszta.length === 0;
+	$<HTMLElement>(ekranDomkniecia, '.reszta-dnia').replaceChildren(
+		...(pusty ? [PUSTY_DZIEN] : reszta).map((tekst) => {
+			const li = document.createElement('li');
+			li.textContent = tekst;
+			return li;
+		})
+	);
 	const ocenaZm = zmeczenieDzisiaj(stan, teraz);
 	for (const przycisk of ekranDomkniecia.querySelectorAll<HTMLButtonElement>('.zmeczenie button')) przycisk.setAttribute('aria-pressed', String(Number(przycisk.dataset.ocena) === ocenaZm));
 }
@@ -663,6 +682,10 @@ function wierszDnia(d: DzienRazem, i: number, dzisiaj: string) {
 	li.dataset.dzis = String(d.klucz === dzisiaj);
 	const nazwaDnia = document.createElement('b');
 	nazwaDnia.textContent = nazwyDni[i];
+	if (d.klucz > dzisiaj) {
+		li.append(nazwaDnia, ' —');
+		return li;
+	}
 	const nawykiDnia = opisNawykow(d);
 	li.append(nazwaDnia, ` głęboka ${krotko(d.praca)}${opisPlytkiej(d.plytka, krotko, ' · ')}${opisRuchu(d)}${nawykiDnia && ` · ${nawykiDnia}`}${opisZmeczenia(d)}`);
 	return li;
@@ -685,27 +708,28 @@ function rysujTydzien(teraz: number) {
 			const li = document.createElement('li');
 			li.className = 'dzien';
 			li.dataset.dzis = String(d.klucz === dzisiaj);
-			li.setAttribute('aria-label', `${nazwyDni[i]}: głęboka ${czas(d.praca)}${opisPlytkiej(d.plytka, czas, ', ')}${d.przerwy >= MINUTA ? `, przerwy ${czas(d.przerwy)}` : ''}${opisRuchu(d)}${opisZmeczenia(d)}`);
+			const przyszly = d.klucz > dzisiaj;
+			li.setAttribute('aria-label', przyszly ? `${nazwyDni[i]}: jeszcze przed Tobą` : `${nazwyDni[i]}: głęboka ${czas(d.praca)}${opisPlytkiej(d.plytka, czas, ', ')}${d.przerwy >= MINUTA ? `, przerwy ${czas(d.przerwy)}` : ''}${opisRuchu(d)}${opisZmeczenia(d)}`);
 			const os = document.createElement('div');
 			os.className = 'os-slupka';
 			const slupek = document.createElement('div');
 			slupek.className = 'slupek';
 			const praca = document.createElement('div');
 			praca.className = 'czesc plan';
-			praca.style.height = `${(d.praca / skala) * 100}%`;
+			praca.style.setProperty('--wysokosc', `${(d.praca / skala) * 100}%`);
 			slupek.append(praca);
 			const slupekPlytkiej = document.createElement('div');
 			slupekPlytkiej.className = 'slupek plytka';
 			const plytka = document.createElement('div');
 			plytka.className = 'czesc plytka';
-			plytka.style.height = `${(d.plytka / skala) * 100}%`;
+			plytka.style.setProperty('--wysokosc', `${(d.plytka / skala) * 100}%`);
 			slupekPlytkiej.append(plytka);
 			slupekPlytkiej.hidden = !bylaPlytka;
 			const slupekPrzerw = document.createElement('div');
 			slupekPrzerw.className = 'slupek przerwy';
 			const przerwy = document.createElement('div');
 			przerwy.className = 'czesc przerwy';
-			przerwy.style.height = `${(d.przerwy / skala) * 100}%`;
+			przerwy.style.setProperty('--wysokosc', `${(d.przerwy / skala) * 100}%`);
 			slupekPrzerw.append(przerwy);
 			os.append(slupek, slupekPlytkiej, slupekPrzerw);
 			const nazwaDnia = document.createElement('span');
@@ -713,7 +737,7 @@ function rysujTydzien(teraz: number) {
 			nazwaDnia.textContent = nazwyDni[i];
 			const czasDnia = document.createElement('span');
 			czasDnia.className = 'dzien-czas';
-			czasDnia.textContent = krotko(d.praca);
+			czasDnia.textContent = przyszly ? '—' : krotko(d.praca);
 			li.append(os, nazwaDnia, czasDnia);
 			return li;
 		})
@@ -1205,7 +1229,13 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 	'wersja-treningu': (cel) => {
 		const teraz = srodowisko.teraz();
 		const wersja = cel?.dataset.wersja as WersjaRuchu;
+		zmieniaWersje = false;
 		zmien(ustawOknoRuchu(stan, stan.dni[kluczDnia(teraz)]?.oknoRuchu === wersja ? undefined : wersja, teraz));
+		if (polaPodpowiedzi.wersjeTreningu.hidden) polaPodpowiedzi.zmienWersje.focus();
+	},
+	'zmien-wersje': () => {
+		zmieniaWersje = !zmieniaWersje;
+		rysuj();
 	},
 	'rytual-dalej': () => {
 		const id = polaPodpowiedzi.rytual.dataset.id;
@@ -1292,7 +1322,8 @@ document.addEventListener('click', (zdarzenie) => {
 	zwinPoStuknieciuObok(zdarzenie.target);
 	const cel = (zdarzenie.target as Element).closest<HTMLElement>('[data-akcja]');
 	if (!cel) return;
-	if (listaMenu.contains(cel)) {
+	if (cel === pozycjaTreningu) cel.focus();
+	else if (listaMenu.contains(cel)) {
 		rozwin();
 		przyciskMenu.focus();
 	}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { etap, minie, pasek, PASKI_IPHONE_15, PASKI_IPHONE_SE, podrobGranice, przycisk, udajPaskiTelefonu, zMenu } from './podrobki';
+import { etap, gleboka, minie, pasek, PASKI_IPHONE_15, PASKI_IPHONE_SE, podrobGranice, przycisk, udajPaskiTelefonu, zMenu } from './podrobki';
 
 const kafelki = (page: Page) => page.getByRole('group', { name: 'Co robię w przerwie' });
 const kafelek = (page: Page, nazwa: string) => kafelki(page).getByRole('button', { name: nazwa, exact: true });
@@ -95,6 +95,75 @@ test('okno ruchu bez wyboru wersji: kafelki wracają z końcem okna', async ({ p
 	await minie(page, 1);
 	await expect(kafelki(page)).toBeVisible();
 	await expect(page.locator('.trening')).toBeHidden();
+});
+
+test('okno ruchu: wybrana wersja zwija się do linii ze „Zmień”, zmiana i odznaczenie działają, podsumowanie w jednej linii, z kartą rytuału nic się nie przewija na 375 × 667', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 667 });
+	await podrobGranice(page, '2026-12-01T08:40:00', { bloki: false });
+	await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { configurable: true, value: true }));
+	await page.goto('');
+	await udajPaskiTelefonu(page, PASKI_IPHONE_SE);
+	await gleboka(page);
+	await minie(page, 192);
+	await przycisk(page, 'Przerwa').click();
+	await minie(page, 18);
+	await przycisk(page, 'Stop').click();
+	await minie(page, 60);
+	await etap(page, 'Przerwa', 'Freestyle');
+	await minie(page, 1);
+	const wersje = page.getByRole('group', { name: 'Wersja treningu' });
+	const linia = page.locator('.nazwa-treningu');
+	const zmien = przycisk(page, 'Zmień wersję treningu');
+	const zapisana = () => page.evaluate(() => JSON.parse(localStorage.getItem('bak.stan')!).dni['2026-12-01'].oknoRuchu);
+	const bezPrzewijania = async () => expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(667);
+	await expect(page.locator('.karta-rytualu')).toBeVisible();
+	await expect(zmien).toBeHidden();
+	await przycisk(page, 'Pół gwizdka: 3 serie').click();
+	await expect(linia).toHaveText('siłowe · pół gwizdka');
+	await expect(wersje).toBeHidden();
+	await expect(zmien).toBeFocused();
+	await expect(page.locator('.podsumowanie')).toHaveAccessibleName(/\(mało\) · ruch 1×$/);
+	const wJednejLinii = () => page.locator('.podsumowanie').evaluate((p) => {
+		const pozycje = [...p.children].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect());
+		const { left, right } = p.getBoundingClientRect();
+		return new Set(pozycje.map((r) => Math.round(r.top))).size === 1 && pozycje.every((r) => r.left >= left && r.right <= right);
+	});
+	expect(await wJednejLinii()).toBe(true);
+	await bezPrzewijania();
+	expect((await page.locator('.etap').boundingBox())!.height).toBeGreaterThanOrEqual(120);
+	await page.locator('.instalacja').evaluate((e: HTMLElement) => (e.hidden = false));
+	await bezPrzewijania();
+	await page.locator('.instalacja').evaluate((e: HTMLElement) => (e.hidden = true));
+
+	await zmien.click();
+	await expect(wersje).toBeVisible();
+	await expect(przycisk(page, 'Zwiń wersje treningu')).toHaveAttribute('aria-expanded', 'true');
+	await expect(przycisk(page, 'Pół gwizdka: 3 serie')).toHaveAttribute('aria-pressed', 'true');
+	await bezPrzewijania();
+	await przycisk(page, 'Pełna: siłowe 30 min').click();
+	await expect(linia).toHaveText('siłowe · pełna');
+	await expect(wersje).toBeHidden();
+	expect(await zapisana()).toBe('pelna');
+	await page.reload();
+	await expect(linia).toHaveText('siłowe · pełna');
+	await expect(wersje).toBeHidden();
+	await zmien.click();
+	await przycisk(page, 'Pełna: siłowe 30 min').click();
+	await expect(linia).toHaveText('Trening: siłowe · wybierz wersję');
+	await expect(wersje).toBeVisible();
+	await expect(zmien).toBeHidden();
+	expect(await zapisana()).toBeUndefined();
+
+	await page.evaluate(() => {
+		const stan = JSON.parse(localStorage.getItem('bak.stan')!);
+		const odcinki = stan.dni['2026-12-01'].odcinki;
+		odcinki.push({ rodzaj: 'plytka', minuty: 0, start: odcinki[0].start - 30 * 60_000, koniec: odcinki[0].start });
+		stan.dni['2026-12-01'].oknoRuchu = 'pol';
+		localStorage.setItem('bak.stan', JSON.stringify(stan));
+	});
+	await page.reload();
+	await expect(page.locator('.podsumowanie')).toHaveAccessibleName(/płytka 0:30 · odpocz\. .*\(mało\) · ruch 1×$/);
+	expect(await wJednejLinii()).toBe(true);
 });
 
 test('kafelek wybrany przed oknem ruchu zostaje na ekranie i w zapisie; „bez treningu” z menu odsłania kafelki od razu', async ({ page }) => {

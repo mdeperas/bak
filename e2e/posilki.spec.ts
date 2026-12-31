@@ -25,6 +25,7 @@ test('„Zjadłem teraz” zapisuje od razu, poprawka wstecz układa się po kol
 	await page.goto('');
 	await otworz(page);
 	await expect(okno(page)).toContainText('Dziś bez posiłku');
+	await expect(okno(page).getByRole('heading', { name: 'Posiłki dziś' })).toBeFocused();
 	await zjadlem(page).click();
 	await zjadlem(page).click();
 	await expect(okno(page)).toBeVisible();

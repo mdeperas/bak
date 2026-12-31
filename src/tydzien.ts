@@ -43,17 +43,17 @@ export function sumaNawykow(dni: DzienRazem[]): SumaNawykow {
 
 export const pelneMinuty = (ms: number) => Math.floor(ms / MINUTA);
 
-export function opisNawykow(d: DzienRazem): string {
+export function pozycjeNawykow(d: DzienRazem): string[] {
 	const { czytanie, bieg, rower } = d.nawyki;
 	return [
 		czytanie >= MINUTA && `czytanie ${pelneMinuty(czytanie)}/${d.czytanie.celMin} min`,
 		bieg >= MINUTA && `bieg ${pelneMinuty(bieg)} min`,
 		rower >= MINUTA && `rower ${pelneMinuty(rower)} min`,
 		d.silowy && 'siłowy ✓'
-	]
-		.filter(Boolean)
-		.join(' · ');
+	].filter((p): p is string => !!p);
 }
+
+export const opisNawykow = (d: DzienRazem) => pozycjeNawykow(d).join(' · ');
 
 export const opisSumy = ({ nawyki, dniCzytania, silowe }: SumaNawykow) => ({
 	czytanie: `Czytanie: ${krotko(nawyki.czytanie)} · cel ${dniCzytania}/7 dni`,
