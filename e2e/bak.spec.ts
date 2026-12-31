@@ -133,7 +133,7 @@ test('reset czyści dzień po potwierdzeniu, extra bloki ze starego zapisu też'
 		void d.dismiss();
 	});
 	await zMenu(page, 'Resetuj dzień');
-	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.');
+	expect(pytanie).toBe('Resetować dzień? Dzisiejsza praca, czytanie, ruch i siłowy znikną, razem z trwającym etapem i dzisiejszym stoperem.');
 	await expect(sumaPracy(page)).toHaveText('1:01');
 	page.once('dialog', (d) => void d.accept());
 	await zMenu(page, 'Resetuj dzień');

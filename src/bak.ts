@@ -584,17 +584,34 @@ export function widokDnia(surowy: Stan, teraz: number): WidokDnia {
 
 export const domknieteKroki = (d: Dzien) => (d.kroki ?? []).filter((k) => k.domkniety).length;
 
-export function ruchDnia(odcinki: Odcinek[], d: Pick<Dzien, 'zrobione' | 'aktywnosci' | 'oknoRuchu' | 'przerwaOknaRuchu'>): Ruch {
-	const ruchowe = [...new Set([...(d.zrobione ?? []).filter((z) => z.ruch).map((z) => z.start), ...startyRuchowychAktywnosci(d)])];
-	const ms = ruchowe.reduce((suma, start) => {
-		const nastepnaPraca = odcinki.find((o) => o.rodzaj === 'praca' && o.start >= start)?.start ?? Infinity;
-		return suma + sumaW(odcinki.filter((o) => o.start >= start && o.start < nastepnaPraca), 'przerwa');
-	}, 0);
-	const oknoWPrzerwieZRuchem = d.przerwaOknaRuchu !== undefined && ruchowe.includes(d.przerwaOknaRuchu);
-	return { razy: ruchowe.length + (d.oknoRuchu && !oknoWPrzerwieZRuchem ? 1 : 0), ms };
+type ZapisRuchu = Pick<Dzien, 'zrobione' | 'aktywnosci' | 'oknoRuchu' | 'przerwaOknaRuchu'>;
+
+const startyRuchu = (d: ZapisRuchu) => [...(d.zrobione ?? []).filter((z) => z.ruch).map((z) => z.start), ...startyRuchowychAktywnosci(d)];
+
+function przerwyDoPracy(odcinki: Odcinek[], starty: number[]): Odcinek[] {
+	const zakresy = starty.map((od) => ({ od, do: odcinki.find((o) => o.rodzaj === 'praca' && o.start >= od)?.start ?? Infinity }));
+	return odcinki.filter((o) => o.rodzaj === 'przerwa' && zakresy.some((z) => o.start >= z.od && o.start < z.do));
 }
 
-export const ruchDzisiaj = (stan: Stan, teraz: number) => ruchDnia(odcinkiDnia(normalizuj(stan, teraz), kluczDnia(teraz), teraz), dzien(stan, kluczDnia(teraz)));
+function przedluzaAktywnosc(odcinki: Odcinek[], d: ZapisRuchu, start: number): boolean {
+	const wczesniejsza = odcinki.find((o) => o.rodzaj === 'przerwa' && o.koniec === start);
+	const aktywnosc = aktywnoscPrzerwy(d, start);
+	return !!wczesniejsza && !!aktywnosc && aktywnoscPrzerwy(d, wczesniejsza.start) === aktywnosc;
+}
+
+export function przerwyRuchu(odcinki: Odcinek[], d: ZapisRuchu): { zMinutami: Odcinek[]; policzone: Odcinek[] } {
+	const starty = startyRuchu(d);
+	return { zMinutami: przerwyDoPracy(odcinki, starty), policzone: przerwyDoPracy(odcinki, d.przerwaOknaRuchu === undefined ? starty : [...starty, d.przerwaOknaRuchu]) };
+}
+
+export function ruchDnia(odcinki: Odcinek[], d: ZapisRuchu): Ruch {
+	const zOkna = d.oknoRuchu && d.przerwaOknaRuchu !== undefined ? [d.przerwaOknaRuchu] : [];
+	const starty = [...new Set([...startyRuchu(d), ...zOkna])];
+	const oknoBezPrzerwy = d.oknoRuchu && zOkna.length === 0 ? 1 : 0;
+	return { razy: starty.filter((start) => !przedluzaAktywnosc(odcinki, d, start)).length + oknoBezPrzerwy, ms: sumaW(przerwyRuchu(odcinki, d).zMinutami, 'przerwa') };
+}
+
+export const wSkupieniu = (stan: Stan) => stan.etap !== undefined && stan.etap.rodzaj !== 'przerwa';
 
 export const plytkaDzisiaj = (stan: Stan, teraz: number) => sumaW(odcinkiDnia(normalizuj(stan, teraz), kluczDnia(teraz), teraz), 'plytka');
 

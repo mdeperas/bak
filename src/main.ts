@@ -1,12 +1,12 @@
-import { aktywnoscEtapu, korekta as korektaBloku, komunikatLimitu, wybierzAktywnosc, zmienDlugoscPrzerwy, cofnijOdhaczenie, czas, wPauzie, plytkaDzisiaj, ustawOknoRuchu, ustawTreningDzis, WERSJE_RUCHU, type WersjaRuchu, dekoduj, MINUTA, najwiecejWBloku, doSygnalu, kluczDnia, krotko, normalizuj, odhaczPrzerwe, PLAN, poniedzialek, pustyStan, ruchDzisiaj, tydzien, ustawZmeczenie, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zmeczenieDzisiaj, type Blok, type DzienTygodnia, type Rodzaj, type Stan } from './bak';
+import { aktywnoscEtapu, korekta as korektaBloku, komunikatLimitu, wybierzAktywnosc, zmienDlugoscPrzerwy, cofnijOdhaczenie, czas, wPauzie, wSkupieniu, plytkaDzisiaj, ustawOknoRuchu, ustawTreningDzis, WERSJE_RUCHU, type WersjaRuchu, dekoduj, MINUTA, najwiecejWBloku, doSygnalu, kluczDnia, krotko, normalizuj, odhaczPrzerwe, PLAN, poniedzialek, pustyStan, ustawZmeczenie, widokDnia, wyzeruj, zacznij, zasygnalizowany, zatrzymaj, zmeczenieDzisiaj, type Blok, type Rodzaj, type Stan } from './bak';
 import { Aktualizacja } from './aktualizacja';
 import { dekodujAkceptacje, moznaZaakceptowac, zaakceptowany } from './akceptacja';
 import { dekodujDziennik, zKorekta } from './dziennik';
 import { godzina, opisPozycji, szczegolyBlokow, zakresBloku, type Pozycja } from './szczegoly';
-import { srodowiskoPrzegladarki, type WynikEksportu } from './srodowisko';
+import { srodowiskoPrzegladarki, type Magazyn, type WynikEksportu } from './srodowisko';
 import { aktywnyBlok, dlugaPrzerwa, paski, zrobioneMinuty } from './paski';
 import { DLUGA_PRZERWA_MIN, osDzisiaj, SZABLON, szablonMs, type DlugaPrzerwa, type OsBloku } from './os';
-import { opisDanych, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
+import { opisDanych, opisNawykowPaczki, odczytaj, zakoduj, type Paczka, type Wczytane } from './przenoszenie';
 import { stuknijRodzaj, WYBIERZ_DLUGOSC, wyborRodzaju } from './sterowanie';
 import { maloPrzerw } from './przerwy';
 import { chwila, ostatniaMinuta, sygnalKonca, tykniecie, type Chwila } from './sygnaly';
@@ -21,6 +21,9 @@ import { dekodujMenu, dekodujPropozycje, DOMYSLNE_MENU, propozycja, ZAKRESY, zak
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 import { wyspa } from './wyspa';
+import { bezWpisow, dekodujNawyki, normalizujNawyki, poprawMinuty, przelaczSilowy, przelaczStoper, pusteNawyki, wyzerujNawykiDnia, zatrzymajStoper, type Nawyki, type RodzajStopera } from './nawyki';
+import { opisNawykow, opisSumy, sumaNawykow, tydzienRazem, type DzienRazem } from './tydzien';
+import { widokNawykow } from './widok-nawykow';
 
 const srodowisko = srodowiskoPrzegladarki(window.__bakPodrobki);
 const glowny = document.querySelector<HTMLElement>('#glowny')!;
@@ -29,15 +32,16 @@ const ekranUstawien = document.querySelector<HTMLElement>('#ustawienia')!;
 const ekranDomkniecia = document.querySelector<HTMLElement>('#domkniecie')!;
 const $ = <T extends Element>(ekran: Element, selektor: string) => ekran.querySelector<T>(selektor)!;
 
-function wczytaj(): Stan {
-	const tekst = srodowisko.magazyn.wczytaj();
-	const stan = dekoduj(tekst);
-	if (stan) return stan;
-	if (tekst !== null) srodowisko.magazyn.odloz(tekst);
-	return pustyStan();
+function wczytaj<T>(magazyn: Magazyn, dekoduj: (tekst: string | null) => T | undefined, pusty: () => T): T {
+	const tekst = magazyn.wczytaj();
+	const zapis = dekoduj(tekst);
+	if (zapis) return zapis;
+	if (tekst !== null) magazyn.odloz(tekst);
+	return pusty();
 }
 
-let stan = wczytaj();
+let stan = wczytaj(srodowisko.magazyn, dekoduj, pustyStan);
+let nawyki = wczytaj(srodowisko.nawyki, dekodujNawyki, pusteNawyki);
 let dziennik = dekodujDziennik(srodowisko.dziennik.wczytaj());
 let akceptacja = dekodujAkceptacje(srodowisko.akceptacja.wczytaj());
 let menuPrzerw = dekodujMenu(srodowisko.menuPrzerw.wczytaj());
@@ -59,7 +63,14 @@ function pokazStan(nowy: Stan) {
 	rysuj();
 }
 
+function zapiszNawyki(nowe: Nawyki) {
+	if (nowe === nawyki) return;
+	srodowisko.nawyki.zapisz(JSON.stringify(nowe));
+	nawyki = nowe;
+}
+
 function zmien(nowy: Stan) {
+	if (wSkupieniu(nowy)) zapiszNawyki(zatrzymajStoper(nawyki, srodowisko.teraz()));
 	srodowisko.magazyn.zapisz(JSON.stringify(nowy));
 	pokazStan(nowy);
 }
@@ -325,16 +336,25 @@ function animujZdarzenia(etap: Stan['etap'], poCzasie: boolean, bloki: Blok[]) {
 	for (const i of z.skonczoneBloki) zagraj(listaPaskow.children[i], 'zdarzenie-blok');
 }
 
+const tydzienDanych = (teraz: number, przesuniecie: number) => tydzienRazem(stan, nawyki, ustawienia, teraz, przesuniecie);
+const dzisWTygodniu = (dni: DzienRazem[], teraz: number) => dni.find((d) => d.klucz === kluczDnia(teraz))!;
+
+const nawykiNaEkranie = widokNawykow(glowny, (dzien, poprawki) => {
+	const teraz = srodowisko.teraz();
+	zapiszNawyki(poprawki.reduce((n, p) => poprawMinuty(n, dzien, p.rodzaj, p.minuty, teraz), nawyki));
+	rysuj();
+});
+
 const podsumowanieDnia = $<HTMLElement>(glowny, '.podsumowanie');
 const pustyDzien = $<HTMLElement>(podsumowanieDnia, '.pusty-dzien');
 const wartoscPodsumowania = (selektor: string) => $<HTMLElement>(podsumowanieDnia, selektor);
 
-function daneDnia(teraz: number, glebokaMs: number, przerwyMs: number): DaneDnia {
-	return { glebokaMs, plytkaMs: plytkaDzisiaj(stan, teraz), przerwyMs, ruch: ruchDzisiaj(stan, teraz).razy, maloPrzerw: maloPrzerw(glebokaMs, przerwyMs) };
+function daneDnia(teraz: number, glebokaMs: number, przerwyMs: number, ruch: number): DaneDnia {
+	return { glebokaMs, plytkaMs: plytkaDzisiaj(stan, teraz), przerwyMs, ruch, maloPrzerw: maloPrzerw(glebokaMs, przerwyMs) };
 }
 
-function pokazPodsumowanie(teraz: number, glebokaMs: number, przerwyMs: number) {
-	const d = daneDnia(teraz, glebokaMs, przerwyMs);
+function pokazPodsumowanie(teraz: number, glebokaMs: number, przerwyMs: number, ruch: number) {
+	const d = daneDnia(teraz, glebokaMs, przerwyMs, ruch);
 	const widoczne = new Set(podsumowanie(d).map((p) => p.klucz));
 	for (const pozycja of podsumowanieDnia.querySelectorAll<HTMLElement>('[data-pozycja]')) pozycja.hidden = !widoczne.has(pozycja.dataset.pozycja as never);
 	pustyDzien.hidden = widoczne.size > 0;
@@ -555,8 +575,11 @@ function pokazDomkniecieDnia(teraz: number, pracaMs: number, plan: PlanDnia | un
 }
 
 function rysujDomkniecie(teraz: number) {
-	const t = tydzien(stan, teraz, 0).find((d) => d.klucz === kluczDnia(teraz))!;
-	$<HTMLElement>(ekranDomkniecia, '.podsumowanie-dnia').textContent = tekstPodsumowania({ glebokaMs: t.praca, plytkaMs: t.plytka, przerwyMs: t.przerwy, ruch: t.ruch.razy, maloPrzerw: false });
+	const t = dzisWTygodniu(tydzienDanych(teraz, 0), teraz);
+	const dane = { glebokaMs: t.praca, plytkaMs: t.plytka, przerwyMs: t.przerwy, ruch: t.ruch.razy, maloPrzerw: false };
+	const zNawykami = opisNawykow(t);
+	const zPracy = podsumowanie(dane).length > 0 || !zNawykami ? [tekstPodsumowania(dane)] : [];
+	$<HTMLElement>(ekranDomkniecia, '.podsumowanie-dnia').textContent = [...zPracy, ...(zNawykami ? [zNawykami] : [])].join(' · ');
 	const ocenaZm = zmeczenieDzisiaj(stan, teraz);
 	for (const przycisk of ekranDomkniecia.querySelectorAll<HTMLButtonElement>('.zmeczenie button')) przycisk.setAttribute('aria-pressed', String(Number(przycisk.dataset.ocena) === ocenaZm));
 }
@@ -566,7 +589,9 @@ function rysujGlowny(teraz: number) {
 	glowny.querySelector('.dzis')!.textContent = formatDnia.format(teraz);
 	const os = rysujPaski(w.bloki, teraz);
 	const etap = w.etap;
-	pokazPodsumowanie(teraz, os.praca, os.przerwy);
+	const dniTygodnia = tydzienDanych(teraz, 0);
+	pokazPodsumowanie(teraz, os.praca, os.przerwy, dzisWTygodniu(dniTygodnia, teraz).ruch.razy);
+	nawykiNaEkranie.rysuj(dniTygodnia, nawyki.stoper, teraz);
 	rysujOsDnia(teraz);
 	const trening = pokazTrening(teraz);
 	polaPodpowiedzi.propozycja.hidden = trening;
@@ -616,21 +641,22 @@ function rysujGlowny(teraz: number) {
 	animujZdarzenia(stan.etap, !!etap && etap.zostalo === 0, w.bloki);
 }
 
-const opisZmeczenia = (d: DzienTygodnia) => (d.zmeczenie === undefined ? '' : ` · zmęczenie ${d.zmeczenie}/5`);
+const opisZmeczenia = (d: DzienRazem) => (d.zmeczenie === undefined ? '' : ` · zmęczenie ${d.zmeczenie}/5`);
 const opisPlytkiej = (plytkaMs: number, format: (ms: number) => string, separator: string) => (plytkaMs > 0 ? `${separator}płytka ${format(plytkaMs)}` : '');
-const opisRuchu = (d: DzienTygodnia) => (d.ruch.razy > 0 ? ` · ruch ${d.ruch.razy}×${d.ruch.ms >= MINUTA ? ` ${Math.round(d.ruch.ms / MINUTA)} min` : ''}` : '');
+const opisRuchu = (d: DzienRazem) => (d.ruch.razy > 0 ? ` · ruch ${d.ruch.razy}×${d.ruch.ms >= MINUTA ? ` ${Math.round(d.ruch.ms / MINUTA)} min` : ''}` : '');
 
-function wierszDnia(d: DzienTygodnia, i: number, dzisiaj: string) {
+function wierszDnia(d: DzienRazem, i: number, dzisiaj: string) {
 	const li = document.createElement('li');
 	li.dataset.dzis = String(d.klucz === dzisiaj);
 	const nazwaDnia = document.createElement('b');
 	nazwaDnia.textContent = nazwyDni[i];
-	li.append(nazwaDnia, ` głęboka ${krotko(d.praca)}${opisPlytkiej(d.plytka, krotko, ' · ')}${opisRuchu(d)}${opisZmeczenia(d)}`);
+	const nawykiDnia = opisNawykow(d);
+	li.append(nazwaDnia, ` głęboka ${krotko(d.praca)}${opisPlytkiej(d.plytka, krotko, ' · ')}${opisRuchu(d)}${nawykiDnia && ` · ${nawykiDnia}`}${opisZmeczenia(d)}`);
 	return li;
 }
 
 function rysujTydzien(teraz: number) {
-	const dni = tydzien(stan, teraz, przesuniecieTygodni);
+	const dni = tydzienDanych(teraz, przesuniecieTygodni);
 	const start = poniedzialek(teraz, przesuniecieTygodni);
 	const koniec = new Date(start);
 	koniec.setDate(koniec.getDate() + 6);
@@ -681,6 +707,9 @@ function rysujTydzien(teraz: number) {
 	);
 	$<HTMLElement>(ekranTygodnia, '.dni-tygodnia').replaceChildren(...dni.map((d, i) => wierszDnia(d, i, dzisiaj)));
 	$<HTMLElement>(ekranTygodnia, '.suma').textContent = `Głęboka: ${krotko(dni.reduce((suma, d) => suma + d.praca, 0))}${opisPlytkiej(dni.reduce((suma, d) => suma + d.plytka, 0), krotko, ' · ')}`;
+	const suma = opisSumy(sumaNawykow(dni));
+	$<HTMLElement>(ekranTygodnia, '[data-suma-tygodnia="czytanie"]').textContent = suma.czytanie;
+	$<HTMLElement>(ekranTygodnia, '[data-suma-tygodnia="ruch"]').textContent = suma.ruch;
 }
 
 function wierszMenu(p: PozycjaMenu, i: number) {
@@ -872,9 +901,10 @@ const tekstKopii = $<HTMLTextAreaElement>(oknoPrzenoszenia, '.tekst-kopii');
 const wklejone = $<HTMLTextAreaElement>(oknoPrzenoszenia, '.wklejone');
 let doWklejenia: Wczytane | undefined;
 
-function obecnaPaczka(): Paczka {
+function obecnaPaczka({ zPustymiNawykami = false } = {}): Paczka {
 	const zDziennikiem = srodowisko.dziennik.wczytaj() !== null;
-	return { stan: JSON.stringify(stan), ...(zDziennikiem ? { dziennik: JSON.stringify(dziennik) } : {}) };
+	const zNawykami = zPustymiNawykami || !bezWpisow(nawyki);
+	return { stan: JSON.stringify(stan), ...(zDziennikiem ? { dziennik: JSON.stringify(dziennik) } : {}), ...(zNawykami ? { nawyki: JSON.stringify(nawyki) } : {}) };
 }
 
 function pokazWynik(pole: Exclude<PolePrzenoszenia, 'tutaj'>, tekst: string, rodzaj: 'ok' | 'blad' | '' = '') {
@@ -883,6 +913,8 @@ function pokazWynik(pole: Exclude<PolePrzenoszenia, 'tutaj'>, tekst: string, rod
 	e.dataset.rodzaj = rodzaj;
 }
 
+const opisWczytanych = (w: Wczytane) => opisDanych(w.stan, srodowisko.teraz()) + opisNawykowPaczki(w.nawyki, nawyki);
+
 function zapasDoPrzywrocenia() {
 	const zapas = srodowisko.zapas.wczytaj();
 	const wynik = zapas === null ? undefined : odczytaj(zapas);
@@ -890,7 +922,7 @@ function zapasDoPrzywrocenia() {
 }
 
 function odswiezPrzenoszenie() {
-	polePrzenoszenia('tutaj').textContent = opisDanych(stan, srodowisko.teraz());
+	polePrzenoszenia('tutaj').textContent = opisDanych(stan, srodowisko.teraz()) + opisNawykowPaczki(nawyki, nawyki);
 	przyciskPrzenoszenia('przywroc').hidden = !zapasDoPrzywrocenia();
 }
 
@@ -912,7 +944,7 @@ function sprawdzWklejone() {
 	if (!wynik.ok) return pokazWynik('podglad', wynik.blad, 'blad');
 	doWklejenia = wynik;
 	przyciskPrzenoszenia('zastap').disabled = false;
-	pokazWynik('podglad', `Po wklejeniu: ${opisDanych(wynik.stan, srodowisko.teraz())}`, 'ok');
+	pokazWynik('podglad', `Po wklejeniu: ${opisWczytanych(wynik)}`, 'ok');
 }
 
 function zapiszDziennikSprawdzony(tekst: string | null) {
@@ -921,15 +953,21 @@ function zapiszDziennikSprawdzony(tekst: string | null) {
 	if (srodowisko.dziennik.wczytaj() !== tekst) throw new Error('dziennik niezapisany');
 }
 
-function przyjmij({ paczka, stan: nowy }: Wczytane) {
+function przyjmij({ paczka, stan: nowy, nawyki: zPaczki = nawyki }: Wczytane) {
 	const dziennikPrzed = srodowisko.dziennik.wczytaj();
+	const nawykiPrzed = nawyki;
+	const teraz = srodowisko.teraz();
 	try {
-		srodowisko.zapas.zapisz(zakoduj(obecnaPaczka()));
+		srodowisko.zapas.zapisz(zakoduj(obecnaPaczka({ zPustymiNawykami: true })));
 		zapiszDziennikSprawdzony(paczka.dziennik ?? null);
+		zapiszNawyki(wSkupieniu(normalizuj(nowy, teraz)) ? zatrzymajStoper(zPaczki, teraz) : zPaczki);
 		srodowisko.magazyn.zapisz(paczka.stan);
 	} catch {
 		try {
 			zapiszDziennikSprawdzony(dziennikPrzed);
+		} catch {}
+		try {
+			zapiszNawyki(nawykiPrzed);
 		} catch {}
 		return false;
 	}
@@ -970,7 +1008,7 @@ const akcjePrzenoszenia: Record<string, () => void> = {
 	},
 	przywroc: () => {
 		const zapas = zapasDoPrzywrocenia();
-		if (!zapas || !srodowisko.potwierdz(`Przywrócić poprzednie dane (${opisDanych(zapas.stan, srodowisko.teraz())})? Obecne trafią do zapasu.`)) return;
+		if (!zapas || !srodowisko.potwierdz(`Przywrócić poprzednie dane (${opisWczytanych(zapas)})? Obecne trafią do zapasu.`)) return;
 		if (!przyjmij(zapas)) return pokazWynik('podglad', 'Nie udało się przywrócić. Dane bez zmian.', 'blad');
 		pokazWynik('podglad', 'Przywrócono poprzednie dane.', 'ok');
 		odswiezPrzenoszenie();
@@ -988,6 +1026,7 @@ let poprzedniaChwila: Chwila | undefined;
 
 function tik() {
 	const teraz = srodowisko.teraz();
+	zapiszNawyki(normalizujNawyki(nawyki, teraz));
 	const po = normalizuj(stan, teraz);
 	if (po !== stan) return zmien(po);
 	const biezacaChwila = chwila(stan, teraz);
@@ -1108,6 +1147,19 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 	},
 	zmeczenie: (cel) => zmien(ustawZmeczenie(stan, Number(cel?.dataset.ocena), srodowisko.teraz())),
 	pomoc: () => oknoPomocy.showModal(),
+	ruch: () => nawykiNaEkranie.otworz(),
+	'zamknij-ruch': () => nawykiNaEkranie.zamknij(),
+	stoper: (cel) => {
+		const teraz = srodowisko.teraz();
+		const nowe = przelaczStoper(nawyki, cel?.dataset.stoper as RodzajStopera, teraz);
+		if (nowe.stoper && wSkupieniu(stan)) zmien(zatrzymaj(stan, teraz));
+		zapiszNawyki(nowe);
+		rysuj();
+	},
+	silowy: () => {
+		zapiszNawyki(przelaczSilowy(nawyki, srodowisko.teraz()));
+		rysuj();
+	},
 	'domknij-dzien': () => {
 		pokazEkran(ekranDomkniecia);
 		rysuj();
@@ -1155,7 +1207,10 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 		if (srodowisko.potwierdz('Przywrócić domyślne menu przerw?')) zapiszMenu(DOMYSLNE_MENU);
 	},
 	wyzeruj: () => {
-		if (srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, extra bloki i trwający etap znikną.')) zmien(wyzeruj(stan, srodowisko.teraz()));
+		if (!srodowisko.potwierdz('Resetować dzień? Dzisiejsza praca, czytanie, ruch i siłowy znikną, razem z trwającym etapem i dzisiejszym stoperem.')) return;
+		const teraz = srodowisko.teraz();
+		zapiszNawyki(wyzerujNawykiDnia(nawyki, teraz));
+		zmien(wyzeruj(stan, teraz));
 	},
 	popraw: () => otworzKorekte(),
 	przenies: () => otworzPrzenoszenie(),
@@ -1183,7 +1238,7 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 		const nazwaPliku = `rytm-pracy-${kluczDnia(srodowisko.teraz())}.json`;
 		wynikEksportu.textContent = '';
 		const teraz = srodowisko.teraz();
-		const eksport = { ...stan, tydzien: tydzien(stan, teraz, przesuniecieTygodni) };
+		const eksport = { ...stan, nawyki, tydzien: tydzienDanych(teraz, przesuniecieTygodni) };
 		void srodowisko.udostepnij(new File([JSON.stringify(eksport, null, 2)], nazwaPliku, { type: 'application/json' })).then((wynik) => {
 			wynikEksportu.textContent = tekstEksportu[wynik];
 		});

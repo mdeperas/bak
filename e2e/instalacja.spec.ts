@@ -13,6 +13,6 @@ test('w apce z ekranu początkowego podpowiedzi instalacji nie ma', async ({ pag
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { configurable: true, value: true }));
 	await page.goto('');
-	await expect(page.locator('.logo')).toBeVisible();
+	await expect(page.locator('#menu-przycisk')).toBeVisible();
 	await expect(page.getByText(podpowiedz)).toBeHidden();
 });

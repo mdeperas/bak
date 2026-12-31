@@ -1,4 +1,5 @@
 import { dekoduj, kluczDnia, krotko, normalizuj, odcinkiDnia, type Stan } from './bak';
+import { bezWpisow, dekodujNawyki, dniNawykow, type Nawyki } from './nawyki';
 
 export const PREFIKS = 'RYTM1:';
 export const MAKS_ZNAKOW = 3_000_000;
@@ -6,12 +7,14 @@ export const MAKS_ZNAKOW = 3_000_000;
 export interface Paczka {
 	stan: string;
 	dziennik?: string;
+	nawyki?: string;
 }
 
 export interface Wczytane {
 	ok: true;
 	paczka: Paczka;
 	stan: Stan;
+	nawyki?: Nawyki;
 }
 
 export type Odczyt = Wczytane | { ok: false; blad: string };
@@ -73,8 +76,22 @@ export function odczytaj(wklejone: string): Odczyt {
 	if (!obiekt(w)) return { ok: false, blad: BLEDY.uszkodzony };
 	if (typeof w.stan !== 'string' || (w.dziennik !== undefined && (typeof w.dziennik !== 'string' || !dziennikPoprawny(w.dziennik)))) return { ok: false, blad: BLEDY.ksztalt };
 	const stan = dekoduj(w.stan);
-	if (!stan) return { ok: false, blad: BLEDY.ksztalt };
-	return { ok: true, paczka: { stan: w.stan, ...(w.dziennik === undefined ? {} : { dziennik: w.dziennik }) }, stan };
+	const zNawykami = typeof w.nawyki === 'string' ? { tekst: w.nawyki, nawyki: dekodujNawyki(w.nawyki) } : undefined;
+	if (!stan || (w.nawyki !== undefined && !zNawykami?.nawyki)) return { ok: false, blad: BLEDY.ksztalt };
+	return {
+		ok: true,
+		paczka: { stan: w.stan, ...(w.dziennik === undefined ? {} : { dziennik: w.dziennik }), ...(zNawykami ? { nawyki: zNawykami.tekst } : {}) },
+		stan,
+		...(zNawykami ? { nawyki: zNawykami.nawyki } : {})
+	};
+}
+
+const ileDni = (liczba: number) => `${liczba} ${liczba === 1 ? 'dzień' : 'dni'}`;
+
+export function opisNawykowPaczki(wPaczce: Nawyki | undefined, obecne: Nawyki): string {
+	if (wPaczce && !bezWpisow(wPaczce)) return `, czytanie i ruch: ${ileDni(dniNawykow(wPaczce).length)}`;
+	if (bezWpisow(obecne)) return '';
+	return wPaczce ? ', czytanie i ruch: brak' : ', czytanie i ruch bez zmian';
 }
 
 const dataKrotka = (klucz: string) => `${klucz.slice(8, 10)}.${klucz.slice(5, 7)}`;
@@ -89,5 +106,5 @@ export function opisDanych(surowy: Stan, teraz: number): string {
 		.filter((o) => o.rodzaj === 'praca')
 		.reduce((suma, o) => suma + (o.koniec - o.start), 0);
 	const etap = stan.etap ? (stan.etap.pauzaOd === undefined ? ', etap w toku' : ', etap w pauzie') : '';
-	return `dzień ${dataKrotka(ostatni)}, praca ${krotko(praca)}, ${dni.size} ${dni.size === 1 ? 'dzień' : 'dni'} historii${etap}`;
+	return `dzień ${dataKrotka(ostatni)}, praca ${krotko(praca)}, ${ileDni(dni.size)} historii${etap}`;
 }

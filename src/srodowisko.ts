@@ -35,6 +35,7 @@ export interface Srodowisko {
 	dzwiek: Dzwiek;
 	ekran: BlokadaEkranu;
 	magazyn: Magazyn;
+	nawyki: Magazyn;
 	dziennik: MagazynDziennika;
 	zapas: MagazynZapasu;
 	akceptacja: MagazynZapasu;
@@ -104,11 +105,11 @@ function blokadaWakeLock(): BlokadaEkranu {
 
 const kluczStanu = 'bak.stan';
 
-const magazynLocalStorage: Magazyn = {
-	wczytaj: () => localStorage.getItem(kluczStanu),
-	zapisz: (tekst) => localStorage.setItem(kluczStanu, tekst),
-	odloz: (tekst) => localStorage.setItem(`${kluczStanu}.nieczytelny.${Date.now()}`, tekst)
-};
+const magazynLocalStorage = (klucz: string): Magazyn => ({
+	wczytaj: () => localStorage.getItem(klucz),
+	zapisz: (tekst) => localStorage.setItem(klucz, tekst),
+	odloz: (tekst) => localStorage.setItem(`${klucz}.nieczytelny.${Date.now()}`, tekst)
+});
 
 const kluczDziennika = 'bak.dziennik';
 
@@ -230,7 +231,8 @@ export function srodowiskoPrzegladarki(podrobki: Podrobki = {}): Srodowisko {
 		przeladuj: () => location.reload(),
 		dzwiek: podrobki.dzwiek ?? webAudio(),
 		ekran: podrobki.ekran ?? blokadaWakeLock(),
-		magazyn: magazynLocalStorage,
+		magazyn: magazynLocalStorage(kluczStanu),
+		nawyki: magazynLocalStorage('bak.nawyki'),
 		dziennik: dziennikLocalStorage,
 		zapas: zapasLocalStorage,
 		akceptacja: bezpiecznyKlucz('bak.akceptacja'),

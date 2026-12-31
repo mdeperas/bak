@@ -6,6 +6,7 @@ const ODSTEP_POD_PASKIEM = { od: 24, do: 32 };
 const gornaKrawedz = (page: Page, selektor: string) => page.locator(selektor).evaluate((e) => e.getBoundingClientRect().top);
 
 test('z ekranu początkowego nagłówek zaczyna się wyraźnie pod paskiem stanu, poza strefą rozmycia iOS', async ({ page }) => {
+	await page.setViewportSize({ width: 393, height: 852 });
 	await podrobGranice(page, '2026-11-30T08:00:00');
 	await page.goto('');
 	await udajPaskiTelefonu(page);

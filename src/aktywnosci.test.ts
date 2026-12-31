@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AKTYWNOSCI, aktywnoscPrzerwy, opisAktywnosci } from './aktywnosci';
-import { dekoduj, kluczDnia, odhaczPrzerwe, ustawOknoRuchu, pustyStan, ruchDzisiaj, wybierzAktywnosc, zacznij, zatrzymaj, zmienDlugoscPrzerwy, type Stan } from './bak';
+import { dekoduj, kluczDnia, odhaczPrzerwe, ustawOknoRuchu, pustyStan, odcinkiDnia, ruchDnia, wybierzAktywnosc, zacznij, zatrzymaj, zmienDlugoscPrzerwy, type Stan } from './bak';
 import { odczytaj, zakoduj } from './przenoszenie';
 import { pustyDziennik } from './dziennik';
 import { opisPozycji, szczegolyBlokow } from './szczegoly';
@@ -9,6 +9,8 @@ import { wyspa } from './wyspa';
 const min = 60_000;
 const o = (godzina: number, minuta = 0) => new Date(2026, 11, 10, godzina, minuta).getTime();
 const dzis = (s: Stan) => s.dni[kluczDnia(o(8))];
+
+const ruchDzisiaj = (s: Stan, teraz: number) => ruchDnia(odcinkiDnia(s, kluczDnia(teraz), teraz), s.dni[kluczDnia(teraz)]);
 
 describe('kafelki aktywności przerwy', () => {
 	it('dziewięć kafelków z krótkim podpisem; ruch tylko trening siłowy, bieg i spacer z psem', () => {
@@ -32,6 +34,8 @@ describe('kafelki aktywności przerwy', () => {
 		let s = zmienDlugoscPrzerwy(wybierzAktywnosc(zacznij(pustyStan(), 'przerwa', 5, o(8)), 'pralka'), 15, o(8, 3));
 		expect(s.etap).toMatchObject({ rodzaj: 'przerwa', minuty: 15, start: o(8, 3) });
 		expect(aktywnoscPrzerwy(dzis(s), o(8, 3))?.id).toBe('pralka');
+		s = zmienDlugoscPrzerwy(wybierzAktywnosc(zacznij(pustyStan(), 'przerwa', 5, o(8)), 'bieg'), 15, o(8, 3));
+		expect(ruchDzisiaj(s, o(8, 15))).toEqual({ razy: 1, ms: 15 * min });
 		s = zmienDlugoscPrzerwy(zacznij(pustyStan(), 'przerwa', 5, o(8)), 10, o(8, 1));
 		expect(dzis(s)).not.toHaveProperty('aktywnosci');
 	});

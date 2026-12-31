@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { korekta, cofnijOdhaczenie, komunikatLimitu, czas, dekoduj, krotko, normalizuj, doSygnalu, kluczDnia, odhaczPrzerwe, PLAN, poniedzialek, poprawBlok, pustyStan, ruchDzisiaj, tydzien, ustawZmeczenie, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, type Krok, type Stan } from './bak';
+import { korekta, cofnijOdhaczenie, komunikatLimitu, czas, dekoduj, krotko, normalizuj, doSygnalu, kluczDnia, odhaczPrzerwe, PLAN, poniedzialek, poprawBlok, pustyStan, odcinkiDnia, ruchDnia, tydzien, ustawZmeczenie, widokDnia, wstrzymaj, wyzeruj, wznow, zacznij, zasygnalizowany, zatrzymaj, type Krok, type Stan } from './bak';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -13,6 +13,8 @@ const zDomknietymKrokiem = (stan: Stan, krok: Krok): Stan => {
 function praca(stan: Stan, od: number, minuty: number, plan = 30): Stan {
 	return zatrzymaj(zacznij(stan, 'praca', plan, od), od + minuty * min);
 }
+
+const ruchDzisiaj = (s: Stan, teraz: number) => ruchDnia(odcinkiDnia(s, kluczDnia(teraz), teraz), s.dni[kluczDnia(teraz)]);
 
 describe('bak', () => {
 	it('plan to oś 3 bloków po 90 min, praca 20/25/30, przerwy 5/10/15/20', () => {

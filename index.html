@@ -36,6 +36,22 @@
 						<button type="button" role="menuitem" class="reset" data-akcja="wyzeruj">Resetuj dzień</button>
 					</div>
 				</div>
+				<div class="nawyki" role="group" aria-label="Czytanie i ruch">
+					<button type="button" class="pasek-czytania" data-akcja="stoper" data-stoper="czytanie" aria-describedby="minuty-czytania seria-czytania">
+						<span class="znak-stopera" aria-hidden="true"></span>
+						<span class="tresc-czytania">
+							<span class="glowne-czytania"><span aria-hidden="true">📖</span> <b class="minuty-czytania" id="minuty-czytania"></b></span>
+							<span class="drobne-czytania">
+								<span class="seria-czytania" id="seria-czytania"></span>
+								<span class="sesja-czytania"></span>
+							</span>
+						</span>
+					</button>
+					<button type="button" class="przycisk-ruchu" data-akcja="ruch" aria-label="Ruch" aria-describedby="minuty-ruchu silowe-tygodnia" aria-haspopup="dialog">
+						<b class="minuty-ruchu" id="minuty-ruchu"></b>
+						<span class="silowe-tygodnia" id="silowe-tygodnia"></span>
+					</button>
+				</div>
 			</header>
 			<section class="bak" aria-label="Dzień">
 				<p class="podsumowanie" role="group" aria-label="Dziś">
@@ -127,11 +143,31 @@
 					<h2 id="pomoc-tytul">Dwa rodzaje czasu</h2>
 					<p><b class="znak-praca">● Głęboka</b> — praca w skupieniu. Startuje od razu, bez minut: po 75 min jeden cichy ton, czas na odpoczynek.</p>
 					<p><b class="znak-przerwa">● Odpoczynek/ruch</b> — przerwa bez ekranu. Długość dobiera się do ostatniej głębokiej pracy (5/10/15 min). Dostajesz propozycję z menu; ✓ przy ruchu liczy się do „Ruch dziś”.</p>
+					<p><b class="znak-czytanie">📖 Czytanie, 🏃 ruch</b> — osobne stopery, poza pracą i 8 h. Cel czytania: 30 min dziennie, po 7 dniach z rzędu +5 min.</p>
 					<p>Jeden stuk przełącza rodzaj. ■ kończy etap. Dzień zamykasz przez „Domknij dzień”.</p>
 					<div class="korekta-przyciski">
 						<button type="submit" class="maly zatwierdz" value="zamknij">Rozumiem</button>
 					</div>
 				</form>
+			</dialog>
+			<dialog class="arkusz okno-ruchu" id="ruch" aria-labelledby="ruch-tytul">
+				<h2 id="ruch-tytul">Czytanie i ruch</h2>
+				<div class="stopery"></div>
+				<div class="wiersz-nawyku">
+					<b>🏋️ Siłowy</b>
+					<span class="minuty-nawyku silowe-w-oknie"></span>
+					<button type="button" class="maly" data-akcja="silowy" aria-label="Siłowy zrobiony dziś" aria-pressed="false"></button>
+				</div>
+				<details class="popraw-minuty">
+					<summary>Popraw dzisiejsze minuty</summary>
+					<form>
+						<label>Czytanie <input name="czytanie" type="number" inputmode="numeric" min="0" step="1" required /></label>
+						<label>Bieg <input name="bieg" type="number" inputmode="numeric" min="0" step="1" required /></label>
+						<label>Rowerek <input name="rower" type="number" inputmode="numeric" min="0" step="1" required /></label>
+						<button type="submit" class="maly">Zapisz</button>
+					</form>
+				</details>
+				<button type="button" class="przycisk-arkusza anuluj" data-akcja="zamknij-ruch">Zamknij</button>
 			</dialog>
 			<dialog class="arkusz" id="arkusz-bloku" aria-labelledby="arkusz-tytul">
 				<form method="dialog">
@@ -205,6 +241,8 @@
 			</div>
 			<p class="legenda"><span class="kropka plan"></span>głęboka <span class="legenda-plytkiej"><span class="kropka plytka"></span>płytka</span> <span class="kropka przerwy"></span>odpoczynek</p>
 			<p class="suma"></p>
+			<p class="suma-nawykow" data-suma-tygodnia="czytanie"></p>
+			<p class="suma-nawykow" data-suma-tygodnia="ruch"></p>
 			<ol class="dni-tygodnia" aria-label="Tydzień w liczbach"></ol>
 			<button type="button" class="przycisk eksport" data-akcja="eksport">Eksport</button>
 			<p class="wynik-eksportu" role="status"></p>

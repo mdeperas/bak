@@ -57,7 +57,7 @@ export const nazwaWUi = (nazwa: string) => nazwa.replace(/^Praca/, 'Głęboka').
 
 export const przycisk = (page: Page, nazwa: string) => page.getByRole('button', { name: nazwaWUi(nazwa), exact: true });
 
-const narysowany = (page: Page) => page.locator('#glowny .dzis').filter({ hasText: /\S/ }).waitFor();
+const narysowany = (page: Page) => page.locator('#glowny .dzis').filter({ hasText: /\S/ }).waitFor({ state: 'attached' });
 
 export async function gleboka(page: Page) {
 	await narysowany(page);

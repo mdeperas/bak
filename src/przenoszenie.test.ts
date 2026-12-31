@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dekoduj, pustyStan, wstrzymaj, zacznij, zatrzymaj, type Stan } from './bak';
-import { BLEDY, MAKS_ZNAKOW, opisDanych, odczytaj, PREFIKS, zakoduj } from './przenoszenie';
+import { przelaczSilowy, przelaczStoper, pusteNawyki } from './nawyki';
+import { BLEDY, MAKS_ZNAKOW, opisDanych, opisNawykowPaczki, odczytaj, PREFIKS, zakoduj } from './przenoszenie';
 
 const min = 60_000;
 const o = (godzina: number, minuta = 0, dzien = 30) => new Date(2026, 10, dzien, godzina, minuta).getTime();
@@ -86,5 +87,21 @@ describe('przenoszenie danych', () => {
 		expect(opisDanych(wstrzymaj(wToku, o(11, 20)), o(11, 50))).toBe('dzień 30.11, praca 1:30, 2 dni historii, etap w pauzie');
 		expect(opisDanych(zacznij(pustyStan(), 'praca', 20, o(8)), o(8, 5))).toBe('dzień 30.11, praca 0:05, 1 dzień historii, etap w toku');
 		expect(opisDanych(pustyStan(), o(8))).toBe('brak zapisanych dni');
+	});
+
+	it('czytanie i ruch jadą w paczce, stara paczka ich nie ma, uszkodzone odrzucają całość', () => {
+		const stan = JSON.stringify(dzienPracy());
+		const nawyki = przelaczSilowy(pusteNawyki(), o(9));
+		expect(odczytaj(zakoduj({ stan, nawyki: JSON.stringify(nawyki) }))).toMatchObject({ ok: true, nawyki });
+		expect(odczytaj(zakoduj({ stan }))).not.toHaveProperty('nawyki');
+		expect(odczytaj(zakoduj({ stan, nawyki: '{"wersja":9}' }))).toEqual({ ok: false, blad: BLEDY.ksztalt });
+	});
+
+	it('opis paczki mówi, co stanie się z czytaniem i ruchem', () => {
+		const pelne = przelaczStoper(przelaczSilowy(pusteNawyki(), o(9, 0, 29)), 'bieg', o(9));
+		expect(opisNawykowPaczki(pelne, pusteNawyki())).toBe(', czytanie i ruch: 2 dni');
+		expect(opisNawykowPaczki(undefined, pelne)).toBe(', czytanie i ruch bez zmian');
+		expect(opisNawykowPaczki(pusteNawyki(), pelne)).toBe(', czytanie i ruch: brak');
+		expect(opisNawykowPaczki(undefined, pusteNawyki())).toBe('');
 	});
 });

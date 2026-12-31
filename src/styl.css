@@ -19,6 +19,8 @@
 	--przerwa-napis: hsl(140 70% 70%);
 	--plytka: hsl(48 95% 52%);
 	--plytka-napis: hsl(50 100% 72%);
+	--czytanie: hsl(204 80% 50%);
+	--czytanie-napis: hsl(202 100% 78%);
 	--jasny: #fffbea;
 	--wylaczony-tlo: #121317;
 	--wylaczony-ramka: #6b6e76;
@@ -83,7 +85,7 @@ body:has(.glowny:not([hidden])) {
 }
 .logo {
 	margin: 0;
-	font-size: 1.6rem;
+	font-size: min(1.6rem, 7vw);
 	font-weight: 800;
 	line-height: 1;
 	letter-spacing: 0.14em;
@@ -96,7 +98,8 @@ body:has(.glowny:not([hidden])) {
 	justify-self: start;
 }
 .glowny .pasek {
-	grid-template-columns: 1fr auto;
+	grid-template-columns: minmax(0, 1fr) auto;
+	flex-shrink: 0;
 	gap: 0.5rem;
 }
 .tozsamosc {
@@ -176,6 +179,9 @@ body:has(.glowny:not([hidden])) {
 }
 .znak-przerwa {
 	color: var(--przerwa-napis);
+}
+.znak-czytanie {
+	color: var(--czytanie-napis);
 }
 .ikona-menu {
 	display: grid;
@@ -439,7 +445,7 @@ body:has(.glowny:not([hidden])) {
 	--obwodka: var(--kolor);
 	position: relative;
 	flex: 1 1 0;
-	min-height: 8.5rem;
+	min-height: min(8.5rem, 17dvh);
 	max-height: 13rem;
 	margin-block: auto;
 	container-type: size;
@@ -1829,5 +1835,227 @@ body:has(.glowny:not([hidden])) {
 	}
 	.podpisy-osi {
 		font-size: min(0.7rem, 4.4vw);
+	}
+}
+
+.nawyki {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.4rem;
+	min-width: 0;
+}
+.pasek-czytania,
+.przycisk-ruchu {
+	min-width: 0;
+	min-height: max(2.6rem, 44px);
+	border: 2px solid transparent;
+	border-radius: 0.8rem;
+	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+	color: #fff;
+	line-height: 1.1;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.pasek-czytania {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0 0.6rem;
+	background: linear-gradient(90deg, color-mix(in srgb, var(--czytanie) 55%, var(--lcd)) var(--postep, 0%), transparent var(--postep, 0%)) padding-box, linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
+}
+.znak-stopera {
+	flex: none;
+	width: 0.8rem;
+	height: 0.9rem;
+	background: var(--czytanie-napis);
+	clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.pasek-czytania[data-trwa='true'] .znak-stopera {
+	height: 0.8rem;
+	clip-path: none;
+}
+.tresc-czytania {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-width: 0;
+}
+.glowne-czytania {
+	font-size: min(1rem, 4.4vw);
+}
+.drobne-czytania {
+	display: grid;
+	gap: 0.1rem;
+	text-align: right;
+}
+.drobne-czytania,
+.silowe-tygodnia {
+	font-size: min(0.72rem, 3.1vw);
+	font-weight: 700;
+}
+.pasek-czytania[data-zaliczony='true'] .minuty-czytania::after {
+	content: ' ✓';
+}
+.sesja-czytania:empty {
+	display: none;
+}
+.przycisk-ruchu {
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	gap: 0.1rem;
+	min-width: 5.2rem;
+	padding: 0 0.5rem;
+}
+.minuty-ruchu {
+	font-size: min(0.85rem, 3.7vw);
+}
+.przycisk-ruchu[data-trwa='true'] {
+	background: linear-gradient(color-mix(in srgb, var(--przerwa) 35%, var(--lcd)), color-mix(in srgb, var(--przerwa) 35%, var(--lcd))) padding-box, var(--metal) border-box;
+}
+.glowny:has(.trening:not([hidden])) .etap {
+	min-height: 5.5rem;
+}
+@media (max-height: 700px) {
+	.glowny .tozsamosc {
+		display: none;
+	}
+	.glowny .nawyki {
+		grid-area: 1 / 1;
+	}
+	.glowny .menu {
+		grid-area: 1 / 2;
+	}
+	.glowny .ikona-menu {
+		width: min(2.75rem, 48px);
+		height: min(2.75rem, 48px);
+	}
+	.pasek-czytania {
+		gap: 0.25rem;
+		padding: 0 0.25rem;
+	}
+	.tresc-czytania {
+		display: grid;
+		justify-content: start;
+		gap: 0.1rem;
+	}
+	.drobne-czytania {
+		display: flex;
+		gap: 0.25rem;
+	}
+	.glowne-czytania {
+		font-size: min(0.9rem, 3.4vw);
+	}
+	.pasek-czytania[data-zaliczony='true'] .minuty-czytania::after {
+		content: none;
+	}
+	.drobne-czytania,
+	.silowe-tygodnia {
+		font-size: min(0.68rem, 2.6vw);
+	}
+	.przycisk-ruchu {
+		min-width: 0;
+		padding: 0 0.35rem;
+	}
+}
+.okno-ruchu {
+	max-height: calc(100dvh - 1.5rem - var(--inset-gory));
+	overflow-y: auto;
+}
+.okno-ruchu[open] {
+	display: grid;
+	gap: 0.4rem;
+}
+.stopery {
+	display: grid;
+	gap: 0.4rem;
+}
+.wiersz-nawyku {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	padding: 0.35rem 0.6rem;
+	border-radius: 0.8rem;
+	background: #1f2026;
+}
+.wiersz-nawyku .maly {
+	grid-area: 1 / 2 / 3 / 3;
+	min-width: 6.4rem;
+	font-variant-numeric: tabular-nums;
+}
+.minuty-nawyku {
+	color: var(--tekst-drugi);
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
+}
+.wiersz-nawyku[data-trwa='true'] .maly,
+.wiersz-nawyku .maly[aria-pressed='true'] {
+	border-color: var(--przerwa);
+	background: color-mix(in srgb, var(--przerwa) 30%, transparent);
+	color: #fff;
+}
+.wiersz-nawyku[data-rodzaj='czytanie'][data-trwa='true'] .maly {
+	border-color: var(--czytanie);
+	background: color-mix(in srgb, var(--czytanie) 35%, transparent);
+}
+.popraw-minuty > summary {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	color: var(--akcent-napis);
+	font-weight: 700;
+	cursor: pointer;
+	list-style: none;
+}
+.popraw-minuty > summary::-webkit-details-marker {
+	display: none;
+}
+.popraw-minuty > summary::after {
+	content: '▾';
+	margin-left: 0.35rem;
+}
+.popraw-minuty[open] > summary::after {
+	content: '▴';
+}
+.popraw-minuty form {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+.popraw-minuty label {
+	display: grid;
+	gap: 0.2rem;
+	color: var(--tekst-drugi);
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+.popraw-minuty input {
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0 0.6rem;
+	border: 1px solid var(--ramka);
+	border-radius: 0.7rem;
+	background: #000;
+	color: #fff;
+	font: inherit;
+	font-size: max(16px, 1rem);
+}
+.popraw-minuty form .maly {
+	grid-column: 1 / -1;
+	justify-self: stretch;
+}
+.suma-nawykow {
+	margin: 0;
+	color: var(--tekst-drugi);
+	font-weight: 700;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+@media (max-width: 359px) {
+	.sesja-czytania,
+	.glowne-czytania > [aria-hidden] {
+		display: none;
 	}
 }
