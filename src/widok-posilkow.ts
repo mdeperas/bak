@@ -19,7 +19,6 @@ export function widokPosilkow(glowny: HTMLElement, popraw: (o: number, godzina: 
 	const zjadlem = okno.querySelector<HTMLButtonElement>('[data-akcja="zjadlem"]')!;
 	let wiersze: Wiersz[] = [];
 	let wierszZBledem: Wiersz | undefined;
-	let wcisniete = false;
 
 	function opisz(wiersz: Wiersz) {
 		wiersz.pole.value = wartoscPola(wiersz.o);
@@ -33,7 +32,15 @@ export function widokPosilkow(glowny: HTMLElement, popraw: (o: number, godzina: 
 		blad.textContent = 'blad' in wynik ? wynik.blad : '';
 		if (!('blad' in wynik)) wiersz.o = wynik.o;
 		opisz(wiersz);
+		if (wiersze.some((w) => w !== wiersz && w.o === wiersz.o)) zostawPusteMiejsce(wiersz);
 	}
+
+	function zostawPusteMiejsce(wiersz: Wiersz) {
+		wiersze = wiersze.filter((w) => w !== wiersz);
+		wiersz.li.replaceChildren();
+	}
+
+	const ulozWiersze = () => lista.replaceChildren(...wiersze.map((w) => w.li));
 
 	function nowyWiersz(o: number): Wiersz {
 		const li = document.createElement('li');
@@ -71,13 +78,13 @@ export function widokPosilkow(glowny: HTMLElement, popraw: (o: number, godzina: 
 	okno.addEventListener('pointerdown', zapomnijBlad, true);
 	okno.addEventListener('keydown', zapomnijBlad, true);
 	okno.addEventListener('close', zapiszEdycje);
-	okno.addEventListener('pointerdown', () => (wcisniete = true), true);
-	for (const koniec of ['pointerup', 'pointercancel']) window.addEventListener(koniec, () => (wcisniete = false), true);
 
 	return {
 		zapiszEdycje,
 		otworz() {
 			blad.textContent = '';
+			wiersze.sort((a, b) => a.o - b.o);
+			ulozWiersze();
 			okno.showModal();
 		},
 		zamknij() {
@@ -93,17 +100,15 @@ export function widokPosilkow(glowny: HTMLElement, popraw: (o: number, godzina: 
 			const wiersz = wiersze.find((w) => w.usun === przycisk);
 			ukryjStaryBlad(wiersz);
 			zjadlem.focus();
-			const scalony = wiersze.some((w) => w !== wiersz && w.o === wiersz?.o);
-			return scalony ? undefined : wiersz?.o;
+			return wiersz?.o;
 		},
 		rysuj(posilki: readonly Posilek[]) {
 			pusto.hidden = posilki.length > 0;
-			if (wcisniete) return;
-			if (posilki.length === wiersze.length && posilki.every((p, i) => p.o === wiersze[i].o)) return;
-			const wEdycji = edytowany();
-			if (wEdycji && posilki.some((p) => p.o === wEdycji.o)) return;
-			wiersze = posilki.map((p) => wiersze.find((w) => w.o === p.o) ?? nowyWiersz(p.o));
-			lista.replaceChildren(...wiersze.map((w) => w.li));
+			wiersze.filter((w) => !posilki.some((p) => p.o === w.o)).forEach(zostawPusteMiejsce);
+			const nowe = posilki.filter((p) => !wiersze.some((w) => w.o === p.o));
+			if (nowe.length === 0) return;
+			wiersze.push(...nowe.map((p) => nowyWiersz(p.o)));
+			ulozWiersze();
 		}
 	};
 }

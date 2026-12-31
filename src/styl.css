@@ -2168,8 +2168,16 @@ body::before {
 	display: flex;
 	align-items: center;
 	gap: 0.6rem;
+	min-height: calc(3.75rem + 1px);
 	padding: 0.5rem 0.6rem;
 	border-bottom: 1px solid var(--ramka);
+}
+.lista-posilkow li:empty {
+	visibility: hidden;
+}
+.brak-posilkow:has(+ .lista-posilkow > li) {
+	margin: 0 0 -3.75rem;
+	line-height: 3.75rem;
 }
 .lista-posilkow input {
 	flex: 1 1 auto;
@@ -2183,11 +2191,12 @@ body::before {
 	text-align: center;
 }
 .blad-posilku {
+	min-height: 1lh;
 	color: var(--praca-napis);
 	font-weight: 700;
 }
 .blad-posilku:empty {
-	display: none;
+	visibility: hidden;
 }
 .przycisk-arkusza.zjadlem {
 	min-height: 4rem;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { zakoduj } from '../src/przenoszenie';
 import { etap, gleboka, minie, podrobGranice, podrobSchowek, podrobUdostepnianie, przycisk, schowek, sumaPracy, udajPaskiTelefonu, PASKI_IPHONE_15, PASKI_IPHONE_SE, udostepnione, zMenu } from './podrobki';
 
@@ -20,7 +20,7 @@ const zasiej = (page: Page, nawyki: object) =>
 		if (localStorage.getItem('bak.nawyki') === null) localStorage.setItem('bak.nawyki', tekst);
 	}, JSON.stringify(nawyki));
 
-test('„Zjadłem teraz” zapisuje od razu, poprawka wstecz układa się po kolei, ✕ usuwa bez pytania, wszystko przeżywa przeładowanie', async ({ page }) => {
+test('„Zjadłem teraz” zapisuje od razu, poprawka wstecz układa się po kolei po ponownym otwarciu, ✕ usuwa bez pytania, wszystko przeżywa przeładowanie', async ({ page }) => {
 	await podrobGranice(page, `${DZIS}T13:20:00`);
 	await page.goto('');
 	await otworz(page);
@@ -39,8 +39,12 @@ test('„Zjadłem teraz” zapisuje od razu, poprawka wstecz układa się po kol
 	expect(await posilki(page)).toEqual([{ o: o('13:20') }, { o: o('13:25') }]);
 	expect(await wartosci(page)).toEqual(['13:20', '08:10']);
 	await pola(page).nth(1).blur();
-	await expect.poll(() => wartosci(page)).toEqual(['08:10', '13:20']);
+	await minie(page, 1);
 	expect(await posilki(page)).toEqual([{ o: o('08:10') }, { o: o('13:20') }]);
+	expect(await wartosci(page)).toEqual(['13:20', '08:10']);
+	await zamknij(page).click();
+	await otworz(page);
+	expect(await wartosci(page)).toEqual(['08:10', '13:20']);
 	await page.reload();
 	await otworz(page);
 	expect(await wartosci(page)).toEqual(['08:10', '13:20']);
@@ -109,7 +113,7 @@ test('wiersze nie przestawiają się między wciśnięciem a puszczeniem ✕: zn
 	await okno(page).getByRole('heading').hover();
 	await page.mouse.up();
 	await page.clock.runFor(500);
-	expect(await wartosci(page)).toEqual(['07:00', '09:00']);
+	expect(await wartosci(page)).toEqual(['09:00', '07:00']);
 });
 
 test('✕ po zmianie na zajętą godzinę zostawia wpis, który już tam był', async ({ page }) => {
@@ -123,7 +127,7 @@ test('✕ po zmianie na zajętą godzinę zostawia wpis, który już tam był', 
 	expect(await posilki(page)).toEqual([{ o: o('09:00') }, { o: o('12:00') }]);
 });
 
-test('przejście z poprawionego pola do następnego nie wyrzuca z edycji, a wiersze układają się po wyjściu', async ({ page }) => {
+test('przejście z poprawionego pola do następnego nie wyrzuca z edycji, wiersze stoją, nowy wpis dochodzi na końcu', async ({ page }) => {
 	await podrobGranice(page, `${DZIS}T13:20:00`);
 	await zasiej(page, zPosilkami(['09:00', '12:00', '13:00']));
 	await page.goto('');
@@ -134,8 +138,82 @@ test('przejście z poprawionego pola do następnego nie wyrzuca z edycji, a wier
 	await expect(pola(page).nth(0)).toBeFocused();
 	await pola(page).nth(0).fill('10:00');
 	await zjadlem(page).click();
-	await expect.poll(() => wartosci(page)).toEqual(['08:00', '10:00', '12:00', '13:21']);
+	await expect.poll(() => wartosci(page)).toEqual(['10:00', '12:00', '08:00', '13:21']);
 });
+
+const WEJSCIA = [['palcem', (page: Page, x: number, y: number) => page.touchscreen.tap(x, y)], ['myszą', (page: Page, x: number, y: number) => page.mouse.click(x, y)]] as const;
+
+const srodek = async (cel: Locator) => {
+	const ramka = (await cel.boundingBox())!;
+	return [ramka.x + ramka.width / 2, ramka.y + ramka.height / 2] as const;
+};
+
+for (const [wejscie, stuknij] of WEJSCIA) {
+	test(`podwójne stuknięcie ${wejscie} w to samo miejsce nie usuwa innego posiłku: po zmianie godziny, po scaleniu i po ✕`, async ({ page }) => {
+		await podrobGranice(page, `${DZIS}T13:20:00`);
+		await zasiej(page, zPosilkami(['07:00', '09:00', '11:00', '12:00', '13:00']));
+		await page.goto('');
+		await otworz(page);
+
+		const wPrzesuniety = await srodek(usun(page, '13:00'));
+		await pola(page).nth(4).fill('08:00');
+		await pola(page).nth(4).blur();
+		await minie(page, 1);
+		await stuknij(page, ...wPrzesuniety);
+		await expect.poll(() => wartosci(page)).toEqual(['07:00', '09:00', '11:00', '12:00']);
+		await stuknij(page, ...wPrzesuniety);
+		await minie(page, 1);
+		expect(await posilki(page)).toEqual(['07:00', '09:00', '11:00', '12:00'].map((g) => ({ o: o(g) })));
+
+		const wScalony = await srodek(usun(page, '9:00'));
+		await pola(page).nth(1).fill('07:00');
+		await pola(page).nth(1).blur();
+		await minie(page, 1);
+		expect(await wartosci(page)).toEqual(['07:00', '11:00', '12:00']);
+		await stuknij(page, ...wScalony);
+		await minie(page, 1);
+		expect(await posilki(page)).toEqual(['07:00', '11:00', '12:00'].map((g) => ({ o: o(g) })));
+
+		const wUsuwany = await srodek(usun(page, '11:00'));
+		await stuknij(page, ...wUsuwany);
+		await expect.poll(() => wartosci(page)).toEqual(['07:00', '12:00']);
+		await stuknij(page, ...wUsuwany);
+		await minie(page, 1);
+		expect(await posilki(page)).toEqual(['07:00', '12:00'].map((g) => ({ o: o(g) })));
+	});
+}
+
+test('usunięcie ostatniego posiłku: „Dziś bez posiłku” na jego miejscu, drugie stuknięcie nic nie dodaje, nowy wpis zajmuje puste miejsce', async ({ page }) => {
+	await podrobGranice(page, `${DZIS}T13:20:00`);
+	await zasiej(page, zPosilkami(['09:00']));
+	await page.goto('');
+	await otworz(page);
+	const przed = await okno(page).boundingBox();
+	const wUsuwany = await srodek(usun(page, '9:00'));
+	await page.touchscreen.tap(...wUsuwany);
+	await expect(okno(page).getByText('Dziś bez posiłku')).toBeVisible();
+	await page.touchscreen.tap(...wUsuwany);
+	await minie(page, 1);
+	expect(await posilki(page)).toEqual([]);
+	expect(await okno(page).boundingBox()).toEqual(przed);
+	await zjadlem(page).click();
+	await expect.poll(() => wartosci(page)).toEqual(['13:21']);
+	expect(await okno(page).boundingBox()).toEqual(przed);
+});
+
+for (const [wejscie, stuknij] of WEJSCIA) {
+	test(`pierwszy błąd godziny nie przesuwa listy: ✕ innego wiersza ${wejscie} działa od razu`, async ({ page }) => {
+		await podrobGranice(page, `${DZIS}T13:20:00`);
+		await zasiej(page, zPosilkami(['09:00', '12:00', '13:00']));
+		await page.goto('');
+		await otworz(page);
+		await pola(page).nth(2).fill('14:00');
+		await stuknij(page, ...(await srodek(usun(page, '12:00'))));
+		await expect(blad(page)).toHaveText('Ta godzina jeszcze nie minęła');
+		await expect.poll(() => wartosci(page)).toEqual(['09:00', '13:00']);
+		expect(await posilki(page)).toEqual([{ o: o('09:00') }, { o: o('13:00') }]);
+	});
+}
 
 test('błąd godziny z przyszłości zostaje na ekranie po „Zjadłem teraz” i po ✕ w innym wierszu, a znika razem ze swoim wierszem', async ({ page }) => {
 	await podrobGranice(page, `${DZIS}T13:20:00`);
