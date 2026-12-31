@@ -125,7 +125,7 @@ body:has(.glowny:not([hidden])) {
 	min-height: 2.75rem;
 	padding: 0 1.1rem;
 	border: 1px solid var(--ramka);
-	border-radius: 999px;
+	border-radius: 0.7rem;
 	background: var(--karta);
 	color: var(--akcent-napis);
 	font-weight: 700;
@@ -157,7 +157,7 @@ body:has(.glowny:not([hidden])) {
 	line-height: 1;
 }
 .wybor > .przycisk .napis-przycisku {
-	font-size: min(3.2vw, 0.95rem);
+	font-size: min(3vw, 0.95rem);
 	letter-spacing: 0.04em;
 }
 .wiersz-przycisku {
@@ -214,9 +214,6 @@ body:has(.glowny:not([hidden])) {
 	display: grid;
 	min-width: 13.5rem;
 	padding: 0.4rem;
-	border: 1px solid var(--ramka);
-	border-radius: 1rem;
-	background: var(--karta);
 	box-shadow: 0 12px 32px rgb(0 0 0 / 0.8);
 }
 .menu-lista button {
@@ -483,6 +480,7 @@ body:has(.glowny:not([hidden])) {
 }
 .pierscien {
 	position: relative;
+	isolation: isolate;
 	width: 100%;
 	height: 100%;
 	container-type: size;
@@ -577,6 +575,9 @@ body:has(.glowny:not([hidden])) {
 	color: var(--lcd-duch);
 	text-shadow: none;
 }
+.glowny[data-rodzaj='brak'] .cyfry::before {
+	display: none;
+}
 .cyfry[data-dlugi='true'] {
 	font-size: min(15cqw, 44cqh);
 }
@@ -618,6 +619,7 @@ body:has(.glowny:not([hidden])) {
 }
 .glowny[data-rodzaj='brak'] .cyfry {
 	color: #6b6e76;
+	text-shadow: none;
 }
 .nazwa {
 	max-width: 84%;
@@ -727,9 +729,6 @@ body:has(.glowny:not([hidden])) {
 	border: 0.3rem solid transparent;
 	border-bottom-color: currentColor;
 }
-.glowny[data-rodzaj='brak'] .wybor > .przycisk {
-	box-shadow: 0 4px 0 #262927, 0 0 16px color-mix(in srgb, var(--k) 35%, transparent);
-}
 .wybor > .przycisk[data-trwa='true'] {
 	background: linear-gradient(180deg, color-mix(in srgb, var(--k) 45%, #0b0d0c), color-mix(in srgb, var(--k) 22%, #0b0d0c)) padding-box, var(--metal) border-box;
 	color: #fff;
@@ -737,6 +736,9 @@ body:has(.glowny:not([hidden])) {
 .wybor > .przycisk[aria-expanded='true'] {
 	background: linear-gradient(var(--k), var(--k)) padding-box, var(--metal) border-box;
 	color: #0b1a1e;
+}
+.wybor > .przycisk[aria-expanded='true'] .podpis-przycisku {
+	color: inherit;
 }
 .wybor > .przycisk[aria-expanded='true'] .dlugosc::after {
 	transform: translateY(0.3rem) rotate(180deg);
@@ -762,6 +764,10 @@ body:has(.glowny:not([hidden])) {
 	--k: var(--przerwa);
 }
 .przycisk.opcja {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 0.2rem;
 	min-height: 3.5rem;
 	font-family: var(--cyfry-lcd);
 	font-size: 1.2rem;
@@ -769,13 +775,13 @@ body:has(.glowny:not([hidden])) {
 .przycisk.opcja.freestyle {
 	padding: 0;
 	font-family: var(--pismo);
-	font-size: clamp(0.75rem, 3.5vw, 0.95rem);
+	font-size: min(3vw, 0.95rem);
 }
 .opcja small {
 	font-family: var(--pismo);
-	margin-left: 0.2rem;
 	font-size: 0.8rem;
 	font-weight: 700;
+	line-height: 1;
 }
 .przycisk.stop {
 	display: grid;
@@ -976,7 +982,7 @@ body:has(.glowny:not([hidden])) {
 
 @media (prefers-reduced-motion: no-preference) {
 	.pierscien.zdarzenie-start {
-		animation: start-etapu 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+		animation: start-etapu 0.4s ease-out;
 	}
 	.pierscien.zdarzenie-koniec {
 		animation: koniec-etapu 0.9s ease-out;
@@ -1107,10 +1113,10 @@ body:has(.glowny:not([hidden])) {
 	color: var(--przygaszony);
 	font-size: 0.85rem;
 }
-:is(.korekta, .arkusz) {
-	border: 1px solid var(--ramka);
-	border-radius: 1.25rem;
-	background: var(--karta);
+:is(.korekta, .arkusz, .menu-lista) {
+	border: 3px solid transparent;
+	border-radius: 1rem;
+	background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--metal) border-box;
 	color: #fff;
 }
 :is(.korekta, .arkusz)::backdrop {
@@ -1149,7 +1155,7 @@ body:has(.glowny:not([hidden])) {
 	justify-content: flex-end;
 	gap: 0.6rem;
 }
-.korekta .zatwierdz {
+.maly.zatwierdz {
 	background: var(--akcent);
 	color: #0b1a1e;
 }
@@ -1204,8 +1210,7 @@ body:has(.glowny:not([hidden])) {
 }
 .arkusz h2 {
 	margin: 0.4rem 0 0.3rem;
-	color: var(--tekst-drugi);
-	font-size: 0.95rem;
+	font-size: 1.2rem;
 	text-align: center;
 }
 .przycisk-arkusza {
@@ -1296,10 +1301,8 @@ body:has(.glowny:not([hidden])) {
 .zasada {
 	display: block;
 	color: var(--przerwa-napis);
-	font-size: 0.66rem;
-	font-weight: 800;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
+	font-size: 0.8rem;
+	font-weight: 700;
 }
 .propozycja[data-zrobiona='true'] .tresc-propozycji {
 	color: var(--przerwa-napis);
@@ -1503,7 +1506,6 @@ body:has(.glowny:not([hidden])) {
 	gap: 0.15rem 0.5rem;
 	padding: 0.5rem 0.7rem;
 	border: 1px solid color-mix(in srgb, var(--przerwa) 55%, transparent);
-	border-left: 4px solid var(--przerwa);
 	border-radius: 0.8rem;
 	background: color-mix(in srgb, var(--przerwa) 10%, var(--karta));
 }
@@ -1552,8 +1554,6 @@ body:has(.glowny:not([hidden])) {
 }
 .domkniecie .maly.zatwierdz {
 	justify-self: stretch;
-	background: var(--akcent);
-	color: #0b1a1e;
 }
 .podsumowanie-dnia {
 	margin: 0;
@@ -1966,19 +1966,13 @@ body:has(.glowny:not([hidden])) {
 }
 .okno-ruchu[open] {
 	display: grid;
-	gap: 0.4rem;
-}
-.stopery {
-	display: grid;
-	gap: 0.4rem;
 }
 .wiersz-nawyku {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
-	padding: 0.35rem 0.6rem;
-	border-radius: 0.8rem;
-	background: #1f2026;
+	padding: 0.4rem 0.6rem;
+	border-bottom: 1px solid var(--ramka);
 }
 .wiersz-nawyku .maly {
 	grid-area: 1 / 2 / 3 / 3;
@@ -2023,6 +2017,7 @@ body:has(.glowny:not([hidden])) {
 .popraw-minuty form {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 0.5rem;
+	padding-bottom: 0.5rem;
 }
 .popraw-minuty label {
 	display: grid;

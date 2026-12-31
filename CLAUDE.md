@@ -44,6 +44,9 @@ Wzór techniczny i wizualny: PWA minutnika (repo `minutnik`, katalog `web/`, tam
 - Styl „zegarek LCD z lat 80”: font DSEG7 Classic Bold tylko dla cyfr (tekst, także nazwa etapu w zegarze, zwykłą czcionką systemową) (OFL 1.1, `src/fonty/` z `DSEG-LICENSE.txt`, bez CDN; Vite dokłada je do `dist/assets`,
   więc trafiają do precache). Cyfry 7-segmentowe z bladymi „wyłączonymi” segmentami (`.cyfry::before` z `data-duch`, cyfry zamienione na 8),
   wyświetlacz w metalowej ramce (`--metal`, `--lcd`), złote nadruki (`--nadruk`). Bez nazw marek i kopii modeli.
+  `.pierscien` ma `isolation: isolate`: bez niego blade segmenty (`z-index: -1`) chowają się pod tłem zegara po końcu animacji startu; bez etapu są ukryte, bo „8:88” nie pokrywa się z „—”.
+  Od 31.12.2026 okna, arkusze i menu ☰ mają tę samą metalową ramkę i tło LCD co karta dnia, przyciski `.maly` promień kafelków (nie pigułki), a wiersze okna „Czytanie i ruch” dzielą kreski, nie osobne karty.
+  Kolorowo świeci tylko to, co trwa albo wymaga reakcji: bez etapu przyciski i „—” nie mają poświaty.
   Pierścień etapu to segmentowy tor dookoła wyświetlacza (ścieżka SVG `pathLength="1"`, `preserveAspectRatio="none"`, przerwy rysuje `.segmenty`);
   klasy `.pierscien`/`.postep` zostały dla testów i animacji. `e2e/paski.spec.ts` pilnuje ≥ 200 px szerokości wyświetlacza i wczytanego DSEG7.
 
@@ -200,7 +203,7 @@ Wzór techniczny i wizualny: PWA minutnika (repo `minutnik`, katalog `web/`, tam
 - W14 Godziny bloków: praca → przerwa → praca, aż blok się zapełni → pasek z czerwono-zielonym przebiegiem i jasnym konturem, obok „✓ HH:MM–HH:MM”.
   Przerwa zaraz po bloku napełnia „długą przerwę” pod paskiem na zielono i pokazuje „0:12”; od 20 min napis jaśnieje; suma „Przerwy” rośnie razem z nią. Stuknięcie → „Blok 1”: start, koniec, praca 1 h 30 min, przerwy i pauzy, lista etapów z godzinami (i „⏸ Pauza” przy starym zapisie z pauzą); „Zamknij” wraca do paska.
   Pasek w toku → arkusz z „Szczegóły”. Po „Oznacz jako wykonany” dopisana praca w szczegółach jako „korekta” bez godzin. Po zamknięciu i starcie z ikony to samo.
-- W15 Mikroanimacje: start „Głębokiej” → pierścień lekko „wskakuje”; koniec etapu → pierścień podskakuje razem z sygnałem; blok się zapełnia →
+- W15 Mikroanimacje: start „Głębokiej” → pierścień płynnie rośnie, bez odbicia; koniec etapu → pierścień podskakuje razem z sygnałem; blok się zapełnia →
   jego pasek błyska jasno. Ustawienia → Dostępność → Ruch → „Ogranicz ruch” → żadnej z nich (i bez pulsu ostatniej minuty).
   Sumatory i paski w jednej karcie, komunikat (np. „Po 20:00 czas się nie liczy”) w bursztynowej pigułce nad przyciskami.
 - W16 Głęboka bez minut: pierścień zapełnia się przez 75 min; w 75. minucie jeden cichy ton (słychać mimo wyciszenia),

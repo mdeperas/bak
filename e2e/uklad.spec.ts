@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { etap, minie, podrobGranice } from './podrobki';
+import { etap, gleboka, minie, podrobGranice } from './podrobki';
 
 
 async function ramki(page: Page) {
@@ -56,4 +56,19 @@ test('iPhone 15: zegar etapu mniejszy niż połowa ekranu, ale cyfry największe
 		Math.max(...[...document.querySelectorAll('#glowny .podsumowanie, #glowny .opis-paska, #glowny .przycisk')].map((e) => parseFloat(getComputedStyle(e).fontSize)))
 	);
 	expect(cyfry.rozmiarFontu).toBeGreaterThan(najwiekszyPozaZegarem * 1.3);
+});
+
+test('blade „wyłączone” segmenty widać za cyframi także po końcu animacji startu, bez etapu ich nie ma', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await expect(page.getByRole('timer')).toHaveText('—');
+	expect(await page.getByRole('timer').evaluate((e) => getComputedStyle(e, '::before').display)).toBe('none');
+	await gleboka(page);
+	await minie(page, 11);
+	await page.locator('.pierscien').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+	const cyfry = page.getByRole('timer');
+	await page.clock.pauseAt(new Date('2026-11-30T09:00:00+01:00'));
+	const zSegmentami = await cyfry.screenshot();
+	await page.addStyleTag({ content: '.cyfry::before { visibility: hidden; }' });
+	expect((await cyfry.screenshot()).equals(zSegmentami)).toBe(false);
 });

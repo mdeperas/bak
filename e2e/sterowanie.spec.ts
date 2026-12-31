@@ -58,6 +58,7 @@ test('stuknięcie w trwającą Głęboką nic nie zmienia; w trwający Odpoczyne
 	await expect(opcjePrzerwy).toHaveCount(0);
 	await przerwa.click();
 	await expect(przerwa).toHaveAttribute('aria-expanded', 'true');
+	await expect(przerwa.locator('.podpis-przycisku')).toHaveCSS('color', await przerwa.evaluate((p) => getComputedStyle(p).color));
 	await expect(opcjePrzerwy).toHaveCount(5);
 	for (const [i, dlugosc] of ['5 min', '10 min', '15 min', '20 min', 'Freestyle'].entries()) {
 		await expect(opcjePrzerwy.nth(i)).toHaveAccessibleName(`Odpoczynek ${dlugosc}`);
@@ -65,6 +66,7 @@ test('stuknięcie w trwającą Głęboką nic nie zmienia; w trwający Odpoczyne
 		const ramka = (await opcjePrzerwy.nth(i).boundingBox())!;
 		expect(ramka.height).toBeGreaterThanOrEqual(48);
 		expect(ramka.width).toBeGreaterThanOrEqual(60);
+		expect(await opcjePrzerwy.nth(i).evaluate((p) => p.scrollWidth - p.clientWidth), `napis „${dlugosc}” mieści się w przycisku`).toBeLessThanOrEqual(0);
 	}
 	await page.keyboard.press('Escape');
 	await expect(opcjePrzerwy).toHaveCount(0);
