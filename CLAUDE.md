@@ -53,6 +53,8 @@ Wzór techniczny i wizualny: PWA minutnika (repo `minutnik`, katalog `web/`, tam
   Kolorowo świeci tylko to, co trwa albo wymaga reakcji: bez etapu przyciski i „—” nie mają poświaty.
   Od 31.12.2026 (unslop krok 5): kolory i cienie mają nazwy w `:root` (dalej w `styl.css` bez wartości wpisanych na sztywno), pole do wpisywania ma ramkę `--ramka-pola` (≥ 3:1), okno `<dialog>` otwiera się z fokusem na tytule (`h2 tabindex="-1"`),
   bo inaczej WebKit rysuje białą obwódkę na pierwszym przycisku. „Zmywarka” i „Pół gwizdka” mają szersze pola niż sąsiedzi. Pilnuje `e2e/szlif.spec.ts`.
+  Od 31.12.2026 (unslop krok 3): odstępy z krótkiej skali 0,25 / 0,5 / 0,75 / 1 / 1,5 rem (drobne pary napisów 0,15; kolumny pasków bloków 0,4, żeby tor miał ≥ 200 px; na < 360 px szerokości nagłówek 0,25); nowy odstęp bierze jeden z nich. Zaokrąglenia 0,7 rem (przyciski, pola, kafelki) i 1 rem (karty, okna, trzy główne przyciski), zegar 1,4 rem. Każde okno ma szerokość karty dnia, tytuł na środku,
+  a przyciski i pola w nim jeden lewy i jeden prawy brzeg; godziny w Ustawieniach stoją w dwóch równych kolumnach jak treningi.
   Pierścień etapu to segmentowy tor dookoła wyświetlacza (ścieżka SVG `pathLength="1"`, `preserveAspectRatio="none"`, przerwy rysuje `.segmenty`);
   klasy `.pierscien`/`.postep` zostały dla testów i animacji. `e2e/paski.spec.ts` pilnuje ≥ 200 px szerokości wyświetlacza i wczytanego DSEG7.
 
@@ -158,6 +160,7 @@ Wzór techniczny i wizualny: PWA minutnika (repo `minutnik`, katalog `web/`, tam
   `bak.stan.nieczytelny.<ms>`, nie kasowany. Klucz i ścieżka `/bak/` bez zmian, bo inaczej iPhone zgubi historię.
 - Widok (`src/main.ts`) cienki: tik co 250 ms i przy powrocie do apki; sygnał raz na koniec etapu (flaga `zasygnalizowany` w stanie).
   Napis, który tik odświeża wewnątrz czegoś klikalnego (przycisk, pasek bloku, `summary`, `.pierscien`), ustawia się przez `ustawNapis` (`src/napis.ts`), nie `textContent`: podmiana węzła tekstu między wciśnięciem a puszczeniem myszy gubi w WebKicie `click`. Pilnuje `e2e/klikniecia.spec.ts` (nowy taki napis dopisz do `maByc`).
+  Tik nie buduje list od nowa: elementy powstają raz (`dopasujLiczbe`) albo wymieniają się tylko te o innej treści (`wymienZmienione`). Pełne `replaceChildren` co 250 ms odłączało słupki Tygodnia w trakcie odczytu. Pilnuje `e2e/tydzien.spec.ts`.
   Odstęp od góry: `--pod-paskiem-stanu` = inset paska stanu + `--odstep-pod-paskiem-stanu` (połowa insetu, max 1,5rem), bo iOS 26 rozmywa treść tuż pod paskiem stanu
   w apce z ekranu początkowego (`black-translucent`); e2e udaje inset przez `--inset-gory`/`--inset-dolu` (`udajPaskiTelefonu`).
   Zegar etapu ma `max-height: 13rem` (iPhone 15: 353×215 px zamiast 353×291, cyfry dalej ~53 px), luz rozkłada się nad nim i pod nim;

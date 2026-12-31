@@ -181,12 +181,12 @@ body::before {
 .tytul {
 	grid-column: 2;
 	margin: 0;
-	font-size: 1.15rem;
+	font-size: var(--napis-duzy);
 }
 .maly {
 	justify-self: end;
 	min-height: 2.75rem;
-	padding: 0 1.1rem;
+	padding: 0 1rem;
 	border: 1px solid var(--ramka);
 	border-radius: 0.7rem;
 	background: var(--karta);
@@ -200,7 +200,7 @@ body::before {
 	position: relative;
 	justify-self: end;
 	display: flex;
-	gap: 0.4rem;
+	gap: 0.5rem;
 }
 .ikona-menu.pomoc {
 	color: var(--akcent-napis);
@@ -227,7 +227,7 @@ body::before {
 	display: flex;
 	align-items: baseline;
 	justify-content: center;
-	gap: 0.3rem;
+	gap: 0.25rem;
 }
 .pomoc-okno p {
 	margin: 0;
@@ -271,17 +271,17 @@ body::before {
 }
 .menu-lista {
 	position: absolute;
-	top: calc(100% + 0.4rem);
+	top: calc(100% + 0.25rem);
 	right: 0;
 	z-index: 10;
 	display: grid;
 	min-width: 13.5rem;
-	padding: 0.4rem;
+	padding: 0.5rem;
 	box-shadow: var(--cien-menu);
 }
 .menu-lista button {
 	min-height: 2.9rem;
-	padding: 0 0.9rem;
+	padding: 0 0.75rem;
 	border: 0;
 	border-radius: 0.7rem;
 	background: none;
@@ -290,11 +290,16 @@ body::before {
 	text-align: left;
 	white-space: nowrap;
 }
-.menu-lista button:is(:hover, :focus-visible) {
+.menu-lista button:focus-visible {
 	background: var(--wypukly);
 }
+@media (hover: hover) {
+	.menu-lista button:hover {
+		background: var(--wypukly);
+	}
+}
 .menu-lista .reset {
-	margin-top: 0.3rem;
+	margin-top: 0.25rem;
 	border-top: 1px solid var(--ramka);
 	border-radius: 0 0 0.7rem 0.7rem;
 	color: var(--bursztyn);
@@ -341,7 +346,7 @@ body::before {
 }
 .przycisk-paska {
 	min-height: 44px;
-	border-radius: 0.4rem;
+	border-radius: 0.7rem;
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 	touch-action: manipulation;
@@ -450,7 +455,7 @@ body::before {
 .srodek-przerwy {
 	display: flex;
 	align-items: center;
-	gap: 0.45rem;
+	gap: 0.5rem;
 	min-width: 0;
 }
 .tor-przerwy {
@@ -568,7 +573,7 @@ body::before {
 .akceptuj {
 	position: relative;
 	min-height: 1.7rem;
-	padding: 0 0.9rem;
+	padding: 0 0.75rem;
 	border: 1px solid var(--jasny);
 	border-radius: 0.7rem;
 	background: var(--lcd);
@@ -721,7 +726,7 @@ body::before {
 	max-width: 100%;
 	min-height: calc(1.35em + 0.3rem + 2px);
 	margin: 0;
-	padding: 0.15rem 0.8rem;
+	padding: 0.15rem 0.75rem;
 	border: 1px solid color-mix(in srgb, var(--bursztyn) 45%, transparent);
 	border-radius: 999px;
 	background: color-mix(in srgb, var(--bursztyn) 14%, transparent);
@@ -827,16 +832,16 @@ body::before {
 	--k: var(--praca);
 	position: absolute;
 	right: 0;
-	bottom: calc(100% + 0.6rem);
+	bottom: calc(100% + 0.5rem);
 	left: 0;
 	z-index: 5;
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: minmax(0, 1fr);
-	gap: 0.35rem;
-	padding: 0.4rem;
+	gap: 0.5rem;
+	padding: 0.5rem;
 	border: 3px solid transparent;
-	border-radius: 1.1rem;
+	border-radius: 1rem;
 	background: var(--ramka-lcd);
 	box-shadow: var(--cien-opcji);
 }
@@ -847,8 +852,9 @@ body::before {
 	display: grid;
 	place-content: center;
 	justify-items: center;
-	gap: 0.2rem;
+	gap: 0.25rem;
 	min-height: 3.5rem;
+	border-radius: 0.7rem;
 	font-family: var(--cyfry-lcd);
 	font-size: var(--napis-duzy);
 }
@@ -946,13 +952,13 @@ body::before {
 	padding: 0;
 	display: grid;
 	grid-template-columns: repeat(7, 1fr);
-	gap: 0.4rem;
+	gap: 0.5rem;
 }
 .dzien {
 	display: grid;
 	grid-template-rows: var(--wys) auto auto;
 	justify-items: center;
-	gap: 0.2rem;
+	gap: 0.25rem;
 	padding-bottom: 0.5rem;
 }
 .slupek {
@@ -996,14 +1002,14 @@ body::before {
 }
 .dzien-nazwa {
 	font-weight: 700;
-	font-size: 0.9rem;
+	font-size: 0.85rem;
 }
 .dzien[data-dzis='true'] .dzien-nazwa {
 	color: var(--akcent);
 }
 .dzien-czas {
 	color: var(--tekst-drugi);
-	font-size: 0.75rem;
+	font-size: var(--napis-maly);
 	font-variant-numeric: tabular-nums;
 }
 .legenda {
@@ -1011,9 +1017,9 @@ body::before {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.4rem;
+	gap: 0.5rem;
 	color: var(--tekst-drugi);
-	font-size: 0.9rem;
+	font-size: 0.85rem;
 }
 .kropka {
 	width: 0.75rem;
@@ -1022,13 +1028,13 @@ body::before {
 	background: var(--praca);
 }
 .kropka.przerwy {
-	margin-left: 0.6rem;
+	margin-left: 0.5rem;
 	background: var(--przerwa);
 }
 .suma {
 	margin: 0;
 	text-align: center;
-	font-size: 1.2rem;
+	font-size: var(--napis-duzy);
 	font-weight: 800;
 }
 .dni-tygodnia {
@@ -1036,9 +1042,9 @@ body::before {
 	margin: 0;
 	padding: 0;
 	display: grid;
-	gap: 0.3rem;
+	gap: 0.25rem;
 	color: var(--tekst-drugi);
-	font-size: 0.9rem;
+	font-size: 0.85rem;
 	font-variant-numeric: tabular-nums;
 }
 .dni-tygodnia li {
@@ -1048,7 +1054,7 @@ body::before {
 .wpisy-dnia {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 0.8rem;
+	gap: 0 0.75rem;
 	white-space: nowrap;
 }
 .dni-tygodnia b {
@@ -1136,7 +1142,6 @@ body::before {
 		gap: 0.15rem;
 		padding: 0.2rem 0.5rem;
 		border-width: 2px;
-		border-radius: 0.9rem;
 	}
 	.komunikat {
 		min-height: calc(1.35em + 2px);
@@ -1171,7 +1176,7 @@ body::before {
 	color: var(--przygaszony);
 }
 .podpowiedz-menu {
-	margin: 0 0.9rem 0.3rem;
+	margin: 0 0.75rem 0.25rem;
 	color: var(--przygaszony);
 	font-size: 0.85rem;
 }
@@ -1181,30 +1186,32 @@ body::before {
 	background: var(--ramka-lcd);
 	color: var(--bialy);
 }
+:is(.korekta, .arkusz) {
+	width: min(24rem, 100% - 2rem);
+	max-width: none;
+	padding: 1rem;
+}
+:is(.korekta, .arkusz) h2 {
+	margin: 0;
+	font-size: var(--napis-duzy);
+	text-align: center;
+}
 :is(.korekta, .arkusz)::backdrop {
 	background: var(--zaslona);
-}
-.korekta {
-	width: min(22rem, calc(100% - 2rem));
-	padding: 1.25rem;
 }
 .korekta form {
 	display: grid;
 	gap: 1rem;
 }
-.korekta h2 {
-	margin: 0;
-	font-size: 1.2rem;
-}
 .korekta label {
 	display: grid;
-	gap: 0.35rem;
+	gap: 0.25rem;
 	color: var(--tekst-drugi);
 	font-weight: 700;
 }
 .korekta :is(select, input) {
 	min-height: 2.9rem;
-	padding: 0 0.8rem;
+	padding: 0 0.75rem;
 	border: 1px solid var(--ramka-pola);
 	border-radius: 0.7rem;
 	background: var(--pole);
@@ -1213,16 +1220,20 @@ body::before {
 	font-size: max(16px, 1rem);
 }
 .korekta-przyciski {
-	display: flex;
-	justify-content: flex-end;
-	gap: 0.6rem;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 0.5rem;
+}
+.korekta-przyciski .maly {
+	justify-self: stretch;
 }
 .maly.zatwierdz {
 	background: var(--akcent);
 	color: var(--na-kolorze);
 }
 .przenies form {
-	gap: 0.7rem;
+	gap: 0.75rem;
 }
 .przenies .maly {
 	justify-self: stretch;
@@ -1236,7 +1247,7 @@ body::before {
 .wynik-przenoszenia {
 	margin: 0;
 	color: var(--tekst-drugi);
-	font-size: 0.9rem;
+	font-size: 0.85rem;
 	overflow-wrap: anywhere;
 }
 .wynik-przenoszenia:empty {
@@ -1250,7 +1261,7 @@ body::before {
 }
 .przenies textarea {
 	min-height: 4.5rem;
-	padding: 0.6rem 0.8rem;
+	padding: 0.5rem 0.75rem;
 	border: 1px solid var(--ramka-pola);
 	border-radius: 0.7rem;
 	background: var(--pole);
@@ -1262,23 +1273,19 @@ body::before {
 	overflow-wrap: anywhere;
 }
 .arkusz {
-	width: min(24rem, calc(100% - 1.5rem));
 	margin: auto auto max(0.75rem, var(--inset-dolu));
-	padding: 0.5rem;
 }
 .arkusz form {
 	display: grid;
-	gap: 0.25rem;
+	gap: 0.5rem;
 }
 .arkusz h2 {
-	margin: 0.4rem 0 0.3rem;
-	font-size: 1.2rem;
-	text-align: center;
+	margin-bottom: 0.25rem;
 }
 .przycisk-arkusza {
 	min-height: 3rem;
 	border: 0;
-	border-radius: 0.8rem;
+	border-radius: 0.7rem;
 	background: var(--wypukly);
 	color: var(--akcent-napis);
 	font-weight: 700;
@@ -1289,27 +1296,24 @@ body::before {
 	color: var(--wylaczony-ikona);
 }
 .przycisk-arkusza.anuluj {
-	margin-top: 0.35rem;
+	margin-top: 0.25rem;
 	color: var(--bialy);
 }
 .podpowiedz-arkusza {
-	margin: 0 0 0.2rem;
+	margin: 0;
 	color: var(--przygaszony);
 	font-size: 0.85rem;
 	text-align: center;
-}
-.szczegoly form {
-	padding: 0 0.4rem;
 }
 .podsumowanie-bloku {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 0.5rem 1rem;
-	margin: 0 0 0.6rem;
+	margin: 0;
 }
 .podsumowanie-bloku dt {
 	color: var(--tekst-drugi);
-	font-size: 0.8rem;
+	font-size: var(--napis-maly);
 }
 .podsumowanie-bloku dd {
 	margin: 0;
@@ -1319,9 +1323,9 @@ body::before {
 }
 .etapy-bloku {
 	display: grid;
-	gap: 0.3rem;
+	gap: 0.25rem;
 	max-height: 40dvh;
-	margin: 0 0 0.5rem;
+	margin: 0;
 	padding: 0.5rem 0 0;
 	border-top: 1px solid var(--ramka);
 	overflow-y: auto;
@@ -1345,7 +1349,7 @@ body::before {
 
 .podpowiedzi {
 	display: grid;
-	gap: 0.25rem;
+	gap: 0.5rem;
 	flex-shrink: 0;
 }
 .podpowiedzi:not(:has(> :not([hidden]))) {
@@ -1375,7 +1379,7 @@ body::before {
 	color: var(--bialy);
 }
 .domkniecie {
-	gap: 1.25rem;
+	gap: 1.5rem;
 }
 .zmeczenie {
 	display: grid;
@@ -1397,7 +1401,7 @@ body::before {
 	color: var(--bialy);
 }
 .ustawienia {
-	gap: 1.25rem;
+	gap: 1rem;
 }
 .ustawienia .maly {
 	justify-self: start;
@@ -1428,24 +1432,12 @@ body::before {
 	padding: 0;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 0.35rem;
+	gap: 0.5rem;
 }
 .grupa-menu li {
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
-}
-.grupa-menu input[type='text'] {
-	flex: 1 1 auto;
-	min-width: 0;
-	min-height: 2.75rem;
-	padding: 0 0.7rem;
-	border: 1px solid var(--ramka-pola);
-	border-radius: 0.6rem;
-	background: var(--pole);
-	color: var(--bialy);
-	font: inherit;
-	font-size: max(16px, 1rem);
+	gap: 0.5rem;
 }
 .grupa-menu label {
 	display: flex;
@@ -1463,9 +1455,9 @@ body::before {
 	min-width: 2.75rem;
 	padding: 0;
 }
-@media (max-height: 640px) {
+@media (max-height: 700px) {
 	.podpowiedzi {
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 }
 
@@ -1477,12 +1469,12 @@ body::before {
 	background: linear-gradient(0deg, color-mix(in srgb, var(--plytka) 70%, var(--czarny)), var(--plytka));
 }
 .kropka.plytka {
-	margin-left: 0.6rem;
+	margin-left: 0.5rem;
 	background: var(--plytka);
 }
 .trening {
 	display: grid;
-	gap: 0.3rem;
+	gap: 0.25rem;
 }
 .wiersz-treningu {
 	display: flex;
@@ -1499,7 +1491,7 @@ body::before {
 .wersje-treningu {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
-	gap: 0.3rem;
+	gap: 0.25rem;
 }
 .wersje-treningu .maly {
 	justify-self: stretch;
@@ -1525,16 +1517,16 @@ body::before {
 .aktywnosci {
 	display: grid;
 	grid-template-columns: repeat(40, minmax(0, 1fr));
-	gap: 0.3rem 0;
-	margin-inline: -2px;
+	gap: 0.25rem 0;
+	margin-inline: -0.125rem;
 }
 .kafelek {
 	grid-column: span 8;
-	margin-inline: 2px;
+	margin-inline: 0.125rem;
 	display: grid;
 	justify-items: center;
 	align-content: center;
-	gap: 0.1rem;
+	gap: 0.15rem;
 	min-height: 2.9rem;
 	padding: 0.2rem 0;
 	border: 1px solid var(--ramka);
@@ -1592,9 +1584,9 @@ body::before {
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 0.15rem 0.5rem;
-	padding: 0.5rem 0.7rem;
+	padding: 0.5rem 0.75rem;
 	border: 1px solid color-mix(in srgb, var(--przerwa) 55%, transparent);
-	border-radius: 0.8rem;
+	border-radius: 0.7rem;
 	background: color-mix(in srgb, var(--przerwa) 10%, var(--karta));
 }
 .licznik-rytualu {
@@ -1631,7 +1623,7 @@ body::before {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.4rem;
+	gap: 0.5rem;
 	color: var(--tekst-drugi);
 	font-size: var(--napis-maly);
 	font-weight: 700;
@@ -1688,7 +1680,7 @@ body::before {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
-	gap: 0.25rem 1.25rem;
+	gap: 0.25rem 1rem;
 	margin: 0;
 	padding: 0.75rem 0 0;
 	border-top: 1px solid var(--ramka);
@@ -1704,54 +1696,45 @@ body::before {
 .ustawienia input:not([type='checkbox']),
 .ustawienia select {
 	min-height: 2.75rem;
-	padding: 0 0.7rem;
+	padding: 0 0.75rem;
 	border: 1px solid var(--ramka-pola);
-	border-radius: 0.6rem;
+	border-radius: 0.7rem;
 	background: var(--pole);
 	color: var(--bialy);
 	font: inherit;
 	font-size: max(16px, 1rem);
 }
 .wiersz-godzin {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: end;
 	gap: 0.5rem;
 }
 .wiersz-godzin label,
 .treningi label {
 	display: grid;
-	gap: 0.2rem;
+	gap: 0.25rem;
 	color: var(--tekst-drugi);
 	font-size: 0.85rem;
 }
 .treningi {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.5rem;
+	gap: 0.75rem 0.5rem;
+	margin-top: 0.25rem;
 }
 :is(.ustawienia, .korekta) select {
 	appearance: none;
 	padding-right: 2.2rem;
 	background: linear-gradient(45deg, transparent 50%, var(--akcent-napis) 50%) no-repeat right 1.15rem center / 0.4rem 0.4rem, linear-gradient(-45deg, transparent 50%, var(--akcent-napis) 50%) no-repeat right 0.75rem center / 0.4rem 0.4rem, var(--pole);
 }
-.kroki-rytualu {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	gap: 0.35rem;
-}
-.kroki-rytualu li {
-	display: flex;
-	gap: 0.4rem;
-	align-items: center;
-}
 .kroki-rytualu input[type='time'] {
 	flex: none;
 }
-.kroki-rytualu input[type='text'] {
+.grupa-menu input[type='text'] {
 	flex: 1 1 auto;
 	min-width: 0;
+	padding: 0 0.5rem;
 }
 .opis-ustawienia {
 	margin: 0;
@@ -1782,13 +1765,13 @@ body::before {
 .propozycja {
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: 0.5rem;
 	min-width: 0;
 }
 .podsumowanie {
 	display: flex;
 	justify-content: center;
-	gap: 0.3rem;
+	gap: 0.25rem;
 	margin: 0;
 	color: var(--tekst-drugi);
 	font-size: var(--napis-maly);
@@ -1806,7 +1789,7 @@ body::before {
 }
 .pozycja:not([hidden]) ~ .pozycja:not([hidden])::before {
 	content: '·';
-	margin-right: 0.3rem;
+	margin-right: 0.25rem;
 	color: var(--przygaszony);
 }
 .pozycja[data-trwa='true'][data-pozycja='gleboka'] b {
@@ -1830,7 +1813,7 @@ body::before {
 }
 .os-dnia {
 	display: grid;
-	gap: 0.2rem;
+	gap: 0.25rem;
 	padding: 0 0.35rem;
 }
 .tor-dnia {
@@ -1965,7 +1948,7 @@ body::before {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.35rem;
+	gap: 0.25rem;
 	margin-block: -0.5rem -0.3rem;
 	position: relative;
 	color: var(--tekst-drugi);
@@ -2015,7 +1998,7 @@ body::before {
 	grid-column: 1 / -1;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 0.4rem;
+	gap: 0.5rem;
 	min-width: 0;
 }
 .pasek-czytania,
@@ -2023,7 +2006,7 @@ body::before {
 	min-width: 0;
 	min-height: max(2.6rem, 44px);
 	border: 2px solid transparent;
-	border-radius: 0.8rem;
+	border-radius: 0.7rem;
 	background: var(--ramka-lcd);
 	color: var(--bialy);
 	line-height: 1.1;
@@ -2033,8 +2016,8 @@ body::before {
 .pasek-czytania {
 	display: flex;
 	align-items: center;
-	gap: 0.45rem;
-	padding: 0 0.6rem;
+	gap: 0.5rem;
+	padding: 0 0.5rem;
 	background: linear-gradient(90deg, color-mix(in srgb, var(--czytanie) 55%, var(--lcd)) var(--postep, 0%), transparent var(--postep, 0%)) padding-box, var(--ramka-lcd);
 }
 .znak-stopera {
@@ -2060,7 +2043,7 @@ body::before {
 }
 .drobne-czytania {
 	display: grid;
-	gap: 0.1rem;
+	gap: 0.15rem;
 	text-align: right;
 }
 .drobne-czytania,
@@ -2078,7 +2061,7 @@ body::before {
 	display: grid;
 	align-content: center;
 	justify-items: center;
-	gap: 0.1rem;
+	gap: 0.15rem;
 	min-width: 5.2rem;
 	padding: 0 0.5rem;
 }
@@ -2115,7 +2098,7 @@ body::before {
 	.tresc-czytania {
 		display: grid;
 		justify-content: start;
-		gap: 0.1rem;
+		gap: 0.15rem;
 	}
 	.drobne-czytania {
 		display: flex;
@@ -2147,7 +2130,7 @@ body::before {
 	flex-direction: column;
 }
 :is(.okno-ruchu, .okno-posilkow) .przycisk-arkusza {
-	margin-top: 12px;
+	margin-top: 0.75rem;
 }
 .okno-posilkow > * {
 	flex: none;
@@ -2167,9 +2150,9 @@ body::before {
 .lista-posilkow li {
 	display: flex;
 	align-items: center;
-	gap: 0.6rem;
+	gap: 0.5rem;
 	min-height: calc(3.75rem + 1px);
-	padding: 0.5rem 0.6rem;
+	padding: 0.5rem 0;
 	border-bottom: 1px solid var(--ramka);
 }
 .lista-posilkow li:empty {
@@ -2186,7 +2169,7 @@ body::before {
 }
 .brak-posilkow,
 .blad-posilku {
-	margin: 0.4rem 0;
+	margin: 0.5rem 0;
 	color: var(--tekst-drugi);
 	text-align: center;
 }
@@ -2202,13 +2185,13 @@ body::before {
 	min-height: 4rem;
 	background: var(--akcent);
 	color: var(--na-kolorze);
-	font-size: 1.2rem;
+	font-size: var(--napis-duzy);
 }
 .wiersz-nawyku {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
-	padding: 0.5rem 0.6rem;
+	padding: 0.5rem 0;
 	border-bottom: 1px solid var(--ramka);
 }
 .wiersz-nawyku .maly {
@@ -2233,7 +2216,7 @@ body::before {
 }
 .popraw-minuty > summary {
 	display: flex;
-	gap: 0.35rem;
+	gap: 0.25rem;
 	align-items: center;
 	justify-content: center;
 	min-height: 2.75rem;
@@ -2252,7 +2235,7 @@ body::before {
 }
 .popraw-minuty label {
 	display: grid;
-	gap: 0.2rem;
+	gap: 0.25rem;
 	color: var(--tekst-drugi);
 	font-size: 0.85rem;
 	font-weight: 700;
@@ -2260,7 +2243,7 @@ body::before {
 :is(.popraw-minuty, .lista-posilkow) input {
 	width: 100%;
 	min-height: 2.75rem;
-	padding: 0 0.6rem;
+	padding: 0 0.75rem;
 	border: 1px solid var(--ramka-pola);
 	border-radius: 0.7rem;
 	background: var(--pole);
@@ -2280,6 +2263,10 @@ body::before {
 	font-variant-numeric: tabular-nums;
 }
 @media (max-width: 359px) {
+	.menu,
+	.nawyki {
+		gap: 0.25rem;
+	}
 	.znak-stopera {
 		width: 0.5rem;
 	}

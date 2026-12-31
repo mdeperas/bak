@@ -88,3 +88,62 @@ test('375 × 667: zwinięte „Bloki” dają się trafić na wysokości ≥ 44 
 	});
 	expect(trafialne).toBeGreaterThanOrEqual(44);
 });
+
+const brzegi = (e: Locator) =>
+	e.evaluate((x) => {
+		const { left, right } = x.getBoundingClientRect();
+		return [Math.round(left), Math.round(right)];
+	});
+
+for (const ekran of [{ width: 393, height: 852 }, MALY_TELEFON]) {
+	test(`${ekran.width} × ${ekran.height}: każde okno równo z kartą dnia, przyciski i pola w nim od brzegu do brzegu jednej kolumny`, async ({ page }) => {
+		await page.setViewportSize(ekran);
+		await podrobGranice(page, '2026-11-30T09:00:00');
+		await page.goto('');
+		const karta = await brzegi(page.locator('.bak'));
+		const sprawdz = async (nazwa: string, zamknij: string) => {
+			const okno = page.getByRole('dialog', { name: nazwa });
+			expect(await brzegi(okno), nazwa).toEqual(karta);
+			const kolumna = await okno.locator('button:visible, select:visible, input:visible, textarea:visible, .wiersz-nawyku').evaluateAll((elementy) => {
+				const ramki = elementy.map((e) => e.getBoundingClientRect());
+				return [Math.min(...ramki.map((r) => r.left)), Math.max(...ramki.map((r) => r.right))].map(Math.round);
+			});
+			const [lewy, prawy] = await brzegi(okno.getByRole('heading', { name: nazwa }));
+			expect(kolumna, nazwa).toEqual([lewy, prawy]);
+			const zamykajacy = okno.getByRole('button', { name: zamknij, exact: true });
+			expect((await brzegi(zamykajacy))[0], `${nazwa}: ${zamknij}`).toBe(lewy);
+			await zamykajacy.click();
+		};
+		await przycisk(page, 'Co robią przyciski').click();
+		await sprawdz('Dwa rodzaje czasu', 'Rozumiem');
+		await przycisk(page, 'Ruch').click();
+		await page.getByText('Popraw dzisiejsze minuty').click();
+		await sprawdz('Czytanie i ruch', 'Zamknij');
+		await przycisk(page, 'Posiłki dziś').click();
+		await przycisk(page, '🍳 Zjadłem teraz').click();
+		await sprawdz('Posiłki dziś', 'Zamknij');
+		await zMenu(page, 'Przenieś dane');
+		await sprawdz('Przenieś dane', 'Zamknij');
+		await zMenu(page, 'Popraw czas bloku');
+		await sprawdz('Popraw czas bloku', 'Anuluj');
+		await gleboka(page);
+		await minie(page, 10);
+		await pasek(page, 1).click();
+		await sprawdz('Blok 1', 'Szczegóły');
+		await sprawdz('Blok 1', 'Zamknij');
+	});
+}
+
+test('Ustawienia na 375 × 667: godziny i treningi w tych samych dwóch kolumnach', async ({ page }) => {
+	await page.setViewportSize(MALY_TELEFON);
+	await podrobGranice(page, '2026-11-30T09:00:00');
+	await page.goto('');
+	await zMenu(page, 'Ustawienia');
+	const pola = page.locator('#ustawienia :is(.wiersz-godzin input, .treningi select)');
+	await expect(pola).toHaveCount(13);
+	const kolumny = await pola.evaluateAll((elementy) => elementy.map((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().right].map(Math.round).join('–')));
+	expect(new Set(kolumny).size).toBe(2);
+	const przypomnienia = page.locator('.wiersz-godzin', { has: page.locator('[data-ustawienie="przygotowanie"]') }).locator('input');
+	const gory = await przypomnienia.evaluateAll((elementy) => elementy.map((e) => Math.round(e.getBoundingClientRect().top)));
+	expect(gory[0]).toBe(gory[1]);
+});

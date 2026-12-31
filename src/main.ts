@@ -264,6 +264,15 @@ function dopasujLiczbe(rodzic: Element, liczba: number, nowy: () => Element) {
 	while (rodzic.childElementCount < liczba) rodzic.append(nowy());
 }
 
+function wymienZmienione(lista: Element, nowe: Element[]) {
+	while (lista.childElementCount > nowe.length) lista.lastElementChild!.remove();
+	nowe.forEach((e, i) => {
+		const obecny = lista.children[i];
+		if (!obecny) lista.append(e);
+		else if (!obecny.isEqualNode(e)) obecny.replaceWith(e);
+	});
+}
+
 function rysujOs(tor: Element, os: OsBloku) {
 	const sloty = tor.querySelector('.sloty')!.children;
 	const podzialki = tor.querySelector('.podzialki')!.children;
@@ -605,8 +614,9 @@ function rysujDomkniecie(teraz: number) {
 	cyfryDnia.textContent = krotko(t.praca);
 	cyfryDnia.dataset.duch = duchCyfr(krotko(t.praca));
 	const pusty = zPracy.length === 0 && reszta.length === 0;
-	$<HTMLElement>(ekranDomkniecia, '.reszta-dnia').replaceChildren(
-		...(pusty ? [PUSTY_DZIEN] : reszta).map((tekst) => {
+	wymienZmienione(
+		$(ekranDomkniecia, '.reszta-dnia'),
+		(pusty ? [PUSTY_DZIEN] : reszta).map((tekst) => {
 			const li = document.createElement('li');
 			li.textContent = tekst;
 			return li;
@@ -698,6 +708,33 @@ function wierszDnia(d: DzienRazem, i: number, dzisiaj: string) {
 	return li;
 }
 
+const slupkiDni = $<HTMLOListElement>(ekranTygodnia, '.slupki');
+
+function nowyDzienWykresu() {
+	const li = element('dzien', 'li');
+	const os = element('os-slupka', 'div');
+	for (const [slupek, czesc] of [['slupek', 'czesc plan'], ['slupek plytka', 'czesc plytka'], ['slupek przerwy', 'czesc przerwy']]) {
+		const e = element(slupek, 'div');
+		e.append(element(czesc, 'div'));
+		os.append(e);
+	}
+	li.append(os, element('dzien-nazwa'), element('dzien-czas'));
+	return li;
+}
+
+function rysujDzienWykresu(li: HTMLElement, d: DzienRazem, i: number, { dzisiaj, skala, bylaPlytka }: { dzisiaj: string; skala: number; bylaPlytka: boolean }) {
+	const przyszly = d.klucz > dzisiaj;
+	li.dataset.dzis = String(d.klucz === dzisiaj);
+	li.setAttribute('aria-label', przyszly ? `${nazwyDni[i]}: jeszcze przed Tobą` : [`${nazwyDni[i]}: głęboka ${czas(d.praca)}${opisPlytkiej(d.plytka, czas, ', ')}${d.przerwy >= MINUTA ? `, przerwy ${czas(d.przerwy)}` : ''}`, opisRuchu(d), opisZmeczenia(d)].filter(Boolean).join(' · '));
+	const wysokosc = (czesc: string, ms: number) => $<HTMLElement>(li, czesc).style.setProperty('--wysokosc', `${(ms / skala) * 100}%`);
+	wysokosc('.czesc.plan', d.praca);
+	wysokosc('.czesc.plytka', d.plytka);
+	wysokosc('.czesc.przerwy', d.przerwy);
+	$<HTMLElement>(li, '.slupek.plytka').hidden = !bylaPlytka;
+	$(li, '.dzien-nazwa').textContent = nazwyDni[i];
+	$(li, '.dzien-czas').textContent = przyszly ? '—' : krotko(d.praca);
+}
+
 function rysujTydzien(teraz: number) {
 	const dni = tydzienDanych(teraz, przesuniecieTygodni);
 	const start = poniedzialek(teraz, przesuniecieTygodni);
@@ -708,48 +745,10 @@ function rysujTydzien(teraz: number) {
 	const skala = Math.max(PLAN.blokMin * MINUTA, ...dni.map((d) => Math.max(d.praca, d.plytka, d.przerwy)));
 	const bylaPlytka = dni.some((d) => d.plytka > 0);
 	$<HTMLElement>(ekranTygodnia, '.legenda-plytkiej').hidden = !bylaPlytka;
-	const slupki = $<HTMLOListElement>(ekranTygodnia, '.slupki');
 	const dzisiaj = kluczDnia(teraz);
-	slupki.replaceChildren(
-		...dni.map((d, i) => {
-			const li = document.createElement('li');
-			li.className = 'dzien';
-			li.dataset.dzis = String(d.klucz === dzisiaj);
-			const przyszly = d.klucz > dzisiaj;
-			li.setAttribute('aria-label', przyszly ? `${nazwyDni[i]}: jeszcze przed Tobą` : [`${nazwyDni[i]}: głęboka ${czas(d.praca)}${opisPlytkiej(d.plytka, czas, ', ')}${d.przerwy >= MINUTA ? `, przerwy ${czas(d.przerwy)}` : ''}`, opisRuchu(d), opisZmeczenia(d)].filter(Boolean).join(' · '));
-			const os = document.createElement('div');
-			os.className = 'os-slupka';
-			const slupek = document.createElement('div');
-			slupek.className = 'slupek';
-			const praca = document.createElement('div');
-			praca.className = 'czesc plan';
-			praca.style.setProperty('--wysokosc', `${(d.praca / skala) * 100}%`);
-			slupek.append(praca);
-			const slupekPlytkiej = document.createElement('div');
-			slupekPlytkiej.className = 'slupek plytka';
-			const plytka = document.createElement('div');
-			plytka.className = 'czesc plytka';
-			plytka.style.setProperty('--wysokosc', `${(d.plytka / skala) * 100}%`);
-			slupekPlytkiej.append(plytka);
-			slupekPlytkiej.hidden = !bylaPlytka;
-			const slupekPrzerw = document.createElement('div');
-			slupekPrzerw.className = 'slupek przerwy';
-			const przerwy = document.createElement('div');
-			przerwy.className = 'czesc przerwy';
-			przerwy.style.setProperty('--wysokosc', `${(d.przerwy / skala) * 100}%`);
-			slupekPrzerw.append(przerwy);
-			os.append(slupek, slupekPlytkiej, slupekPrzerw);
-			const nazwaDnia = document.createElement('span');
-			nazwaDnia.className = 'dzien-nazwa';
-			nazwaDnia.textContent = nazwyDni[i];
-			const czasDnia = document.createElement('span');
-			czasDnia.className = 'dzien-czas';
-			czasDnia.textContent = przyszly ? '—' : krotko(d.praca);
-			li.append(os, nazwaDnia, czasDnia);
-			return li;
-		})
-	);
-	$<HTMLElement>(ekranTygodnia, '.dni-tygodnia').replaceChildren(...dni.map((d, i) => wierszDnia(d, i, dzisiaj)));
+	dopasujLiczbe(slupkiDni, dni.length, nowyDzienWykresu);
+	dni.forEach((d, i) => rysujDzienWykresu(slupkiDni.children[i] as HTMLElement, d, i, { dzisiaj, skala, bylaPlytka }));
+	wymienZmienione($(ekranTygodnia, '.dni-tygodnia'), dni.map((d, i) => wierszDnia(d, i, dzisiaj)));
 	$<HTMLElement>(ekranTygodnia, '.suma').textContent = `Głęboka: ${krotko(dni.reduce((suma, d) => suma + d.praca, 0))}${opisPlytkiej(dni.reduce((suma, d) => suma + d.plytka, 0), krotko, ' · ')}`;
 	const suma = opisSumy(sumaNawykow(dni));
 	$<HTMLElement>(ekranTygodnia, '[data-suma-tygodnia="czytanie"]').textContent = suma.czytanie;

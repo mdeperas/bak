@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { etap, minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk, sumaPracy, zMenu, extraBlok } from './podrobki';
-
+import { etap, gleboka, minie, podrobGranice, podrobUdostepnianie, udostepnione, przycisk, sumaPracy, zMenu, extraBlok } from './podrobki';
 
 test('tydzień: słupki od poniedziałku, suma, poprzednie tygodnie i eksport JSON', async ({ page }) => {
 	await podrobGranice(page, '2026-11-29T08:00:00');
@@ -69,4 +68,46 @@ test('eksport bez arkusza udostępniania pobiera plik, a anulowanie mówi o tym'
 	await expect(page.getByRole('status')).toHaveText('');
 	await przycisk(page, 'Eksport').click();
 	await expect(page.getByRole('status')).toHaveText('Anulowano');
+});
+
+test('Tydzień i Domknięcie dnia: tik odświeża liczby, ale nie wymienia słupków ani wierszy', async ({ page }) => {
+	await podrobGranice(page, '2026-12-01T10:00:00');
+	await page.goto('');
+	await gleboka(page);
+	await minie(page, 60);
+	await etap(page, 'Przerwa', 10);
+	await minie(page, 5);
+	const zapamietaj = (selektor: string) =>
+		page.evaluate((selektor) => {
+			const elementy = [...document.querySelectorAll(selektor)];
+			Object.assign(window, { __zostaly: () => [elementy.length, elementy.filter((e) => e.isConnected).length] });
+		}, selektor);
+	const zostaly = () => page.evaluate(() => (window as unknown as { __zostaly: () => [number, number] }).__zostaly());
+
+	await zMenu(page, 'Tydzień');
+	const czasDzis = page.locator('.dzien[data-dzis="true"] .dzien-czas');
+	const wierszDzis = page.locator('.dni-tygodnia [data-dzis="true"]');
+	await expect(czasDzis).toHaveText('1:00');
+	await zapamietaj('.slupki *, .dni-tygodnia *');
+	await page.clock.runFor(2000);
+	const [wszystkie, polaczone] = await zostaly();
+	expect(wszystkie).toBeGreaterThan(7 * 9);
+	expect(polaczone).toBe(wszystkie);
+
+	await przycisk(page, 'Wróć').click();
+	await gleboka(page);
+	await zMenu(page, 'Tydzień');
+	await zapamietaj('.slupki *');
+	await minie(page, 30);
+	await expect(czasDzis).toHaveText('1:30');
+	await expect(wierszDzis).toContainText('głęboka 1:30');
+	const [slupki, slupkiPolaczone] = await zostaly();
+	expect(slupkiPolaczone).toBe(slupki);
+
+	await przycisk(page, 'Wróć').click();
+	await zMenu(page, 'Domknij dzień');
+	await expect(page.locator('.reszta-dnia li')).toHaveText(['odpocz. 0:05']);
+	await zapamietaj('.reszta-dnia li');
+	await page.clock.runFor(2000);
+	expect(await zostaly()).toEqual([1, 1]);
 });
