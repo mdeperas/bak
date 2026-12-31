@@ -1,5 +1,6 @@
 import { kluczDnia } from './bak';
 import { DNI_SERII, WZROST_CELU_MIN } from './czytanie';
+import { ustawNapis } from './napis';
 import { NAJWIECEJ_MINUT_DNIA, RODZAJE_STOPERA, trwaStopera, type RodzajStopera, type Stoper } from './nawyki';
 import { MINUTA, stoper as licznik } from './stoper';
 import { CEL_SILOWYCH, pelneMinuty, sumaNawykow, type DzienRazem } from './tydzien';
@@ -72,11 +73,11 @@ export function widokNawykow(glowny: HTMLElement, popraw: (dzien: string, popraw
 		pasek.dataset.zaliczony = String(zaliczony);
 		pasek.setAttribute('aria-label', czyta ? 'Zakończ czytanie' : 'Zacznij czytanie');
 		pasek.style.setProperty('--postep', `${Math.min(1, dzien.nawyki.czytanie / (celMin * MINUTA)) * 100}%`);
-		$('.minuty-czytania').textContent = `${pelneMinuty(dzien.nawyki.czytanie)}/${celMin} min`;
-		$('.seria-czytania').textContent = `seria ${seria}/${DNI_SERII}`;
+		ustawNapis($('.minuty-czytania'), `${pelneMinuty(dzien.nawyki.czytanie)}/${celMin} min`);
+		ustawNapis($('.seria-czytania'), `seria ${seria}/${DNI_SERII}`);
 		const odWczoraj = stoper && kluczDnia(stoper.start) !== dzien.klucz;
 		const licznikSesji = czyta ? `${odWczoraj ? 'wcz. ' : ''}${licznik(trwaStopera(stoper, teraz))}` : '';
-		$('.sesja-czytania').textContent = licznikSesji || (seria === DNI_SERII ? `jutro ${celMin + WZROST_CELU_MIN}` : '');
+		ustawNapis($('.sesja-czytania'), licznikSesji || (seria === DNI_SERII ? `jutro ${celMin + WZROST_CELU_MIN}` : ''));
 	}
 
 	return {
@@ -91,18 +92,18 @@ export function widokNawykow(glowny: HTMLElement, popraw: (dzien: string, popraw
 			rysujPasek(dzis, stoper, teraz);
 			const trwaRuch = stoper && stoper.rodzaj !== 'czytanie';
 			przyciskRuchu.dataset.trwa = String(!!trwaRuch);
-			$('.minuty-ruchu').textContent = trwaRuch ? `${ZNAK[stoper.rodzaj]} ${licznik(trwaStopera(stoper, teraz))}` : `🏃 ${pelneMinuty(dzis.nawyki.bieg + dzis.nawyki.rower)} min`;
-			$('.silowe-tygodnia').textContent = `siłowy ${suma.silowe}/${CEL_SILOWYCH}`;
+			ustawNapis($('.minuty-ruchu'), trwaRuch ? `${ZNAK[stoper.rodzaj]} ${licznik(trwaStopera(stoper, teraz))}` : `🏃 ${pelneMinuty(dzis.nawyki.bieg + dzis.nawyki.rower)} min`);
+			ustawNapis($('.silowe-tygodnia'), `siłowy ${suma.silowe}/${CEL_SILOWYCH}`);
 			for (const { rodzaj, wiersz, minuty, przycisk } of wiersze) {
 				const trwa = stoper?.rodzaj === rodzaj;
 				wiersz.dataset.trwa = String(trwa);
 				minuty.textContent = `dziś ${pelneMinuty(dzis.nawyki[rodzaj])} · tydzień ${pelneMinuty(suma.nawyki[rodzaj])} min`;
-				przycisk.textContent = trwa ? `■ ${licznik(trwaStopera(stoper, teraz))}` : '▶ Start';
+				ustawNapis(przycisk, trwa ? `■ ${licznik(trwaStopera(stoper, teraz))}` : '▶ Start');
 				przycisk.setAttribute('aria-label', `${trwa ? 'Zatrzymaj' : 'Zacznij'}: ${NAZWA[rodzaj]}`);
 			}
 			$('.silowe-w-oknie').textContent = `w tym tygodniu ${suma.silowe}/${CEL_SILOWYCH}`;
 			silowy.setAttribute('aria-pressed', String(dzis.silowy));
-			silowy.textContent = dzis.silowy ? '✓ Dziś' : 'Odhacz';
+			ustawNapis(silowy, dzis.silowy ? '✓ Dziś' : 'Odhacz');
 		}
 	};
 }

@@ -21,6 +21,7 @@ import { dekodujMenu, dekodujPropozycje, DOMYSLNE_MENU, propozycja, ZAKRESY, zak
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza, poczatekMinuty } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 import { wyspa } from './wyspa';
+import { ustawNapis } from './napis';
 import { bezWpisow, dekodujNawyki, normalizujNawyki, poprawMinuty, przelaczSilowy, przelaczStoper, pusteNawyki, wyzerujNawykiDnia, zatrzymajStoper, type Nawyki, type RodzajStopera } from './nawyki';
 import { opisNawykow, opisSumy, pozycjeNawykow, sumaNawykow, tydzienRazem, type DzienRazem } from './tydzien';
 import { widokNawykow } from './widok-nawykow';
@@ -306,8 +307,8 @@ function rysujPaski(bloki: Blok[], teraz: number) {
 		li.dataset.extra = String(pasek.extra);
 		li.dataset.aktywny = String(pasek.aktywny);
 		li.querySelector('.przycisk-paska')!.setAttribute('aria-label', pasek.etykieta);
-		li.querySelector('.podpis')!.textContent = pasek.podpis;
-		li.querySelector('.opis-paska')!.textContent = pasek.opis;
+		ustawNapis(li.querySelector('.podpis')!, pasek.podpis);
+		ustawNapis(li.querySelector('.opis-paska')!, pasek.opis);
 		rysujOs(li.querySelector('.tor')!, os.bloki[i]);
 		rysujDlugaPrzerwe(li.querySelector('.dluga-przerwa')!, os.dlugiePrzerwy[i], i, i === lista.length - 1, pasek.aktywny);
 	});
@@ -504,7 +505,7 @@ function pokazTrening(teraz: number): boolean {
 	if (!trening) return false;
 	polaPodpowiedzi.nazwaTreningu.textContent = wybrana ? `${NAZWA_TRENINGU[trening]} · ${WERSJE_RUCHU_OPIS[wybrana].nazwa.toLowerCase()}` : `Trening: ${NAZWA_TRENINGU[trening]} · wybierz wersję`;
 	polaPodpowiedzi.zmienWersje.hidden = !wybrana;
-	polaPodpowiedzi.zmienWersje.textContent = zmieniaWersje ? 'Zwiń' : 'Zmień';
+	ustawNapis(polaPodpowiedzi.zmienWersje, zmieniaWersje ? 'Zwiń' : 'Zmień');
 	polaPodpowiedzi.zmienWersje.setAttribute('aria-label', zmieniaWersje ? 'Zwiń wersje treningu' : 'Zmień wersję treningu');
 	polaPodpowiedzi.zmienWersje.setAttribute('aria-expanded', String(zmieniaWersje));
 	polaPodpowiedzi.wersjeTreningu.hidden = !!wybrana && !zmieniaWersje;
@@ -522,8 +523,8 @@ function pokazTrening(teraz: number): boolean {
 		);
 	for (const b of polaPodpowiedzi.wersjeTreningu.querySelectorAll<HTMLButtonElement>('button')) {
 		const opis = WERSJE_RUCHU_OPIS[b.dataset.wersja as WersjaRuchu];
-		$<HTMLElement>(b, '.nazwa-wersji').textContent = `${opis.znak} ${opis.nazwa}`;
-		$<HTMLElement>(b, '.podpis-wersji').textContent = opis.podpis[trening];
+		ustawNapis($(b, '.nazwa-wersji'), `${opis.znak} ${opis.nazwa}`);
+		ustawNapis($(b, '.podpis-wersji'), opis.podpis[trening]);
 		b.setAttribute('aria-label', `${opis.nazwa}: ${opis.opis[trening]}`);
 		b.setAttribute('aria-pressed', String(b.dataset.wersja === wybrana));
 	}
@@ -537,7 +538,7 @@ function pokazPlan(plan: PlanDnia | undefined) {
 	planDniaElement.hidden = !plan;
 	nazwaBlokow.hidden = !!plan;
 	if (!plan) return;
-	planDniaElement.textContent = tekstPlanu(plan);
+	ustawNapis(planDniaElement, tekstPlanu(plan));
 	planDniaElement.dataset.faza = plan.faza;
 	planDniaElement.dataset.spoznienie = String(plan.faza === 'pierwsza' && plan.spoznienieMin > 0);
 }
@@ -642,17 +643,17 @@ function rysujGlowny(teraz: number) {
 	glowny.dataset.przypomniany = String(etap?.faza === 'przypomniany');
 	glowny.dataset.pauza = String(!!etap?.pauza);
 	glowny.dataset.ostatniaMinuta = String(ostatniaMinuta(etap));
-	dopisekNadwyzki.textContent = poCzasie ? dopisek(etap.nadwyzka) : '';
+	ustawNapis(dopisekNadwyzki, poCzasie ? dopisek(etap.nadwyzka) : '');
 	cyfry.dataset.duch = etap ? duchCyfr(stoper(etap.uplynelo)) : '8:88';
 	cyfry.dataset.dlugi = String(cyfry.dataset.duch.length > 5);
 	if (!etap) {
-		cyfry.textContent = '—';
-		nazwa.textContent = 'Wybierz etap';
+		ustawNapis(cyfry, '—');
+		ustawNapis(nazwa, 'Wybierz etap');
 		postep.setAttribute('stroke-dashoffset', '1');
 	} else {
-		cyfry.textContent = stoper(etap.uplynelo);
+		ustawNapis(cyfry, stoper(etap.uplynelo));
 		const dlugosc = etap.rodzaj !== 'przerwa' || etap.freestyle ? '' : ` ${etap.minuty}`;
-		nazwa.textContent = etap.pauza ? `Pauza · ${nazwaRodzaju[etap.rodzaj]} wznawia` : `${nazwaRodzaju[etap.rodzaj]}${dlugosc}${opisFazy[etap.faza] ?? ''}`;
+		ustawNapis(nazwa, etap.pauza ? `Pauza · ${nazwaRodzaju[etap.rodzaj]} wznawia` : `${nazwaRodzaju[etap.rodzaj]}${dlugosc}${opisFazy[etap.faza] ?? ''}`);
 		postep.setAttribute('stroke-dashoffset', String(1 - etap.pierscien));
 	}
 	for (const { przycisk, minuty } of opcjePrzerwy) przycisk.setAttribute('aria-pressed', String(etap?.rodzaj === 'przerwa' && etap.minuty === minuty));
@@ -662,10 +663,10 @@ function rysujGlowny(teraz: number) {
 		przycisk.dataset.wybor = String(etap?.rodzaj === rodzaj && !etap.pauza);
 	}
 	const minutyPrzerwy = etap?.rodzaj === 'przerwa' ? etap.minuty : wyborRodzaju(stan, 'przerwa', teraz).minuty;
-	dlugoscPrzerwyNaPrzycisku.textContent = krotkaDlugosc(minutyPrzerwy);
+	ustawNapis(dlugoscPrzerwyNaPrzycisku, krotkaDlugosc(minutyPrzerwy));
 	dlugoscPrzerwyNaPrzycisku.dataset.slowo = String(minutyPrzerwy === FREESTYLE);
 	stop.disabled = !etap;
-	pozycjaTreningu.textContent = `Trening dziś: ${NAZWA_TRENINGU[treningDzis(stan, teraz, ustawienia)]}`;
+	ustawNapis(pozycjaTreningu, `Trening dziś: ${NAZWA_TRENINGU[treningDzis(stan, teraz, ustawienia)]}`);
 	pozycjaPoprawy.setAttribute('aria-disabled', String(!!stan.etap));
 	podpowiedzPoprawy.hidden = !stan.etap;
 

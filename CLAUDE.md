@@ -155,6 +155,7 @@ Wzór techniczny i wizualny: PWA minutnika (repo `minutnik`, katalog `web/`, tam
 - Stan: `localStorage` `bak.stan` (`{ wersja: 1, dni, etap?, ostatni? }`, etap jako znacznik startu, opcjonalnie `pauzaOd`, `wstrzymane`, `ostrzezony`). Nieczytelny zapis jest odkładany pod
   `bak.stan.nieczytelny.<ms>`, nie kasowany. Klucz i ścieżka `/bak/` bez zmian, bo inaczej iPhone zgubi historię.
 - Widok (`src/main.ts`) cienki: tik co 250 ms i przy powrocie do apki; sygnał raz na koniec etapu (flaga `zasygnalizowany` w stanie).
+  Napis, który tik odświeża wewnątrz czegoś klikalnego (przycisk, pasek bloku, `summary`, `.pierscien`), ustawia się przez `ustawNapis` (`src/napis.ts`), nie `textContent`: podmiana węzła tekstu między wciśnięciem a puszczeniem myszy gubi w WebKicie `click`. Pilnuje `e2e/klikniecia.spec.ts` (nowy taki napis dopisz do `maByc`).
   Odstęp od góry: `--pod-paskiem-stanu` = inset paska stanu + `--odstep-pod-paskiem-stanu` (połowa insetu, max 1,5rem), bo iOS 26 rozmywa treść tuż pod paskiem stanu
   w apce z ekranu początkowego (`black-translucent`); e2e udaje inset przez `--inset-gory`/`--inset-dolu` (`udajPaskiTelefonu`).
   Zegar etapu ma `max-height: 13rem` (iPhone 15: 353×215 px zamiast 353×291, cyfry dalej ~53 px), luz rozkłada się nad nim i pod nim;
