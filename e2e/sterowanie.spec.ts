@@ -104,12 +104,15 @@ test('Płytka ze starego zapisu dalej liczy się i widać ją w Tygodniu, Głęb
 	await zMenu(page, 'Tydzień');
 	await expect(page.getByRole('list', { name: 'Tydzień w liczbach' }).getByRole('listitem').first()).toHaveText('Pn głęboka 0:00 płytka 0:12');
 	await expect(page.locator('.legenda-plytkiej')).toBeVisible();
+	const znaki = await page.locator('.znak-legendy').evaluateAll((z) => z.map((e) => [e.getBoundingClientRect().width > 0, getComputedStyle(e).backgroundColor]));
+	expect(znaki.map(([widac]) => widac)).toEqual([true, true, true]);
+	expect(new Set(znaki.map(([, kolor]) => kolor)).size).toBe(3);
 	await przycisk(page, 'Wróć').click();
 	await przycisk(page, 'Co robią przyciski').click();
 	const pomoc = page.getByRole('dialog', { name: 'Dwa rodzaje czasu' });
 	await expect(pomoc).toContainText('Głęboka');
 	await expect(pomoc).not.toContainText('Płytka');
-	await expect(pomoc).toContainText('Odpoczynek/ruch');
+	await expect(pomoc).toContainText('Odpoczynek: przerwa bez ekranu');
 	await przycisk(page, 'Rozumiem').click();
 	await expect(pomoc).toBeHidden();
 });

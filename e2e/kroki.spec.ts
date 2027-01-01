@@ -57,7 +57,7 @@ test('odpoczynek: długość z ostatniej pracy, propozycja z menu, „Inna”, �
 	await expect(page.locator('.nazwa')).toHaveText('Odpoczynek 15');
 	const propozycja = page.locator('.tresc-propozycji');
 	await expect(page.locator('.zasada')).toHaveText('Przerwa bez ekranu');
-	await expect(propozycja).toHaveText(/^(Spacer z Mrówką dookoła bloku · ruch|Szybkie zadanie domowe|Krótka seria ćwiczeń · ruch)$/);
+	await expect(propozycja).toHaveText(/^(Spacer z Mrówką dookoła bloku\u00a0·\u00a0ruch|Szybkie zadanie domowe|Krótka seria ćwiczeń\u00a0·\u00a0ruch)$/);
 	const pierwsza = await propozycja.textContent();
 	await przycisk(page, 'Inna').click();
 	await expect(propozycja).not.toHaveText(pierwsza!);
@@ -189,3 +189,44 @@ test('ustawienia: zmiana godziny i nazwy kroku rytuału nie rusza menu przerw', 
 	await expect(krok2).toHaveValue('Szatnia');
 	expect(await nazwy()).toEqual(przed);
 });
+
+const WYSOKOSCI = [
+	{ width: 393, height: 852, miejsce: '.podpis-przycisku' },
+	{ width: 393, height: 701, miejsce: '.podpis-przycisku' },
+	{ width: 393, height: 700, miejsce: '.zasada' },
+	{ width: 375, height: 667, miejsce: '.zasada' },
+	{ width: 375, height: 480, miejsce: '.zasada' }
+];
+
+for (const { width, height, miejsce } of WYSOKOSCI) {
+	test(`${width} × ${height}: „bez ekranu” widać w Odpoczynku dokładnie raz, także po czasie i we Freestyle`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await podrobGranice(page, '2026-11-30T08:00:00', { bloki: false });
+		await page.addInitScript(() => localStorage.setItem('bak.przerwy.menu', JSON.stringify(['krotka', 'srednia', 'dluga'].flatMap((zakres) => [{ nazwa: `Woda ${zakres}`, zakres, ruch: false }, { nazwa: `Spacer z psem dookoła osiedla ${zakres}`, zakres, ruch: true }]))));
+		await page.goto('');
+		const napisy = page.locator('#glowny').getByText(/bez ekranu/).filter({ visible: true });
+		const raz = async (stan: string) => {
+			await expect(napisy, stan).toHaveCount(1);
+			await expect(page.locator(miejsce).filter({ hasText: 'bez ekranu' }), stan).toBeVisible();
+			await expect(przycisk(page, 'Przerwa'), stan).toHaveAccessibleDescription(/ bez ekranu$/);
+		};
+		await etap(page, 'Przerwa', 5);
+		await raz('krótka');
+		await minie(page, 7);
+		await expect(page.locator('#glowny')).toHaveAttribute('data-po-czasie', 'true');
+		await raz('po czasie');
+		await przycisk(page, 'Wyłącz miganie').click();
+		await raz('po czasie, bez migania');
+		await etap(page, 'Przerwa', 20);
+		await raz('długa');
+		await etap(page, 'Przerwa', 'Freestyle');
+		await raz('Freestyle');
+		await minie(page, 12);
+		await raz('Freestyle po przypomnieniu');
+		if (miejsce === '.zasada') return;
+		const miejsca = () => page.evaluate(() => ['.etap', '.propozycja', '.aktywnosci'].map((s) => document.querySelector(s)!.getBoundingClientRect().top));
+		const przed = await miejsca();
+		await przycisk(page, 'Inna').click();
+		expect(await miejsca()).toEqual(przed);
+	});
+}

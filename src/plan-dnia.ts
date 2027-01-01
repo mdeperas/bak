@@ -102,7 +102,7 @@ export function tekstPlanu(p: PlanDnia): string {
 		const bloki = p.domkniete === BLOKI_DO_CELU ? `Bloki 1–${BLOKI_DO_CELU} ✓` : `Już ${cel} · bloki ${p.domkniete}/${BLOKI_DO_CELU}`;
 		return `${bloki} · czas na przerwę do ${koniec}`;
 	}
-	return 'Druga połowa · dokończ robotę';
+	return 'Druga połowa dnia';
 }
 
 export const tekstKartyPolowy = (p: PlanDnia) => `Trening i obiad · do ${bezZera(p.koniecPrzerwy)}`;

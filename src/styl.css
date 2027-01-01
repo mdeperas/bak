@@ -1017,18 +1017,18 @@ body::before {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.5rem;
+	gap: 1rem;
 	color: var(--tekst-drugi);
 	font-size: 0.85rem;
 }
-.kropka {
+.znak-legendy {
+	display: inline-block;
 	width: 0.75rem;
 	height: 0.75rem;
-	border-radius: 50%;
+	margin-right: 0.5rem;
 	background: var(--praca);
 }
-.kropka.przerwy {
-	margin-left: 0.5rem;
+.znak-legendy.przerwy {
 	background: var(--przerwa);
 }
 .suma {
@@ -1368,7 +1368,7 @@ body::before {
 	line-height: 1.3;
 }
 .zasada {
-	display: block;
+	display: none;
 	color: var(--przerwa-napis);
 	font-size: var(--napis-maly);
 	font-weight: 700;
@@ -1481,8 +1481,7 @@ body::before {
 .slupek .czesc.plytka {
 	background: linear-gradient(0deg, color-mix(in srgb, var(--plytka) 70%, var(--czarny)), var(--plytka));
 }
-.kropka.plytka {
-	margin-left: 0.5rem;
+.znak-legendy.plytka {
 	background: var(--plytka);
 }
 .trening {
@@ -1792,7 +1791,9 @@ body::before {
 	.podpis-przycisku {
 		display: none;
 	}
-
+	.zasada {
+		display: block;
+	}
 }
 @media (max-height: 640px) {
 	.glowny {

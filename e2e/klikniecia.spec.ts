@@ -96,7 +96,7 @@ const STANY: { nazwa: string; obszar: string; czas: string; przygotuj: (page: Pa
 			await przycisk(page, 'Ruch').click();
 			await przycisk(page, 'Zacznij: Bieg').click();
 		},
-		maByc: ['▶ Start', '■ ', 'Odhacz']
+		maByc: ['Start', '■ ', 'Odhacz']
 	}
 ];
 

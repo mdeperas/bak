@@ -98,10 +98,10 @@ export function widokNawykow(glowny: HTMLElement, popraw: (dzien: string, popraw
 				const trwa = stoper?.rodzaj === rodzaj;
 				wiersz.dataset.trwa = String(trwa);
 				minuty.textContent = `dziś ${pelneMinuty(dzis.nawyki[rodzaj])} · tydzień ${pelneMinuty(suma.nawyki[rodzaj])} min`;
-				ustawNapis(przycisk, trwa ? `■ ${licznik(trwaStopera(stoper, teraz))}` : '▶ Start');
+				ustawNapis(przycisk, trwa ? `■ ${licznik(trwaStopera(stoper, teraz))}` : 'Start');
 				przycisk.setAttribute('aria-label', `${trwa ? 'Zatrzymaj' : 'Zacznij'}: ${NAZWA[rodzaj]}`);
 			}
-			$('.silowe-w-oknie').textContent = `w tym tygodniu ${suma.silowe}/${CEL_SILOWYCH}`;
+			$('.silowe-w-oknie').textContent = `tydzień ${suma.silowe}/${CEL_SILOWYCH}`;
 			silowy.setAttribute('aria-pressed', String(dzis.silowy));
 			ustawNapis(silowy, dzis.silowy ? '✓ Dziś' : 'Odhacz');
 		}

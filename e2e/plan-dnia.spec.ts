@@ -48,7 +48,7 @@ test('dzień z celem 13:00: postęp bloków i prognoza, po drugim bloku przerwa 
 	await minie(page, 70);
 	await expect(plan(page)).toHaveText('Przerwa do 14:30 · zostało 1:20');
 	await gleboka(page);
-	await expect(plan(page)).toHaveText('Druga połowa · dokończ robotę');
+	await expect(plan(page)).toHaveText('Druga połowa dnia');
 	await expect(page.locator('.odcinek-dnia[data-rodzaj="nieobecnosc"]')).toHaveCount(0);
 });
 

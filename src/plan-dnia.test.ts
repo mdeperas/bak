@@ -62,7 +62,7 @@ describe('plan dnia: dwa bloki do 13:00', () => {
 		const odcinki = dwaBlokiDo1230;
 		const powrot = plan([...odcinki, przerwa(o(12, 30), o(13, 40)), praca(o(13, 40), o(13, 45))], o(13, 45), 'praca', o(13, 40))!;
 		expect(powrot.faza).toBe('druga');
-		expect(tekstPlanu(powrot)).toBe('Druga połowa · dokończ robotę');
+		expect(tekstPlanu(powrot)).toBe('Druga połowa dnia');
 		const poStop = plan([...odcinki, odc('plytka', o(14), o(14, 10))], o(14, 10), 'plytka')!;
 		expect(poStop.faza).toBe('druga');
 		expect(plan([...odcinki, przerwa(o(12, 30), o(12, 40)), praca(o(12, 40), o(12, 50))], o(12, 50), 'praca', o(12, 40))!.faza).toBe('przerwa');

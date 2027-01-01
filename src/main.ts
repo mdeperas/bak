@@ -109,7 +109,7 @@ const formatZakresu = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 
 const nazwyDni = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
 const nazwaRodzaju: Record<Rodzaj, string> = { praca: 'Głęboka', plytka: 'Płytka', przerwa: 'Odpoczynek' };
-const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się' };
+const tekstEksportu: Record<WynikEksportu, string> = { zapisano: 'Zapisano plik', anulowano: 'Anulowano', blad: 'Nie udało się zapisać pliku' };
 const dlugosciPrzerwy: readonly number[] = [...PLAN.przerwy, FREESTYLE];
 const nazwyZakresow = Object.fromEntries(ZAKRESY.map((z) => [z.zakres, z.opis]));
 const opisFazy: Partial<Record<Faza, string>> = { przekroczony: ' · po czasie' };
@@ -496,7 +496,7 @@ function pokazPropozycje() {
 	polaPodpowiedzi.propozycja.hidden = !wybrana;
 	if (!przerwa || !wybrana) return;
 	const ruch = menuPrzerw.find((p) => p.nazwa === wybrana.nazwa)?.ruch ?? false;
-	polaPodpowiedzi.trescPropozycji.textContent = `${wybrana.nazwa}${ruch ? ' · ruch' : ''}`;
+	polaPodpowiedzi.trescPropozycji.textContent = `${wybrana.nazwa}${ruch ? '\u00a0·\u00a0ruch' : ''}`;
 	const zrobiona = !!odhaczona(przerwa.start);
 	polaPodpowiedzi.zrobione.setAttribute('aria-pressed', String(zrobiona));
 	polaPodpowiedzi.propozycja.dataset.zrobiona = String(zrobiona);
