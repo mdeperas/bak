@@ -187,6 +187,61 @@ for (const ekran of [{ width: 393, height: 852 }, MALY_TELEFON]) {
 	});
 }
 
+for (const ekran of [{ width: 393, height: 852 }, MALY_TELEFON]) {
+	for (const czcionka of [17, 20]) {
+		test(`${ekran.width} × ${ekran.height}, czcionka ${czcionka} px: nazwy w menu przerw widać w całości, pole rośnie przy pisaniu, zapis bez nowych linii`, async ({ page }) => {
+			await page.setViewportSize(ekran);
+			await podrobGranice(page, '2026-11-30T09:00:00');
+			await page.goto('');
+			const ustawCzcionke = () => page.addStyleTag({ content: `html { font-size: ${czcionka}px; }` });
+			await ustawCzcionke();
+			await zMenu(page, 'Ustawienia');
+			const pozycje = page.locator('.grupy-menu li');
+			await expect(pozycje).toHaveCount(12);
+			const [, prawyBrzeg] = await brzegi(page.locator('.grupy-menu'));
+			const sprawdzPozycje = async (pozycja: Locator) => {
+				const nazwa = pozycja.getByRole('textbox');
+				const tekst = await nazwa.inputValue();
+				const braki = await nazwa.evaluate((p) => [p.scrollWidth - p.clientWidth, p.scrollHeight - p.clientHeight]);
+				expect(braki, tekst).toEqual([0, 0]);
+				const pole = (await nazwa.boundingBox())!;
+				const ruch = (await pozycja.locator('label').boundingBox())!;
+				const usun = (await pozycja.getByRole('button').boundingBox())!;
+				expect(ruch.x, tekst).toBeGreaterThanOrEqual(pole.x + pole.width);
+				expect(usun.x, tekst).toBeGreaterThanOrEqual(ruch.x + ruch.width);
+				expect(Math.round(usun.x + usun.width), tekst).toBe(prawyBrzeg);
+				expect(Math.min(pole.height, ruch.height, usun.width, usun.height), tekst).toBeGreaterThanOrEqual(44);
+				return pole.height;
+			};
+			for (const pozycja of await pozycje.all()) await sprawdzPozycje(pozycja);
+
+			await przycisk(page, '+ Dodaj (5 min)').click();
+			const nowa = page.locator('.grupa-menu[data-zakres="krotka"] li').last();
+			const nazwa = nowa.getByRole('textbox');
+			await expect(nazwa).toBeFocused();
+			const pusta = await sprawdzPozycje(nowa);
+			await page.keyboard.type('Herbata przy oknie, potem rozciąganie pleców');
+			const poPisaniu = await sprawdzPozycje(nowa);
+			expect(poPisaniu).toBeGreaterThan(pusta);
+			const zapisana = () => page.evaluate(() => JSON.parse(localStorage.getItem('bak.przerwy.menu')!).at(-1));
+			await nazwa.fill('Herbata przy oknie,\npotem rozciąganie pleców\ni dziesięć przysiadów przy biurku');
+			const oczekiwana = 'Herbata przy oknie, potem rozciąganie pleców i dziesięć przysiadów przy biurku';
+			expect(await zapisana()).toEqual({ nazwa: oczekiwana, zakres: 'krotka', ruch: false });
+			await nazwa.press('Enter');
+			await expect(nazwa).not.toBeFocused();
+			await expect(nazwa).toHaveValue(oczekiwana);
+			expect(await sprawdzPozycje(nowa)).toBeGreaterThan(poPisaniu);
+
+			await page.reload();
+			await ustawCzcionke();
+			await zMenu(page, 'Ustawienia');
+			await expect(nazwa).toHaveValue(oczekiwana);
+			await sprawdzPozycje(nowa);
+			expect(await zapisana()).toEqual({ nazwa: oczekiwana, zakres: 'krotka', ruch: false });
+		});
+	}
+}
+
 test('Ustawienia: każda karta ma jedną ramkę LCD, bez kart w kartach, a menu przerw stoi w jednej', async ({ page }) => {
 	await podrobGranice(page, '2026-11-30T09:00:00');
 	await page.goto('');

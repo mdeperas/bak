@@ -166,7 +166,7 @@ test('ustawienia: godziny i rytuał zapisują się, menu przerw można dopisać'
 	await page.reload();
 	await zMenu(page, 'Ustawienia');
 	await expect(page.locator('[data-ustawienie="domkniecie"]')).toHaveValue('17:15');
-	await expect(page.locator('.grupa-menu[data-zakres="krotka"] input[type="text"]').last()).toHaveValue('Herbata bez telefonu');
+	await expect(page.locator('.grupa-menu[data-zakres="krotka"] textarea').last()).toHaveValue('Herbata bez telefonu');
 	await przycisk(page, 'Wróć').last().click();
 	await przycisk(page, 'Menu').click();
 	await expect(page.getByRole('menuitem', { name: 'Trening dziś: bieg' })).toBeVisible();
@@ -177,7 +177,7 @@ test('ustawienia: zmiana godziny i nazwy kroku rytuału nie rusza menu przerw', 
 	await page.goto('');
 	await zMenu(page, 'Ustawienia');
 	const menuPrzerw = page.getByRole('textbox', { name: /^Pozycja/ });
-	const nazwy = () => menuPrzerw.evaluateAll((pola) => pola.map((p) => (p as HTMLInputElement).value));
+	const nazwy = () => menuPrzerw.evaluateAll((pola) => pola.map((p) => (p as HTMLTextAreaElement).value));
 	const przed = await nazwy();
 	await page.getByLabel('Godzina kroku 1', { exact: true }).fill('12:35');
 	const krok2 = page.getByRole('textbox', { name: 'Krok 2', exact: true });
@@ -188,6 +188,27 @@ test('ustawienia: zmiana godziny i nazwy kroku rytuału nie rusza menu przerw', 
 	await expect(page.getByLabel('Godzina kroku 1', { exact: true })).toHaveValue('12:35');
 	await expect(krok2).toHaveValue('Szatnia');
 	expect(await nazwy()).toEqual(przed);
+});
+
+test('ustawienia: zmiana nazwy i „ruch” w menu przerw nie rusza rytuału', async ({ page }) => {
+	await podrobGranice(page, '2026-11-30T08:00:00');
+	await page.goto('');
+	await zMenu(page, 'Ustawienia');
+	const kroki = page.locator('.kroki-rytualu :is(input, textarea)');
+	const wartosci = () => kroki.evaluateAll((pola) => pola.map((p) => (p as HTMLInputElement | HTMLTextAreaElement).value));
+	const przed = await wartosci();
+	expect(przed).toHaveLength(12);
+	const druga = page.locator('.grupy-menu li[data-indeks="1"]');
+	await druga.getByRole('textbox').fill('Herbata przy oknie');
+	await druga.getByRole('textbox').press('Enter');
+	await druga.getByRole('checkbox').check();
+	expect(await wartosci()).toEqual(przed);
+	await page.getByLabel('Godzina kroku 1', { exact: true }).fill('12:35');
+	await page.reload();
+	await zMenu(page, 'Ustawienia');
+	expect(await wartosci()).toEqual(['12:35', ...przed.slice(1)]);
+	await expect(druga.getByRole('textbox')).toHaveValue('Herbata przy oknie');
+	await expect(druga.getByRole('checkbox')).toBeChecked();
 });
 
 const WYSOKOSCI = [

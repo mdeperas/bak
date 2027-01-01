@@ -21,7 +21,7 @@ import { dekodujMenu, dekodujPropozycje, DOMYSLNE_MENU, propozycja, ZAKRESY, zak
 import { dopisek, duchCyfr, FREESTYLE, stoper, type Faza, poczatekMinuty } from './stoper';
 import { migawka, zdarzenia, type Migawka } from './zdarzenia';
 import { wyspa } from './wyspa';
-import { ustawNapis } from './napis';
+import { jednaLinia, ustawNapis } from './napis';
 import { bezWpisow, dekodujNawyki, normalizujNawyki, poprawMinuty, przelaczSilowy, przelaczStoper, pusteNawyki, wyzerujNawykiDnia, zatrzymajStoper, type Nawyki, type RodzajStopera } from './nawyki';
 import { opisSumy, pozycjeNawykow, sumaNawykow, tydzienRazem, type DzienRazem } from './tydzien';
 import { widokNawykow } from './widok-nawykow';
@@ -751,15 +751,35 @@ function rysujTydzien(teraz: number) {
 	$<HTMLElement>(ekranTygodnia, '[data-suma-tygodnia="ruch"]').textContent = suma.ruch;
 }
 
+function poleNazwy(wartosc: string, etykieta: string, najwiecejZnakow: number, dane: Record<string, string>) {
+	const oprawa = element('pole-nazwy');
+	const pole = document.createElement('textarea');
+	pole.rows = 1;
+	pole.value = wartosc;
+	pole.maxLength = najwiecejZnakow;
+	pole.enterKeyHint = 'done';
+	Object.assign(pole.dataset, dane);
+	pole.setAttribute('aria-label', etykieta);
+	const dopasujWysokosc = () => void (oprawa.dataset.tresc = pole.value);
+	pole.addEventListener('keydown', (zdarzenie) => {
+		if (zdarzenie.key !== 'Enter' || zdarzenie.isComposing) return;
+		zdarzenie.preventDefault();
+		pole.blur();
+	});
+	pole.addEventListener('input', dopasujWysokosc);
+	pole.addEventListener('change', () => {
+		pole.value = jednaLinia(pole.value);
+		dopasujWysokosc();
+	});
+	dopasujWysokosc();
+	oprawa.append(pole);
+	return oprawa;
+}
+
 function wierszMenu(p: PozycjaMenu, i: number) {
 	const li = document.createElement('li');
 	li.dataset.indeks = String(i);
-	const nazwa = document.createElement('input');
-	nazwa.type = 'text';
-	nazwa.value = p.nazwa;
-	nazwa.maxLength = 80;
-	nazwa.dataset.pole = 'nazwa';
-	nazwa.setAttribute('aria-label', `Pozycja ${nazwyZakresow[p.zakres]}`);
+	const nazwa = poleNazwy(p.nazwa, `Pozycja ${nazwyZakresow[p.zakres]}`, 80, { pole: 'nazwa' });
 	const ruch = document.createElement('label');
 	const pole = document.createElement('input');
 	pole.type = 'checkbox';
@@ -809,7 +829,7 @@ ekranUstawien.addEventListener('input', (zdarzenie) => {
 	if (!pole.dataset.pole) return;
 	const indeks = Number(pole.closest<HTMLElement>('li')?.dataset.indeks);
 	if (!Number.isInteger(indeks) || !menuPrzerw[indeks]) return;
-	const zmiana = pole.dataset.pole === 'ruch' ? { ruch: pole.checked } : { nazwa: pole.value };
+	const zmiana = pole.dataset.pole === 'ruch' ? { ruch: pole.checked } : { nazwa: jednaLinia(pole.value) };
 	zapiszMenu(menuPrzerw.map((p, i) => (i === indeks ? { ...p, ...zmiana } : p)), false);
 });
 
@@ -1109,31 +1129,6 @@ function poleGodziny(wartosc: string, etykieta: string) {
 	return pole;
 }
 
-function poleNazwyKroku(wartosc: string, etykieta: string) {
-	const oprawa = element('nazwa-kroku');
-	const pole = document.createElement('textarea');
-	pole.rows = 1;
-	pole.value = wartosc;
-	pole.maxLength = 140;
-	pole.enterKeyHint = 'done';
-	pole.dataset.rytual = 'tekst';
-	pole.setAttribute('aria-label', etykieta);
-	const dopasujWysokosc = () => void (oprawa.dataset.tresc = pole.value);
-	pole.addEventListener('keydown', (zdarzenie) => {
-		if (zdarzenie.key !== 'Enter' || zdarzenie.isComposing) return;
-		zdarzenie.preventDefault();
-		pole.blur();
-	});
-	pole.addEventListener('input', dopasujWysokosc);
-	pole.addEventListener('change', () => {
-		pole.value = pole.value.replace(/\s*\n\s*/g, ' ');
-		dopasujWysokosc();
-	});
-	dopasujWysokosc();
-	oprawa.append(pole);
-	return oprawa;
-}
-
 function rysujUstawieniaDnia() {
 	const pole = (nazwa: string) => $<HTMLInputElement>(ekranUstawien, `[data-ustawienie="${nazwa}"]`);
 	pole('okno-od').value = ustawienia.oknoRuchu.od;
@@ -1158,7 +1153,7 @@ function rysujUstawieniaDnia() {
 			li.dataset.indeks = String(i);
 			const godz = poleGodziny(k.godzina, `Godzina kroku ${i + 1}`);
 			godz.dataset.rytual = 'godzina';
-			const tekst = poleNazwyKroku(k.tekst, `Krok ${i + 1}`);
+			const tekst = poleNazwy(k.tekst, `Krok ${i + 1}`, 140, { rytual: 'tekst' });
 			const usun = document.createElement('button');
 			usun.type = 'button';
 			usun.className = 'maly usun';
@@ -1283,7 +1278,7 @@ const akcje: Record<string, (cel?: HTMLElement) => void> = {
 		const zakres = cel?.closest<HTMLElement>('.grupa-menu')?.dataset.zakres as PozycjaMenu['zakres'] | undefined;
 		if (!zakres) return;
 		zapiszMenu([...menuPrzerw, { nazwa: '', zakres, ruch: false }]);
-		const pola = ekranUstawien.querySelectorAll<HTMLInputElement>(`.grupa-menu[data-zakres="${zakres}"] input[type="text"]`);
+		const pola = ekranUstawien.querySelectorAll<HTMLTextAreaElement>(`.grupa-menu[data-zakres="${zakres}"] textarea`);
 		pola[pola.length - 1]?.focus();
 	},
 	'usun-pozycje': (cel) => {

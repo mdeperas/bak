@@ -86,7 +86,7 @@ for (const szerokosc of [393, 375]) {
 			const widok = page.locator(ekran);
 			const { prawaKrawedz, pola } = await widok.evaluate((e) => ({
 				prawaKrawedz: e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight),
-				pola: [...e.querySelectorAll('button, select, input:not([type="checkbox"])')].map((p) => {
+				pola: [...e.querySelectorAll('button, select, textarea, input:not([type="checkbox"])')].map((p) => {
 					const { right, height, width } = p.getBoundingClientRect();
 					return { opis: p.getAttribute('aria-label') ?? p.textContent, right, height, width };
 				})

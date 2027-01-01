@@ -1751,36 +1751,35 @@ body::before {
 .kroki-rytualu .maly.usun {
 	justify-self: end;
 }
-.nazwa-kroku {
+.kroki-rytualu .pole-nazwy {
 	grid-area: 2 / 1 / 3 / -1;
-	display: grid;
 }
-.nazwa-kroku > textarea,
-.nazwa-kroku::after {
+.pole-nazwy {
+	flex: 1;
+	display: grid;
+	min-width: 0;
+}
+.pole-nazwy > textarea,
+.pole-nazwy::after {
 	grid-area: 1 / 1;
 	min-width: 0;
 	border: 1px solid var(--ramka-pola);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
-.nazwa-kroku::after {
+.pole-nazwy::after {
 	content: attr(data-tresc) ' ';
 	visibility: hidden;
 }
-.ustawienia .nazwa-kroku > textarea,
-.nazwa-kroku::after {
+.ustawienia .pole-nazwy > textarea,
+.pole-nazwy::after {
 	padding: 0.6rem 0.5rem;
 	font: inherit;
 	font-size: max(16px, 1rem);
 }
-.nazwa-kroku > textarea {
+.pole-nazwy > textarea {
 	overflow: hidden;
 	resize: none;
-}
-.grupa-menu input[type='text'] {
-	flex: 1 1 auto;
-	min-width: 0;
-	padding: 0 0.5rem;
 }
 .opis-ustawienia {
 	margin: 0;
