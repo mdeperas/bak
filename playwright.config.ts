@@ -4,7 +4,7 @@ const port = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
 	testDir: 'e2e',
-	globalTimeout: 5 * 60_000,
+	globalTimeout: (process.env.CI ? 15 : 5) * 60_000,
 	use: { baseURL: `http://localhost:${port}/bak/`, timezoneId: 'Europe/Warsaw', locale: 'pl-PL' },
 	projects: [
 		{ name: 'iphone', use: { ...devices['iPhone 15'], browserName: 'webkit' } },

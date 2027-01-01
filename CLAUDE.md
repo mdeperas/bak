@@ -22,7 +22,7 @@ Wzór techniczny i wizualny: PWA minutnika (repo `minutnik`, katalog `web/`, tam
 - Vite + czysty TypeScript, bez frameworka i bez zależności w runtime; dev: `vite`, `typescript`, `vitest`, `@playwright/test`.
   Raz po klonie: `npm ci && npx playwright install webkit chromium`.
 - Bramka commitu (Vitest, limit 30 s): `npm test`. Bramka merge'a, razem z commitu (Playwright, WebKit + profil iPhone 15,
-  strefa `Europe/Warsaw`, limit 5 min, sam buduje i stawia `vite preview` na porcie 4173, inny port: `E2E_PORT=4174`): `npm run e2e`.
+  strefa `Europe/Warsaw`, limit 5 min (na GitHubie 15, bo tam testy idą po jednym), sam buduje i stawia `vite preview` na porcie 4173, inny port: `E2E_PORT=4174`): `npm run e2e`.
   `e2e/uklad.spec.ts` (rozmiar pierścienia i cyfr) idzie też w Chromium: tam `cqh` w kontenerze bez stałej wysokości dawał 0 px.
 - Build: `npm run build` → `dist/` (`base` `/bak/` pod Pages). Dev: `npm run dev`.
 - Kopia źródeł: remote `origin` = prywatne `mdeperas/bak-zrodla` (`git push origin --all`), cała historia i gałęzie od 18.12.2026.
